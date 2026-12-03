@@ -2584,7 +2584,9 @@ const SCHOOLS = [
   { key:'FPT', badge:'FPT', name:'Đại học FPT',
     sub:'Chương trình đại học chính quy — FPT University' },
   { key:'DUE', badge:'DUE', name:'Đại học Kinh tế – Đại học Đà Nẵng',
-    sub:'University of Economics – The University of Danang' }
+    sub:'University of Economics – The University of Danang' },
+  { key:'DTU', badge:'DTU', name:'Đại học Duy Tân',
+    sub:'Duy Tan University — Đà Nẵng' }
 ];
 /* Ngăn cấp 2: KHỐI KIẾN THỨC theo khung chương trình đào tạo (đại cương → cơ sở → chuyên ngành). */
 const GROUPS = [
@@ -2594,7 +2596,8 @@ const GROUPS = [
   { key:'chuyen',  name:'Chuyên ngành' },
   { key:'khac',    name:'Môn khác' }
 ];
-/* Thêm môn = thêm 1 object: gán school (khớp SCHOOLS.key) + group (khớp GROUPS.key). */
+/* Thêm môn = thêm 1 object: gán school (khớp SCHOOLS.key) + group (khớp GROUPS.key).
+   link (tùy chọn): môn có trang ôn tập riêng -> thẻ môn mở thẳng trang đó thay vì engine #mon=. */
 const SUBJECTS = [
   { code:'MLN111', name:'Triết học Mác – Lênin', fullName:'Triết học Mác – Lênin (MLN111)', semester:'Kỳ 7',
     school:'FPT', group:'lyluan',
@@ -2631,7 +2634,11 @@ const SUBJECTS = [
   { code:'PRM393', name:'Lập trình Mobile (Cross-Platform)', fullName:'Developing Cross-Platform Mobile Application (PRM393)', semester:'Kỳ 6',
     school:'FPT', group:'chuyen',
     description:'98 câu trắc nghiệm. Ôn tập kiến thức phát triển ứng dụng di động đa nền tảng.',
-    status:'available', accent:'#2E9E5B', emoji:'📱', iconKey:'project', questionCount:98, gradient:['#2E9E5B','#53B848'] }
+    status:'available', accent:'#2E9E5B', emoji:'📱', iconKey:'project', questionCount:98, gradient:['#2E9E5B','#53B848'] },
+  { code:'QTDADT', name:'Quản trị dự án đầu tư', fullName:'Quản trị dự án đầu tư — Ôn tập câu hỏi lý thuyết (Đại học Duy Tân)',
+    school:'DTU', group:'chuyen', link:'qtdadt.html',
+    description:'15 câu lý thuyết tự luận: sổ tay, thẻ nhớ che từ khóa, luyện viết chấm ý + 5 minigame.',
+    status:'available', accent:'#7A4FD8', emoji:'📈', iconKey:'stats', questionCount:15, gradient:['#7A4FD8','#0651A0'] }
 ];
 
 let currentView='portal';
@@ -2659,7 +2666,7 @@ function pfCard(s,i){
   el.style.setProperty('--d',Math.min(i*0.045,0.18)+'s'); /* cap ≤180ms: stagger snappy, không lê thê */
   el.style.setProperty('--card-accent',accent);
   el.style.setProperty('--card-accent-tint',pfHexToRgba(accent,0.12));
-  if(avail){ el.href='#mon='+s.code; el.setAttribute('aria-label','Vào ôn tập '+(s.fullName||s.name)); }
+  if(avail){ el.href=s.link||('#mon='+s.code); el.setAttribute('aria-label','Vào ôn tập '+(s.fullName||s.name)); }
   else { el.setAttribute('role','group'); el.setAttribute('aria-disabled','true'); el.setAttribute('aria-label',(s.fullName||s.name)+' — sắp có (chưa mở)'); }
   const iconInner = (s.iconKey && ICON_KEYS.has(s.iconKey))
     ? '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-'+s.iconKey+'"></use></svg>'
@@ -2820,6 +2827,7 @@ function showPortal(){
 function openSubject(code){
   const subj=SUBJECTS.find(s=>s.code===code);
   if(!subj||subj.status!=='available'){ if(location.hash){location.hash='';}else{showPortal();} return; }
+  if(subj.link){ location.replace(subj.link); return; }   /* môn có trang riêng (vd QTDADT) */
   reqSubjCode=code;
   loadSubjectData(code,ok=>{
     if(reqSubjCode!==code) return;   // đã yêu cầu môn khác trong lúc chờ tải -> bỏ callback cũ
