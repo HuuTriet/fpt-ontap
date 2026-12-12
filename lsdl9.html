@@ -30,10 +30,12 @@
   /* Map layout */
   .map-grid{display:grid;gap:16px}
   @media(min-width:900px){.map-grid{grid-template-columns:1.15fr 1fr;align-items:start}}
-  .vn-map-box{background:var(--surface);border:2.5px solid var(--ink);box-shadow:5px 5px 0 var(--accent);padding:12px;border-radius:var(--r-md)}
-  .vn-map-box svg{width:100%;height:auto;display:block}
-  .map-pin{cursor:pointer;transition:transform .15s}
-  .map-pin:hover{transform:scale(1.18)}
+  .vn-map-box{background:var(--surface);border:2.5px solid var(--ink);box-shadow:5px 5px 0 var(--accent);padding:10px;border-radius:var(--r-md)}
+  .vn-map-box svg{width:100%;height:auto;display:block;border-radius:8px;background:#DCEFFA}
+  .map-pin{cursor:pointer;outline:none}
+  .map-pin .pin-dot{transition:transform .15s;transform-box:fill-box;transform-origin:center}
+  .map-pin:hover .pin-dot,.map-pin:focus-visible .pin-dot{transform:scale(1.25)}
+  .map-pin:focus-visible .pin-dot{stroke:#10243A;stroke-width:2.6}
   .map-legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:.78rem;font-weight:700}
 
   /* Chart builder */
@@ -180,85 +182,126 @@ HubEngine.registerPlugin('ban-do', function(v){
     28: '28/8: Đồng Nai Thượng và Hà Tiên là 2 tỉnh cuối cùng giành được chính quyền.'
   };
 
+  const GEO = (window.LSDL9 && window.LSDL9.mapGeo) || { vnm: [], nbr: [] };
+  const ZOOMS = {
+    all:   { label: 'Toàn quốc',  vb: [0, 0, 600, 660] },
+    bac:   { label: 'Miền Bắc',   vb: [35, 15, 315, 205] },
+    trung: { label: 'Miền Trung', vb: [130, 200, 360, 245] },
+    nam:   { label: 'Miền Nam',   vb: [48, 455, 536, 200] }
+  };
+
+  /* Tọa độ chiếu thực [lon, lat] -> [24 + (lon-101.6)*37.5, 20 + (23.7-lat)*39.0] khớp 100% đa giác Natural Earth 10m */
   const SU_PTS = [
-    { id:'pacbo', name:'Pác Bó (Cao Bằng)', x:185, y:36, day:0, kind:'base', desc:'Căn cứ đầu tiên, nơi Hồ Chí Minh về nước và rời Pác Bó về Tân Trào tháng 5/1945.' },
-    { id:'bacson', name:'Bắc Sơn – Võ Nhai', x:205, y:62, lx:-104, ly:-6, day:0, kind:'base', desc:'Căn cứ địa 1941–1944, phát triển thành chiến khu Cao–Bắc–Lạng và Thái–Tuyên–Hà.' },
-    { id:'tantrao', name:'Tân Trào (Tuyên Quang)', x:155, y:60, day:0, kind:'base', desc:'Thủ đô Khu giải phóng Việt Bắc (5/1945), nơi xuất quân ngày 16/8.' },
-    { id:'thainguyen', name:'Thái Nguyên', x:176, y:74, lx:-68, ly:3, day:16, kind:'rev', desc:'16/8: Võ Nguyên Giáp chỉ huy Giải phóng quân tiến về giải phóng thị xã Thái Nguyên.' },
-    { id:'bacgiang', name:'Bắc Giang', x:204, y:84, lx:7, ly:-7, day:18, kind:'rev', desc:'18/8: Một trong 4 tỉnh lị giành chính quyền sớm nhất cả nước.' },
-    { id:'haiduong', name:'Hải Dương', x:212, y:102, lx:-16, ly:16, day:18, kind:'rev', desc:'18/8: Một trong 4 tỉnh lị giành chính quyền sớm nhất cả nước.' },
-    { id:'hanoi', name:'Hà Nội', x:178, y:96, day:19, kind:'rev', desc:'19/8: Chiếm Phủ Khâm sai, Sở Cảnh sát TW, Trại Bảo an binh — thắng lợi hoàn toàn.' },
-    { id:'hatinh', name:'Hà Tĩnh', x:182, y:208, day:18, kind:'rev', desc:'18/8: Một trong 4 tỉnh lị giành chính quyền sớm nhất cả nước.' },
-    { id:'hue', name:'Huế', x:222, y:260, day:23, kind:'rev', desc:'23/8: Hàng vạn nhân dân nội, ngoại thành Huế giành chính quyền về tay nhân dân.' },
-    { id:'quangnam', name:'Quảng Nam', x:256, y:294, day:18, kind:'rev', desc:'18/8: Một trong 4 tỉnh lị giành chính quyền sớm nhất cả nước.' },
-    { id:'dongnaithuong', name:'Đồng Nai Thượng', x:252, y:414, day:28, kind:'rev', desc:'28/8: Một trong 2 tỉnh cuối cùng giành được chính quyền.' },
-    { id:'saigon', name:'Sài Gòn', x:212, y:448, day:25, kind:'rev', desc:'Khởi nghĩa thắng lợi tối 24/8; ngày 25/8 mít tinh hàng chục vạn người.' },
-    { id:'hatien', name:'Hà Tiên', x:138, y:476, day:28, kind:'rev', desc:'28/8: Một trong 2 tỉnh cuối cùng giành được chính quyền.' }
+    { id:'pacbo', name:'Pác Bó (Cao Bằng)', x:190.9, y:48.1, tx:202, ty:45, ta:'start', day:0, kind:'base', desc:'Căn cứ đầu tiên, nơi Hồ Chí Minh về nước và rời Pác Bó về Tân Trào tháng 5/1945.' },
+    { id:'bacson', name:'Bắc Sơn – Võ Nhai', x:198.4, y:93.3, tx:252, ty:88, ta:'start', day:0, kind:'base', desc:'Căn cứ địa 1941–1944, phát triển thành chiến khu Cao–Bắc–Lạng và Thái–Tuyên–Hà.' },
+    { id:'tantrao', name:'Tân Trào (Tuyên Quang)', x:168.1, y:95.2, tx:154, ty:78, ta:'end', day:0, kind:'base', desc:'Thủ đô Khu giải phóng Việt Bắc (5/1945), nơi xuất quân ngày 16/8.' },
+    { id:'thainguyen', name:'Thái Nguyên', x:183.3, y:102.1, tx:152, ty:102, ta:'end', day:16, kind:'rev', desc:'16/8: Võ Nguyên Giáp chỉ huy Giải phóng quân tiến về giải phóng thị xã Thái Nguyên.' },
+    { id:'bacgiang', name:'Bắc Giang', x:196.3, y:114.6, tx:252, ty:105, ta:'start', day:18, kind:'rev', desc:'18/8: Một trong 4 tỉnh lị giành chính quyền sớm nhất cả nước.' },
+    { id:'haiduong', name:'Hải Dương', x:200.8, y:127.7, tx:203, ty:162, ta:'end', day:18, kind:'rev', desc:'18/8: Một trong 4 tỉnh lị giành chính quyền sớm nhất cả nước.' },
+    { id:'hanoi', name:'Hà Nội', x:183.5, y:124.2, tx:158, ty:132, ta:'end', day:19, kind:'rev', desc:'19/8: Chiếm Phủ Khâm sai, Sở Cảnh sát TW, Trại Bảo an binh — thắng lợi hoàn toàn.' },
+    { id:'hatinh', name:'Hà Tĩnh', x:185.5, y:228.9, tx:174, ty:229, ta:'end', day:18, kind:'rev', desc:'18/8: Một trong 4 tỉnh lị giành chính quyền sớm nhất cả nước.' },
+    { id:'hue', name:'Huế', x:248.7, y:302.2, tx:260, ty:302, ta:'start', day:23, kind:'rev', desc:'23/8: Hàng vạn nhân dân nội, ngoại thành Huế giành chính quyền về tay nhân dân.' },
+    { id:'quangnam', name:'Quảng Nam', x:281.8, y:336.9, tx:294, ty:339, ta:'start', day:18, kind:'rev', desc:'18/8: Một trong 4 tỉnh lị giành chính quyền sớm nhất cả nước.' },
+    { id:'dongnaithuong', name:'Đồng Nai Thượng', x:266.6, y:492.7, tx:278, ty:482, ta:'start', day:28, kind:'rev', desc:'28/8: Một trong 2 tỉnh cuối cùng giành được chính quyền.' },
+    { id:'saigon', name:'Sài Gòn', x:216.2, y:524.8, tx:176, ty:523, ta:'end', day:25, kind:'rev', desc:'Khởi nghĩa thắng lợi tối 24/8; ngày 25/8 mít tinh hàng chục vạn người.' },
+    { id:'hatien', name:'Hà Tiên', x:132.3, y:539.4, tx:124, ty:526, ta:'end', day:28, kind:'rev', desc:'28/8: Một trong 2 tỉnh cuối cùng giành được chính quyền.' }
   ];
 
   const DIA_PTS = [
-    { id:'laichau', name:'Thủy điện Lai Châu', x:104, y:56, cat:'Thủy điện', color:'#008DDE', desc:'Nhà máy thủy điện lớn trên sông Đà.' },
-    { id:'sonla', name:'Thủy điện Sơn La', x:122, y:86, cat:'Thủy điện', color:'#008DDE', desc:'Nhà máy thủy điện có công suất lớn nhất Việt Nam.' },
-    { id:'hoabinh', name:'Thủy điện Hòa Bình', x:155, y:108, lx:-54, ly:10, cat:'Thủy điện', color:'#008DDE', desc:'Nhà máy thủy điện trọng điểm trên sông Đà.' },
-    { id:'yali', name:'Thủy điện Y-a-li', x:244, y:348, cat:'Thủy điện', color:'#008DDE', desc:'Nhà máy thủy điện tiêu biểu ở Tây Nguyên.' },
-    { id:'trian', name:'Thủy điện Trị An', x:230, y:434, cat:'Thủy điện', color:'#008DDE', desc:'Nhà máy thủy điện lớn ở Đông Nam Bộ.' },
-    { id:'quangninh', name:'Than Quảng Ninh', x:236, y:92, lx:8, ly:-4, cat:'Khai khoáng', color:'#2C3E50', desc:'Vùng khai thác than chủ yếu của cả nước.' },
-    { id:'uongbi', name:'Nhiệt điện than Uông Bí', x:224, y:98, lx:8, ly:13, cat:'Nhiệt điện than', color:'#D35400', desc:'Nhà máy nhiệt điện chạy than ở Quảng Ninh.' },
-    { id:'vungang', name:'Nhiệt điện than Vũng Áng', x:194, y:214, cat:'Nhiệt điện than', color:'#D35400', desc:'Nhà máy nhiệt điện than ở Hà Tĩnh.' },
-    { id:'vinhtan', name:'Nhiệt điện than Vĩnh Tân', x:270, y:424, cat:'Nhiệt điện than', color:'#D35400', desc:'Trung tâm nhiệt điện than ở Duyên hải Nam Trung Bộ.' },
-    { id:'phumy', name:'Nhiệt điện khí Phú Mỹ', x:228, y:458, lx:8, ly:12, cat:'Nhiệt điện khí', color:'#8E44AD', desc:'Trung tâm nhiệt điện khí lớn ở Đông Nam Bộ.' },
-    { id:'camau', name:'Nhiệt điện khí Cà Mau', x:154, y:516, cat:'Nhiệt điện khí', color:'#8E44AD', desc:'Nhà máy nhiệt điện khí tại Đồng bằng sông Cửu Long.' },
-    { id:'daukhi', name:'Dầu khí thềm lục địa phía Nam', x:256, y:486, cat:'Khai khoáng', color:'#2C3E50', desc:'Khu vực khai thác dầu thô và khí tự nhiên chủ yếu của nước ta.' },
-    { id:'noibai', name:'Cảng HKQT Nội Bài', x:178, y:88, lx:-92, ly:-4, cat:'Hàng không', color:'#E11B22', desc:'1 trong 3 cảng hàng không quốc tế quan trọng nhất (Hà Nội).' },
-    { id:'danang', name:'Cảng HKQT Đà Nẵng', x:252, y:280, lx:8, ly:2, cat:'Hàng không', color:'#E11B22', desc:'1 trong 3 cảng hàng không quốc tế quan trọng nhất (Đà Nẵng).' },
-    { id:'tansonhat', name:'Cảng HKQT Tân Sơn Nhất', x:208, y:444, lx:-112, ly:-4, cat:'Hàng không', color:'#E11B22', desc:'1 trong 3 cảng hàng không quốc tế quan trọng nhất (TP. Hồ Chí Minh).' }
+    { id:'laichau', name:'Thủy điện Lai Châu', x:75.8, y:80.8, tx:76, ty:67, ta:'middle', cat:'Thủy điện', color:'#008DDE', desc:'Nhà máy thủy điện lớn trên sông Đà.' },
+    { id:'sonla', name:'Thủy điện Sơn La', x:113.8, y:106.0, tx:100, ty:120, ta:'end', cat:'Thủy điện', color:'#008DDE', desc:'Nhà máy thủy điện có công suất lớn nhất Việt Nam.' },
+    { id:'hoabinh', name:'Thủy điện Hòa Bình', x:163.7, y:132.8, tx:154, ty:147, ta:'end', cat:'Thủy điện', color:'#008DDE', desc:'Nhà máy thủy điện trọng điểm trên sông Đà.' },
+    { id:'yali', name:'Thủy điện Y-a-li', x:257.6, y:389.4, tx:246, ty:392, ta:'end', cat:'Thủy điện', color:'#008DDE', desc:'Nhà máy thủy điện tiêu biểu ở Tây Nguyên.' },
+    { id:'trian', name:'Thủy điện Trị An', x:227.9, y:511.3, tx:280, ty:517, ta:'start', cat:'Thủy điện', color:'#008DDE', desc:'Nhà máy thủy điện lớn ở Đông Nam Bộ.' },
+    { id:'quangninh', name:'Than Quảng Ninh', x:237.0, y:124.9, tx:252, ty:122, ta:'start', cat:'Khai khoáng', color:'#2C3E50', desc:'Vùng khai thác than chủ yếu của cả nước.' },
+    { id:'uongbi', name:'Nhiệt điện than Uông Bí', x:217.8, y:124.0, tx:244, ty:140, ta:'start', cat:'Nhiệt điện than', color:'#D35400', desc:'Nhà máy nhiệt điện chạy than ở Quảng Ninh.' },
+    { id:'vungang', name:'Nhiệt điện than Vũng Áng', x:204.4, y:237.9, tx:216, ty:241, ta:'start', cat:'Nhiệt điện than', color:'#D35400', desc:'Nhà máy nhiệt điện than ở Hà Tĩnh.' },
+    { id:'vinhtan', name:'Nhiệt điện than Vĩnh Tân', x:294.4, y:501.8, tx:306, ty:500, ta:'start', cat:'Nhiệt điện than', color:'#D35400', desc:'Trung tâm nhiệt điện than ở Duyên hải Nam Trung Bộ.' },
+    { id:'phumy', name:'Nhiệt điện khí Phú Mỹ', x:228.3, y:531.3, tx:280, ty:534, ta:'start', cat:'Nhiệt điện khí', color:'#8E44AD', desc:'Trung tâm nhiệt điện khí lớn ở Đông Nam Bộ.' },
+    { id:'camau', name:'Nhiệt điện khí Cà Mau', x:155.6, y:584.3, tx:145, ty:589, ta:'end', cat:'Nhiệt điện khí', color:'#8E44AD', desc:'Nhà máy nhiệt điện khí tại Đồng bằng sông Cửu Long.' },
+    { id:'daukhi', name:'Dầu khí thềm lục địa phía Nam', short:'Dầu khí phía Nam', x:269.6, y:564.1, tx:281, ty:567, ta:'start', cat:'Khai khoáng', color:'#2C3E50', desc:'Khu vực khai thác dầu thô và khí tự nhiên chủ yếu của nước ta.' },
+    { id:'noibai', name:'Cảng HKQT Nội Bài', x:181.8, y:116.7, tx:158, ty:117, ta:'end', cat:'Hàng không', color:'#E11B22', desc:'1 trong 3 cảng hàng không quốc tế quan trọng nhất (Hà Nội).' },
+    { id:'danang', name:'Cảng HKQT Đà Nẵng', x:271.5, y:318.6, tx:283, ty:319, ta:'start', cat:'Hàng không', color:'#E11B22', desc:'1 trong 3 cảng hàng không quốc tế quan trọng nhất (Đà Nẵng).' },
+    { id:'tansonhat', name:'Cảng HKQT Tân Sơn Nhất', x:212.0, y:519.6, tx:176, ty:506, ta:'end', cat:'Hàng không', color:'#E11B22', desc:'1 trong 3 cảng hàng không quốc tế quan trọng nhất (TP. Hồ Chí Minh).' }
   ];
 
-  let selectedPt = null, mode = 'explore'; // explore | place | quiz
+  let selectedPt = null, mode = 'explore', zoom = 'all'; // explore | place | quiz
 
   function mapSVG(pins, showRegions, opts){
     const o = opts || {};
-    return `<svg viewBox="0 0 460 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bản đồ Việt Nam gồm đất liền và quần đảo Hoàng Sa, Trường Sa">
-      <rect width="460" height="560" rx="8" fill="#E6F4FA"/>
-      <!-- Biển Đông -->
-      <text x="345" y="185" font-size="13" font-weight="800" fill="#1F6D9E" opacity=".65" letter-spacing="2">BIỂN ĐÔNG</text>
-      <!-- Đường nét giản lược lãnh thổ đất liền Việt Nam -->
-      <path d="M135,28 L175,26 L210,44 L235,68 L244,98 L215,112 L195,126 L186,162 L188,196 L208,236 L246,274 L276,320 L284,370 L270,420 L236,454 L208,468 L184,504 L162,526 L146,518 L142,482 L162,456 L190,442 L205,408 L214,358 L206,300 L176,245 L154,195 L136,145 L108,118 L86,86 L96,52 L118,36 Z"
-        fill="#F6F2D9" stroke="#10243A" stroke-width="2.4" stroke-linejoin="round"/>
+    const z = ZOOMS[o.zoom || 'all'] || ZOOMS.all;
+    const vb = z.vb;
+    const sc = vb[2] / 600;
+    const fs = +(9.5 * Math.max(0.58, sc)).toFixed(1);
+    const fsSm = +(8 * Math.max(0.6, sc)).toFixed(1);
+    const sw = +(1.6 * Math.max(0.55, sc)).toFixed(2);
+    const pr = +(5.2 * Math.max(0.55, sc)).toFixed(1);
+    const prHi = +(7.2 * Math.max(0.55, sc)).toFixed(1);
+    const labelOf = p => p.short || p.name.replace(/^(Thủy điện |Nhiệt điện (than|khí) |Cảng HKQT )/,'').split(' (')[0];
+    return `<svg viewBox="${vb.join(' ')}" overflow="hidden" xmlns="http://www.w3.org/2000/svg" role="region" aria-label="Bản đồ Việt Nam gồm đất liền và quần đảo Hoàng Sa, Trường Sa">
+      <rect width="600" height="660" fill="#DCEFFA"/>
+      <!-- Nền địa hình các nước láng giềng -->
+      <g fill="#EAE9DF" stroke="#BFC4B8" stroke-width="${+(0.8*Math.max(0.6,sc)).toFixed(2)}" stroke-dasharray="3 2">
+        ${GEO.nbr.map(d => `<path d="${d}"/>`).join('')}
+      </g>
+      <!-- Tên biển Đông -->
+      <text x="435" y="195" text-anchor="middle" font-size="14" font-weight="800" fill="#1F6D9E" opacity=".62" letter-spacing="2.5">BIỂN ĐÔNG</text>
+      <!-- Lãnh thổ đất liền & hải đảo ven bờ Việt Nam (Natural Earth 10m) -->
+      <g fill="#F7EED0" stroke="#10243A" stroke-width="${sw}" stroke-linejoin="round">
+        ${GEO.vnm.map(d => `<path d="${d}"/>`).join('')}
+      </g>
+      <!-- Sông Hồng & hệ thống sông Mê Kông -->
+      <g fill="none" stroke="#89C4E8" stroke-width="${+(1.2*Math.max(0.6,sc)).toFixed(2)}" stroke-linecap="round" opacity=".8">
+        <path d="M113,67 Q148,96 184,124 Q198,139 210,153"/>
+        <path d="M155,519 Q175,540 194,554 M167,534 Q174,554 176,569"/>
+      </g>
+      <!-- Nhãn Phú Quốc & Côn Đảo -->
+      <text x="102" y="558" text-anchor="end" font-size="${fsSm}" font-weight="700" fill="#3D5872" paint-order="stroke" stroke="#DCEFFA" stroke-width="2.5">Phú Quốc</text>
+      <text x="220" y="608" text-anchor="start" font-size="${fsSm}" font-weight="700" fill="#3D5872" paint-order="stroke" stroke="#DCEFFA" stroke-width="2.5">Côn Đảo</text>
       <!-- Hai vùng công nghiệp tập trung nhất (lớp Địa) -->
       ${showRegions ? `
-        <ellipse cx="194" cy="100" rx="30" ry="20" fill="#1E9E5A" fill-opacity=".22" stroke="#1E9E5A" stroke-width="1.8" stroke-dasharray="4 3"/>
-        <text x="248" y="72" font-size="9.5" font-weight="800" fill="#157842">ĐB sông Hồng</text>
-        <ellipse cx="222" cy="442" rx="30" ry="22" fill="#1E9E5A" fill-opacity=".22" stroke="#1E9E5A" stroke-width="1.8" stroke-dasharray="4 3"/>
-        <text x="284" y="454" font-size="9.5" font-weight="800" fill="#157842">Đông Nam Bộ</text>
+        <ellipse cx="195" cy="126" rx="31" ry="20" fill="#1E9E5A" fill-opacity=".2" stroke="#1E9E5A" stroke-width="${+(1.4*Math.max(0.6,sc)).toFixed(2)}" stroke-dasharray="4 3"/>
+        <line x1="214" y1="142" x2="232" y2="171" stroke="#157842" stroke-width="1" stroke-dasharray="2.5 2"/>
+        <text x="234" y="176" text-anchor="start" font-size="${fs}" font-weight="800" fill="#157842" paint-order="stroke" stroke="#DCEFFA" stroke-width="2.8">ĐB sông Hồng</text>
+        <ellipse cx="222" cy="522" rx="28" ry="22" fill="#1E9E5A" fill-opacity=".2" stroke="#1E9E5A" stroke-width="${+(1.4*Math.max(0.6,sc)).toFixed(2)}" stroke-dasharray="4 3"/>
+        <line x1="210" y1="502" x2="188" y2="486" stroke="#157842" stroke-width="1" stroke-dasharray="2.5 2"/>
+        <text x="184" y="486" text-anchor="end" font-size="${fs}" font-weight="800" fill="#157842" paint-order="stroke" stroke="#EAE9DF" stroke-width="2.8">Đông Nam Bộ</text>
       ` : ''}
-      <!-- Phú Quốc & Côn Đảo -->
-      <ellipse cx="122" cy="488" rx="6" ry="9" fill="#F6F2D9" stroke="#10243A" stroke-width="1.5"/>
-      <text x="86" y="492" font-size="8.5" font-weight="700" fill="#3D5872">Phú Quốc</text>
-      <circle cx="206" cy="518" r="3" fill="#F6F2D9" stroke="#10243A" stroke-width="1.4"/>
       <!-- Quần đảo Hoàng Sa & Trường Sa (bắt buộc) -->
       <g>
-        <rect x="318" y="226" width="96" height="58" rx="6" fill="rgba(255,255,255,.45)" stroke="#0651A0" stroke-width="1.2" stroke-dasharray="4 3"/>
-        <circle cx="348" cy="248" r="3" fill="#D35400"/><circle cx="366" cy="244" r="2.6" fill="#D35400"/><circle cx="358" cy="260" r="2.6" fill="#D35400"/><circle cx="384" cy="256" r="2.8" fill="#D35400"/>
-        <text x="366" y="277" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0651A0">QĐ. Hoàng Sa</text>
-        <text x="366" y="294" text-anchor="middle" font-size="8" font-weight="700" fill="#3D5872">(TP. Đà Nẵng)</text>
+        <rect x="372" y="264" width="106" height="94" rx="6" fill="rgba(255,255,255,.46)" stroke="#0651A0" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <circle cx="399" cy="301" r="2.6" fill="#D35400"/><circle cx="409" cy="304" r="2.2" fill="#D35400"/>
+        <circle cx="427" cy="288" r="2.8" fill="#D35400"/><circle cx="441" cy="294" r="2.4" fill="#D35400"/>
+        <circle cx="386" cy="326" r="2.4" fill="#D35400"/>
+        <text x="425" y="342" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0651A0">QĐ. Hoàng Sa</text>
+        <text x="425" y="353" text-anchor="middle" font-size="8" font-weight="700" fill="#3D5872">(TP. Đà Nẵng)</text>
       </g>
       <g>
-        <rect x="322" y="388" width="112" height="82" rx="6" fill="rgba(255,255,255,.45)" stroke="#0651A0" stroke-width="1.2" stroke-dasharray="4 3"/>
-        <circle cx="352" cy="412" r="2.8" fill="#D35400"/><circle cx="378" cy="408" r="2.8" fill="#D35400"/><circle cx="398" cy="422" r="2.6" fill="#D35400"/>
-        <circle cx="364" cy="434" r="3" fill="#D35400"/><circle cx="388" cy="442" r="2.6" fill="#D35400"/>
-        <text x="378" y="462" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0651A0">QĐ. Trường Sa</text>
-        <text x="378" y="480" text-anchor="middle" font-size="8" font-weight="700" fill="#3D5872">(Tỉnh Khánh Hòa)</text>
+        <rect x="398" y="480" width="176" height="160" rx="6" fill="rgba(255,255,255,.46)" stroke="#0651A0" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <circle cx="501" cy="498" r="2.6" fill="#D35400"/><circle cx="499" cy="513" r="2.4" fill="#D35400"/>
+        <circle cx="538" cy="523" r="2.4" fill="#D35400"/><circle cx="503" cy="547" r="2.6" fill="#D35400"/>
+        <circle cx="501" cy="559" r="2.4" fill="#D35400"/><circle cx="526" cy="568" r="2.3" fill="#D35400"/>
+        <circle cx="411" cy="607" r="2.8" fill="#D35400"/>
+        <text x="486" y="622" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0651A0">QĐ. Trường Sa</text>
+        <text x="486" y="633" text-anchor="middle" font-size="8" font-weight="700" fill="#3D5872">(Tỉnh Khánh Hòa)</text>
       </g>
-      <!-- Các điểm tương tác -->
+      <!-- Các điểm tương tác + đường dẫn nhãn không chồng chéo -->
       ${pins.map(p => {
         const isHi = o.highlightId === p.id;
         const dimmed = o.dimFn && o.dimFn(p);
         const col = p.color || (p.kind==='base'?'#8E44AD':'#C0392B');
-        return `<g class="map-pin" data-pid="${esc(p.id)}" opacity="${dimmed ? '.28' : '1'}">
-          ${isHi ? `<circle cx="${p.x}" cy="${p.y}" r="14" fill="${col}" fill-opacity=".28" stroke="${col}" stroke-width="2"/>` : ''}
-          <circle cx="${p.x}" cy="${p.y}" r="${isHi?8:6}" fill="${col}" stroke="#fff" stroke-width="1.8"/>
-          ${!o.hideLabels ? `<text x="${p.x + (p.lx!=null?p.lx:8)}" y="${p.y + (p.ly!=null?p.ly:3)}" font-size="9" font-weight="800" fill="#10243A" paint-order="stroke" stroke="#fff" stroke-width="2.5">${esc(p.short || p.name.replace(/^(Thủy điện |Nhiệt điện (than|khí) |Cảng HKQT )/,'').split(' (')[0])}</text>` : ''}
+        const tx = p.tx != null ? p.tx : (p.x + 10);
+        const ty = p.ty != null ? p.ty : (p.y + 3);
+        const ta = p.ta || 'start';
+        const lxEnd = ta === 'end' ? tx + 2 : (ta === 'start' ? tx - 2 : tx);
+        const lyEnd = ta === 'middle' ? ty + 2 : ty - 3;
+        const dist = Math.hypot(lxEnd - p.x, lyEnd - p.y);
+        return `<g class="map-pin" data-pid="${esc(p.id)}" role="button" tabindex="0" aria-label="${esc(o.hideLabels ? 'Chọn điểm trên bản đồ' : p.name)}" opacity="${dimmed ? '.28' : '1'}">
+          ${!o.hideLabels ? `<title>${esc(p.name)}</title>` : ''}
+          ${!o.hideLabels && dist > 11 ? `<line x1="${p.x}" y1="${p.y}" x2="${lxEnd}" y2="${lyEnd}" stroke="#526B84" stroke-width="${+(0.95*Math.max(0.6,sc)).toFixed(2)}" opacity=".85"/>` : ''}
+          ${isHi ? `<circle cx="${p.x}" cy="${p.y}" r="${+(prHi*1.65).toFixed(1)}" fill="${col}" fill-opacity=".28" stroke="${col}" stroke-width="${sw}"/>` : ''}
+          <circle class="pin-dot" cx="${p.x}" cy="${p.y}" r="${isHi?prHi:pr}" fill="${col}" stroke="#fff" stroke-width="${+(1.5*Math.max(0.6,sc)).toFixed(2)}"/>
+          ${!o.hideLabels ? `<text x="${tx}" y="${ty}" text-anchor="${ta}" font-size="${fs}" font-weight="800" fill="#10243A" paint-order="stroke" stroke="#fff" stroke-width="${+(2.4*Math.max(0.6,sc)).toFixed(1)}">${esc(labelOf(p))}</text>` : ''}
         </g>`;
       }).join('')}
     </svg>`;
@@ -278,13 +321,14 @@ HubEngine.registerPlugin('ban-do', function(v){
     v.innerHTML =
       '<div class="toolbar">' +
         '<div class="seg" id="mLay"><button type="button" data-l="su" class="'+(layer==='su'?'on':'')+'">Lớp Sử (CMT8)</button><button type="button" data-l="dia" class="'+(layer==='dia'?'on':'')+'">Lớp Địa (CN & GTVT)</button><button type="button" data-l="both" class="'+(layer==='both'?'on':'')+'">Cả hai</button></div>' +
+        '<div class="seg" id="mZoom">' + Object.keys(ZOOMS).map(k => '<button type="button" data-z="'+k+'" class="'+(zoom===k?'on':'')+'">'+ZOOMS[k].label+'</button>').join('') + '</div>' +
         '<span class="spacer"></span>' +
         '<button class="btn sm gold" id="mPlace">🎯 Trò chơi: Đặt đúng chỗ</button>' +
         '<button class="btn sm blue" id="mQuiz">❓ Đây là nhà máy / địa danh gì?</button>' +
       '</div>' +
-      (showSu ? '<div class="bcard" style="margin-bottom:14px;padding:14px 16px"><div class="row"><b>🕰️ Tiến trình Cách mạng tháng Tám: <span style="color:var(--accent-txt,var(--accent))">'+curDay+'/8/1945</span></b><span class="spacer"></span><input type="range" id="dayRng" min="0" max="'+(DAYS.length-1)+'" value="'+dayIdx+'" style="width:220px;max-width:100%"></div><p style="font-size:.86rem;color:var(--ink-2);margin-top:6px">'+esc(DAY_DESC[curDay])+'</p></div>' : '') +
+      (showSu ? '<div class="bcard" style="margin-bottom:14px;padding:14px 16px"><div class="row"><b>🕰️ Tiến trình Cách mạng tháng Tám: <span id="dayNum" style="color:var(--accent-txt,var(--accent))">'+curDay+'/8/1945</span></b><span class="spacer"></span><input type="range" id="dayRng" min="0" max="'+(DAYS.length-1)+'" value="'+dayIdx+'" style="width:220px;max-width:100%"></div><p id="dayTxt" style="font-size:.86rem;color:var(--ink-2);margin-top:6px">'+esc(DAY_DESC[curDay])+'</p></div>' : '') +
       '<div class="map-grid">' +
-        '<div class="vn-map-box" id="vnMapHost">'+mapSVG(activePins, showDia, { highlightId: selectedPt && selectedPt.id, dimFn: p => p.day > curDay })+'</div>' +
+        '<div class="vn-map-box" id="vnMapHost">'+mapSVG(activePins, showDia, { zoom: zoom, highlightId: selectedPt && selectedPt.id, dimFn: p => p.day > curDay })+'</div>' +
         '<div>' +
           '<div class="bcard" id="mapInfo"></div>' +
           '<div class="bcard" style="margin-top:12px;padding:14px 16px"><b>Chú giải bản đồ</b><div class="map-legend">' +
@@ -305,12 +349,21 @@ HubEngine.registerPlugin('ban-do', function(v){
     paintInfo();
 
     $('#mLay', v).onclick = e => { const b = e.target.closest('[data-l]'); if(!b) return; layer = b.dataset.l; selectedPt = null; render(); };
-    const dr = $('#dayRng', v); if(dr) dr.oninput = () => { dayIdx = +dr.value; render(); };
-    $('#vnMapHost', v).onclick = e => {
-      const g = e.target.closest('.map-pin'); if(!g) return;
+    $('#mZoom', v).onclick = e => { const b = e.target.closest('[data-z]'); if(!b) return; zoom = b.dataset.z; render(); };
+    const dr = $('#dayRng', v); if(dr) dr.oninput = () => {
+      dayIdx = +dr.value;
+      const d = DAYS[dayIdx];
+      $('#dayNum', v).textContent = d + '/8/1945';
+      $('#dayTxt', v).textContent = DAY_DESC[d];
+      $('#vnMapHost', v).innerHTML = mapSVG(activePins, showDia, { zoom: zoom, highlightId: selectedPt && selectedPt.id, dimFn: p => p.day > d });
+    };
+    const pickPin = g => {
+      if(!g) return;
       selectedPt = activePins.find(p => p.id === g.dataset.pid);
       sfx('tick'); render();
     };
+    $('#vnMapHost', v).onclick = e => pickPin(e.target.closest('.map-pin'));
+    $('#vnMapHost', v).onkeydown = e => { if(e.key==='Enter'||e.key===' '){ const g = e.target.closest('.map-pin'); if(g){ e.preventDefault(); pickPin(g); } } };
     $('#mPlace', v).onclick = () => { mode = 'place'; render(); };
     $('#mQuiz', v).onclick = () => { mode = 'quiz'; render(); };
   }
@@ -323,7 +376,7 @@ HubEngine.registerPlugin('ban-do', function(v){
       '<div class="vn-map-box" style="max-width:520px;margin:0 auto" id="mpSvg"></div>';
 
     const paintMap = () => {
-      $('#mpSvg', v).innerHTML = mapSVG(pick, showDia, { hideLabels: true, highlightId: null, dimFn: p => !!placed[p.id] });
+      $('#mpSvg', v).innerHTML = mapSVG(pick, showDia, { zoom: 'all', hideLabels: true, highlightId: null, dimFn: p => !!placed[p.id] });
     };
     paintMap();
     $('#mpBack', v).onclick = () => { mode = 'explore'; render(); };
@@ -349,6 +402,7 @@ HubEngine.registerPlugin('ban-do', function(v){
         miss++; $('#mpNo', v).textContent = miss; sfx('bad'); flash('r'); toast('❌', 'Chưa đúng vị trí rồi — thử chấm khác!');
       }
     };
+    $('#mpSvg', v).onkeydown = e => { if(e.key==='Enter'||e.key===' '){ const g = e.target.closest('.map-pin'); if(g){ e.preventDefault(); g.click(); } } };
   }
 
   function renderPinQuiz(pins, showDia){
@@ -366,7 +420,7 @@ HubEngine.registerPlugin('ban-do', function(v){
       const opts = shuffle([target].concat(others));
       let done = false;
       v.innerHTML = '<div class="ghud"><div><div class="gtitle">❓ Đây là nhà máy / địa danh gì? ('+(qi+1)+'/'+order.length+')</div></div><span class="spacer"></span><button class="btn sm" id="pqBack">← Bản đồ</button></div>' +
-        '<div class="map-grid"><div class="vn-map-box">'+mapSVG(pins, showDia, { hideLabels:true, highlightId:target.id, dimFn: p => p.id !== target.id })+'</div>' +
+        '<div class="map-grid"><div class="vn-map-box">'+mapSVG(pins, showDia, { zoom: 'all', hideLabels:true, highlightId:target.id, dimFn: p => p.id !== target.id })+'</div>' +
         '<div class="bcard"><div class="qtitle">Điểm đang phát sáng trên bản đồ là:</div><div class="opts" id="pqOpts">'+opts.map((o,i) => '<button class="opt" data-id="'+o.id+'"><span class="k">'+['A','B','C','D'][i]+'</span><span>'+esc(o.name)+'</span></button>').join('')+'</div><div id="pqFb" style="margin-top:10px"></div><button class="btn blue" id="pqNext" style="display:none;margin-top:12px">Tiếp theo →</button></div></div>';
       $('#pqBack', v).onclick = () => { mode = 'explore'; render(); };
       $('#pqOpts', v).onclick = e => {
