@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Công nghệ 9 — Lắp đặt mạng điện trong nhà · THCS FPT</title>
+<meta name="description" content="Ôn tập Cuối kì I môn Công nghệ 9 (THCS FPT): 40 câu trắc nghiệm, 3 bài dự trù chi phí, kí hiệu điện TCVN, mô phỏng mạch đèn cầu thang, đồng hồ vạn năng ảo, ampe kìm.">
+<meta name="theme-color" content="#F2A900">
+<link rel="icon" href="assets/img/favicon.svg">
+<link rel="stylesheet" href="thcs9/hub.css">
+<style>
+  html[data-theme="dark"] body{--accent-txt:#FFD15C}
+  @media (prefers-color-scheme:dark){html:not([data-theme="light"]) body{--accent-txt:#FFD15C}}
+
+  .sym-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+  .sym-card{border:2.5px solid var(--ink);background:var(--surface);box-shadow:4px 4px 0 var(--ink);border-radius:var(--r-md);padding:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;text-align:center;min-height:175px;justify-content:space-between;transition:transform .15s}
+  .sym-card:hover{transform:translateY(-3px)}
+  .sym-card svg{color:var(--ink)}
+
+  /* Animated current on energized wires */
+  @keyframes wireFlow{to{stroke-dashoffset:-24}}
+  .wire-live{stroke-dasharray:8 4;animation:wireFlow .8s linear infinite}
+  .lamp-glow{filter:drop-shadow(0 0 10px #F2B705)}
+  @keyframes fanSpin{to{transform:rotate(360deg)}}
+  .fan-spin{transform-box:fill-box;transform-origin:center;animation:fanSpin 1.1s linear infinite}
+
+  .lab-grid{display:grid;gap:16px}
+  @media(min-width:900px){.lab-grid{grid-template-columns:1.25fr 1fr;align-items:start}}
+  .seg-hover{cursor:pointer;transition:stroke-width .15s,opacity .15s}
+  .seg-hover:hover,.seg-hover.hi{stroke-width:5!important;filter:drop-shadow(0 0 4px #F2A900)}
+  .cost-inp{width:82px;border:2px solid var(--ink);padding:5px 7px;font-weight:800;text-align:center;background:var(--surface)}
+  .cost-ok td{background:var(--ok-bg)!important}
+  .cost-no td{background:var(--bad-bg)!important}
+
+  @keyframes smokeRise{0%{opacity:.85;transform:translateY(0) scale(.8)}100%{opacity:0;transform:translateY(-36px) scale(1.6)}}
+  .smoke-puff{animation:smokeRise 1.1s ease-out infinite;fill:#9AA5B1}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="data/cn9.js"></script>
+<script src="thcs9/hub.js"></script>
+<script>
+(function(){
+'use strict';
+const { $, $$, esc, shuffle, fmtMoney } = HubEngine.utils;
+const { getST, boxOf, setBox, addXP, award } = HubEngine.state;
+const { toast, flash, confetti, sfx } = HubEngine.fx;
+
+const SVG_PCB = `<svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g stroke="#fff" fill="none" stroke-width="1.6"><path d="M40 60 H210 L250 100 H420 M120 220 H300 L350 170 H620 M490 50 V140 L540 190 H760 M60 150 H170 L200 180 V270"/><circle cx="210" cy="60" r="6"/><circle cx="420" cy="100" r="6"/><circle cx="620" cy="170" r="6"/><circle cx="540" cy="190" r="6"/><rect x="440" y="130" width="44" height="44" rx="4"/></g></svg>`;
+
+/* ================== PLUGIN 1: KÍ HIỆU ĐIỆN ================== */
+HubEngine.registerPlugin('ki-hieu', function(v){
+  const SYMS = window.CN9.symbols;
+  let mode = 'cards', flipped = {};
+
+  function render(){
+    if(mode === 'quiz1' || mode === 'quiz2'){ renderQuiz(mode === 'quiz1'); return; }
+    v.innerHTML =
+      '<div class="toolbar"><span class="eyebrow">🔣 Bấm vào từng thẻ để lật xem giải thích (chuẩn TCVN)</span><span class="spacer"></span>' +
+      '<button class="btn sm gold" id="khQ1">🎯 Nhìn kí hiệu chọn tên</button>' +
+      '<button class="btn sm blue" id="khQ2">🔤 Nhìn tên chọn kí hiệu</button></div>' +
+      '<div class="sym-grid" id="symG">' + SYMS.map(s =>
+        '<button type="button" class="sym-card" data-id="'+s.id+'">' +
+        (flipped[s.id]
+          ? '<span class="eyebrow">'+esc(s.cat)+'</span><b style="font-size:1rem">'+esc(s.name)+'</b><p style="font-size:.82rem;color:var(--ink-2)">'+esc(s.desc)+'</p><small style="color:var(--ink-2)">Bấm để lật lại</small>'
+          : '<span style="font-size:.7rem;font-weight:800;color:var(--ink-2)">'+esc(s.cat)+'</span><div>'+s.svg+'</div><b>'+esc(s.name)+'</b>') +
+        '</button>'
+      ).join('') + '</div>';
+    $('#symG', v).onclick = e => {
+      const c = e.target.closest('.sym-card'); if(!c) return;
+      flipped[c.dataset.id] = !flipped[c.dataset.id]; sfx('flip'); render();
+    };
+    $('#khQ1', v).onclick = () => { mode = 'quiz1'; render(); };
+    $('#khQ2', v).onclick = () => { mode = 'quiz2'; render(); };
+  }
+
+  function renderQuiz(symToName){
+    const deck = shuffle(SYMS).slice(0, 8);
+    let qi = 0, ok = 0;
+    function show(){
+      if(qi >= deck.length){
+        if(ok >= 7) award('symbols_ok');
+        v.innerHTML = '<div class="bcard result"><h2>Xong luyện kí hiệu điện!</h2><div class="big">'+ok+'/'+deck.length+'</div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn blue" id="sqAg">↻ Chơi lại</button><button class="btn" id="sqBk">← Bảng kí hiệu</button></div></div>';
+        $('#sqAg', v).onclick = () => renderQuiz(symToName);
+        $('#sqBk', v).onclick = () => { mode = 'cards'; render(); };
+        if(ok >= 7){ confetti(); sfx('win'); }
+        return;
+      }
+      const target = deck[qi];
+      const opts = shuffle([target].concat(shuffle(SYMS.filter(x => x.id !== target.id)).slice(0, 3)));
+      let done = false;
+      v.innerHTML = '<div class="ghud"><div><div class="gtitle">'+(symToName?'🎯 Nhìn kí hiệu chọn tên':'🔤 Nhìn tên chọn kí hiệu')+' ('+(qi+1)+'/'+deck.length+')</div></div><span class="spacer"></span><button class="btn sm" id="sqBk">← Bảng kí hiệu</button></div>' +
+        '<div class="bcard">' +
+        (symToName
+          ? '<div class="fig-box">'+target.svg+'</div><div class="qtitle" style="text-align:center">Đây là kí hiệu của thiết bị / quy ước nào?</div>'
+          : '<div class="qtitle" style="text-align:center">Chọn đúng kí hiệu TCVN của: <span style="color:var(--accent-txt,var(--accent))">'+esc(target.name)+'</span></div>') +
+        '<div class="'+(symToName?'opts':'sym-grid')+'" style="margin-top:14px" id="sqOpts">' +
+        opts.map((o,i) => symToName
+          ? '<button class="opt" data-id="'+o.id+'"><span class="k">'+['A','B','C','D'][i]+'</span><span>'+esc(o.name)+'</span></button>'
+          : '<button class="sym-card" data-id="'+o.id+'">'+o.svg+'</button>'
+        ).join('') + '</div><div id="sqFb"></div><button class="btn blue" id="sqNx" style="display:none;margin-top:12px">Câu tiếp →</button></div>';
+      $('#sqBk', v).onclick = () => { mode = 'cards'; render(); };
+      $('#sqOpts', v).onclick = e => {
+        const b = e.target.closest('[data-id]'); if(!b || done) return;
+        done = true;
+        const right = b.dataset.id === target.id;
+        $$('#sqOpts [data-id]', v).forEach(x => {
+          x.disabled = true;
+          if(x.dataset.id === target.id) x.style.borderColor = 'var(--ok)', x.style.background = 'var(--ok-bg)';
+        });
+        if(right){ ok++; addXP(10, b); flash('g'); sfx('ok'); }
+        else { b.style.borderColor = 'var(--bad)'; b.style.background = 'var(--bad-bg)'; flash('r'); sfx('bad'); }
+        $('#sqFb', v).innerHTML = '<div class="why-box '+(right?'ok':'no')+'" style="margin-top:12px"><b>'+(right?'✓ Chính xác!':'✕ Đáp án: '+esc(target.name))+'</b> — '+esc(target.desc)+'</div>';
+        $('#sqNx', v).style.display = 'inline-flex';
+      };
+      $('#sqNx', v).onclick = () => { qi++; show(); };
+    }
+    show();
+  }
+  render();
+});
+
+/* ================== PLUGIN 2: MÔ PHỎNG MẠCH ĐIỆN ================== */
+HubEngine.registerPlugin('mo-phong-mach', function(v){
+  let cid = 'h1'; // h1 | stair | alt2 | class2
+  let faultMode = 'none'; // none | neutral | overload
+  let state = { cb:true, s1:true, s2:0, plugFan:true, sFan:true, tripped:false };
+
+  function render(){
+    const powerOn = state.cb && !state.tripped;
+    const isNeutralFault = faultMode === 'neutral';
+    const isOverload = faultMode === 'overload';
+    if(isOverload && state.cb && !state.tripped){
+      state.tripped = true;
+    }
+
+    let svg = '', truthHTML = '', ctrlHTML = '';
+
+    if(cid === 'h1'){
+      const lampOn = powerOn && state.s1;
+      const fanOn = powerOn && state.plugFan;
+      ctrlHTML =
+        '<button class="btn sm '+(state.cb&&!state.tripped?'green':'red')+'" id="tCb">'+(state.tripped?'⚠️ Aptomat đã nhảy (Bấm đóng lại)':'🔌 Aptomat: '+(state.cb?'ĐÓNG':'NGẮT'))+'</button>' +
+        '<button class="btn sm '+(state.s1?'gold':'')+'" id="tS1">💡 Công tắc đèn: '+(state.s1?'BẬT':'TẮT')+'</button>' +
+        '<button class="btn sm '+(state.plugFan?'blue':'')+'" id="tFan">🌀 Quạt vào ổ cắm: '+(state.plugFan?'ĐÃ CẮM':'RÚT PHÍCH')+'</button>';
+      const liveW = lampOn ? 'wire-live' : '';
+      const fanW = fanOn ? 'wire-live' : '';
+      svg = `<svg viewBox="0 0 460 270" width="460" height="270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mô phỏng Hình 1">
+        <rect width="460" height="270" rx="10" fill="#fff"/>
+        <text x="16" y="28" font-size="13" font-weight="900" fill="#0651A0">O</text>
+        <line x1="34" y1="24" x2="380" y2="24" stroke="#0651A0" stroke-width="3" class="${(lampOn||fanOn)?'wire-live':''}"/>
+        <text x="16" y="54" font-size="13" font-weight="900" fill="#E11B22">A</text>
+        <line x1="34" y1="50" x2="115" y2="50" stroke="#E11B22" stroke-width="3" class="${powerOn?'wire-live':''}"/>
+        <!-- Khung bảng điện -->
+        <rect x="70" y="75" width="145" height="175" rx="6" fill="#F7FAFD" stroke="#10243A" stroke-width="1.8" stroke-dasharray="5 4"/>
+        <text x="142" y="242" text-anchor="middle" font-size="10.5" font-weight="800" fill="#3D5872">BẢNG ĐIỆN</text>
+        <!-- Aptomat -->
+        <line x1="115" y1="50" x2="115" y2="96" stroke="#E11B22" stroke-width="2.5"/>
+        <line x1="115" y1="96" x2="${powerOn?115:103}" y2="118" stroke="#10243A" stroke-width="3"/>
+        <line x1="165" y1="24" x2="165" y2="96" stroke="#0651A0" stroke-width="2.5"/>
+        <line x1="165" y1="96" x2="${powerOn?165:153}" y2="118" stroke="#10243A" stroke-width="3"/>
+        <line x1="108" y1="107" x2="158" y2="107" stroke="#10243A" stroke-width="1.6" stroke-dasharray="3 3"/>
+        <!-- Dây sau CB -->
+        <line x1="115" y1="118" x2="115" y2="210" stroke="${powerOn?'#E11B22':'#999'}" stroke-width="2.5" class="${liveW||fanW}"/>
+        <line x1="165" y1="118" x2="165" y2="210" stroke="${powerOn?'#0651A0':'#999'}" stroke-width="2.5"/>
+        <!-- Công tắc đèn -->
+        <circle cx="142" cy="154" r="14" fill="#fff" stroke="#10243A" stroke-width="2"/>
+        <line x1="132" y1="154" x2="${state.s1?152:148}" y2="${state.s1?154:144}" stroke="#10243A" stroke-width="2.5"/>
+        <!-- Ổ cắm -->
+        <circle cx="142" cy="204" r="14" fill="#fff" stroke="#10243A" stroke-width="2"/>
+        <circle cx="136" cy="204" r="2.8" fill="#10243A"/><circle cx="148" cy="204" r="2.8" fill="#10243A"/>
+        <!-- Quạt cắm ổ -->
+        <line x1="156" y1="204" x2="265" y2="204" stroke="${fanOn?'#E11B22':'#999'}" stroke-width="2.2" stroke-dasharray="4 3"/>
+        <g transform="translate(290,204)">
+          <circle cx="0" cy="0" r="26" fill="${fanOn?'#E6F4FA':'#F4F6F9'}" stroke="#10243A" stroke-width="2"/>
+          <g class="${fanOn?'fan-spin':''}">
+            <ellipse cx="0" cy="-12" rx="5" ry="11" fill="#008DDE"/><ellipse cx="11" cy="7" rx="11" ry="5" transform="rotate(30 11 7)" fill="#008DDE"/><ellipse cx="-11" cy="7" rx="11" ry="5" transform="rotate(-30 -11 7)" fill="#008DDE"/>
+          </g>
+          <circle cx="0" cy="0" r="4" fill="#10243A"/>
+        </g>
+        <text x="290" y="246" text-anchor="middle" font-size="11" font-weight="800" fill="#10243A">${fanOn?'Quạt 60 W đang quay':'Quạt đã ngắt'}</text>
+        <!-- Bóng đèn -->
+        <line x1="156" y1="154" x2="380" y2="154" stroke="${lampOn?'#E11B22':'#999'}" stroke-width="2.5" class="${liveW}"/>
+        <line x1="380" y1="154" x2="380" y2="108" stroke="${lampOn?'#E11B22':'#999'}" stroke-width="2.5" class="${liveW}"/>
+        <line x1="380" y1="24" x2="380" y2="68" stroke="#0651A0" stroke-width="2.5" class="${liveW}"/>
+        <g class="${lampOn?'lamp-glow':''}">
+          <circle cx="380" cy="88" r="20" fill="${lampOn?'#FFE58A':'#fff'}" stroke="#10243A" stroke-width="2.4"/>
+          <path d="M366 74l28 28M394 74l-28 28" stroke="#10243A" stroke-width="2.2"/>
+        </g>
+        <text x="380" y="128" text-anchor="middle" font-size="11" font-weight="800" fill="#10243A">${lampOn?'Đèn LED 40 W SÁNG':'Đèn TẮT'}</text>
+      </svg>`;
+    } else if(cid === 'stair'){
+      const c1 = state.s1 ? 1 : 0, c2 = state.s2 ? 1 : 0;
+      const lampOn = powerOn && (c1 === c2);
+      ctrlHTML =
+        '<button class="btn sm '+(powerOn?'green':'red')+'" id="tCb">🔌 Nguồn: '+(powerOn?'BẬT':'NGẮT')+'</button>' +
+        '<button class="btn sm gold" id="tS1">🔀 Công tắc 1 (chân cầu thang): Cực '+(c1+1)+'</button>' +
+        '<button class="btn sm blue" id="tS2">🔀 Công tắc 2 (đầu cầu thang): Cực '+(c2+1)+'</button>';
+      truthHTML = '<div class="tbl-wrap" style="margin-top:12px"><table><thead><tr><th>CT1</th><th>CT2</th><th>Trạng thái đèn</th></tr></thead><tbody>' +
+        [[0,0,1],[0,1,0],[1,0,0],[1,1,1]].map(([a,b,on]) => {
+          const cur = (a===c1 && b===c2);
+          return '<tr style="'+(cur?'background:var(--note-bg);font-weight:900':'')+'"><td>Cực '+(a+1)+'</td><td>Cực '+(b+1)+'</td><td>'+(on?'💡 SÁNG':'⚫ TẮT')+(cur?' ← Hiện tại':'')+'</td></tr>';
+        }).join('') + '</tbody></table></div>';
+      const wCls = lampOn ? 'wire-live' : '';
+      svg = `<svg viewBox="0 0 460 240" width="460" height="240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mạch đèn cầu thang">
+        <rect width="460" height="240" rx="10" fill="#fff"/>
+        <text x="20" y="28" font-size="13" font-weight="900" fill="#0651A0">O</text>
+        <line x1="38" y1="24" x2="230" y2="24" stroke="#0651A0" stroke-width="3" class="${wCls}"/>
+        <line x1="230" y1="24" x2="230" y2="66" stroke="#0651A0" stroke-width="2.5" class="${wCls}"/>
+        <text x="20" y="54" font-size="13" font-weight="900" fill="#E11B22">A</text>
+        <line x1="38" y1="50" x2="72" y2="50" stroke="#E11B22" stroke-width="3" class="${powerOn?'wire-live':''}"/>
+        <line x1="72" y1="50" x2="72" y2="164" stroke="#E11B22" stroke-width="2.5"/>
+        <!-- Cầu chì bảng 1 -->
+        <rect x="64" y="80" width="16" height="32" fill="#fff" stroke="#10243A" stroke-width="2"/>
+        <!-- CT1 -->
+        <circle cx="115" cy="164" r="18" fill="#fff" stroke="#10243A" stroke-width="2"/>
+        <line x1="72" y1="164" x2="103" y2="164" stroke="#E11B22" stroke-width="2.5"/>
+        <line x1="103" y1="164" x2="127" y2="${c1===0?154:174}" stroke="#10243A" stroke-width="3"/>
+        <!-- 2 dây nối giữa 2 CT -->
+        <line x1="127" y1="154" x2="323" y2="154" stroke="${(powerOn&&c1===0)?'#E11B22':'#999'}" stroke-width="2.5" class="${(lampOn&&c1===0)?'wire-live':''}"/>
+        <line x1="127" y1="174" x2="323" y2="174" stroke="${(powerOn&&c1===1)?'#E11B22':'#999'}" stroke-width="2.5" class="${(lampOn&&c1===1)?'wire-live':''}"/>
+        <!-- CT2 -->
+        <circle cx="335" cy="164" r="18" fill="#fff" stroke="#10243A" stroke-width="2"/>
+        <line x1="323" y1="${c2===0?154:174}" x2="347" y2="164" stroke="#10243A" stroke-width="3"/>
+        <line x1="347" y1="164" x2="395" y2="164" stroke="${lampOn?'#E11B22':'#999'}" stroke-width="2.5" class="${wCls}"/>
+        <line x1="395" y1="164" x2="395" y2="86" stroke="${lampOn?'#E11B22':'#999'}" stroke-width="2.5" class="${wCls}"/>
+        <line x1="395" y1="86" x2="250" y2="86" stroke="${lampOn?'#E11B22':'#999'}" stroke-width="2.5" class="${wCls}"/>
+        <!-- Đèn -->
+        <g class="${lampOn?'lamp-glow':''}">
+          <circle cx="230" cy="86" r="20" fill="${lampOn?'#FFE58A':'#fff'}" stroke="#10243A" stroke-width="2.4"/>
+          <path d="M216 72l28 28M244 72l-28 28" stroke="#10243A" stroke-width="2.2"/>
+        </g>
+        <text x="115" y="205" text-anchor="middle" font-size="11" font-weight="800">CT1 (Chân cầu thang)</text>
+        <text x="335" y="205" text-anchor="middle" font-size="11" font-weight="800">CT2 (Đầu cầu thang)</text>
+        <text x="230" y="124" text-anchor="middle" font-size="11.5" font-weight="800">${lampOn?'Đèn cầu thang SÁNG':'Đèn cầu thang TẮT'}</text>
+      </svg>`;
+    } else if(cid === 'alt2'){
+      const d1 = powerOn && state.s1 && !state.s2;
+      const d2 = powerOn && state.s1 && !!state.s2;
+      ctrlHTML =
+        '<button class="btn sm '+(state.s1?'green':'red')+'" id="tS1">Công tắc tổng (2 cực): '+(state.s1?'ĐÓNG':'NGẮT')+'</button>' +
+        '<button class="btn sm gold" id="tS2">🔀 Công tắc 3 cực: Chọn Đèn '+(state.s2?2:1)+'</button>';
+      svg = `<svg viewBox="0 0 420 220" width="420" height="220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="1 công tắc 3 cực điều khiển 2 đèn luân phiên">
+        <rect width="420" height="220" rx="10" fill="#fff"/>
+        <text x="24" y="28" font-size="13" font-weight="900" fill="#0651A0">O</text><line x1="42" y1="24" x2="360" y2="24" stroke="#0651A0" stroke-width="3"/>
+        <text x="24" y="54" font-size="13" font-weight="900" fill="#E11B22">A</text><line x1="42" y1="50" x2="80" y2="50" stroke="#E11B22" stroke-width="3"/>
+        <line x1="80" y1="50" x2="80" y2="160" stroke="#E11B22" stroke-width="2.5"/><rect x="72" y="76" width="16" height="28" fill="#fff" stroke="#10243A" stroke-width="2"/>
+        <line x1="80" y1="160" x2="128" y2="160" stroke="#E11B22" stroke-width="2.5"/>
+        <circle cx="144" cy="160" r="14" fill="#fff" stroke="#10243A" stroke-width="2"/><line x1="134" y1="160" x2="${state.s1?154:150}" y2="${state.s1?160:150}" stroke="#10243A" stroke-width="2.5"/>
+        <line x1="158" y1="160" x2="196" y2="160" stroke="${(powerOn&&state.s1)?'#E11B22':'#999'}" stroke-width="2.5"/>
+        <circle cx="214" cy="160" r="16" fill="#fff" stroke="#10243A" stroke-width="2"/><line x1="202" y1="160" x2="226" y2="${state.s2?170:150}" stroke="#10243A" stroke-width="2.8"/>
+        <line x1="226" y1="150" x2="296" y2="112" stroke="${d1?'#E11B22':'#999'}" stroke-width="2.5" class="${d1?'wire-live':''}"/>
+        <line x1="226" y1="170" x2="296" y2="170" stroke="${d2?'#E11B22':'#999'}" stroke-width="2.5" class="${d2?'wire-live':''}"/>
+        <g class="${d1?'lamp-glow':''}"><circle cx="316" cy="112" r="18" fill="${d1?'#FFE58A':'#fff'}" stroke="#10243A" stroke-width="2.2"/><path d="M303 99l26 26M329 99l-26 26" stroke="#10243A" stroke-width="2"/></g>
+        <g class="${d2?'lamp-glow':''}"><circle cx="316" cy="170" r="18" fill="${d2?'#FFE58A':'#fff'}" stroke="#10243A" stroke-width="2.2"/><path d="M303 157l26 26M329 157l-26 26" stroke="#10243A" stroke-width="2"/></g>
+        <line x1="334" y1="112" x2="360" y2="112" stroke="#0651A0" stroke-width="2.2"/><line x1="334" y1="170" x2="360" y2="170" stroke="#0651A0" stroke-width="2.2"/><line x1="360" y1="24" x2="360" y2="170" stroke="#0651A0" stroke-width="2.5"/>
+        <text x="348" y="116" font-size="11" font-weight="800">Đ1</text><text x="348" y="174" font-size="11" font-weight="800">Đ2</text>
+      </svg>`;
+    } else {
+      const lOn = powerOn && state.s1, fOn = powerOn && state.sFan;
+      ctrlHTML =
+        '<button class="btn sm '+(powerOn?'green':'red')+'" id="tCb">🔌 Aptomat 10 A: '+(powerOn?'ĐÓNG':'NGẮT')+'</button>' +
+        '<button class="btn sm gold" id="tS1">💡 CT chung 2 đèn: '+(state.s1?'BẬT':'TẮT')+'</button>' +
+        '<button class="btn sm blue" id="tFan">🌀 CT chung 2 quạt: '+(state.sFan?'BẬT':'TẮT')+'</button>';
+      svg = `<svg viewBox="0 0 460 230" width="460" height="230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mạch điện lớp học Hình 2">
+        <rect width="460" height="230" rx="10" fill="#fff"/>
+        <text x="16" y="28" font-size="13" font-weight="900" fill="#0651A0">O</text><line x1="34" y1="24" x2="430" y2="24" stroke="#0651A0" stroke-width="3"/>
+        <text x="16" y="54" font-size="13" font-weight="900" fill="#E11B22">A</text><line x1="34" y1="50" x2="96" y2="50" stroke="#E11B22" stroke-width="3"/>
+        <rect x="64" y="76" width="84" height="130" fill="none" stroke="#10243A" stroke-width="1.6" stroke-dasharray="5 4"/>
+        <text x="106" y="106" text-anchor="middle" font-size="10.5" font-weight="800">CB 10 A (${powerOn?'ĐÓNG':'NGẮT'})</text>
+        <text x="106" y="136" text-anchor="middle" font-size="10.5" font-weight="800">CT Đèn (${state.s1?'ON':'OFF'})</text>
+        <text x="106" y="164" text-anchor="middle" font-size="10.5" font-weight="800">CT Quạt (${state.sFan?'ON':'OFF'})</text>
+        <text x="106" y="192" text-anchor="middle" font-size="10.5" font-weight="800">Ổ cắm Laptop</text>
+        ${[210, 320].map((x,i)=>`<g class="${lOn?'lamp-glow':''}"><circle cx="${x}" cy="86" r="16" fill="${lOn?'#FFE58A':'#fff'}" stroke="#10243A" stroke-width="2"/><path d="M${x-11} 75l22 22M${x+11} 75l-22 22" stroke="#10243A" stroke-width="1.8"/><text x="${x}" y="114" text-anchor="middle" font-size="10" font-weight="700">Đèn ${i+1}</text></g>`).join('')}
+        ${[265, 385].map((x,i)=>`<g><polygon points="${x-18},74 ${x},86 ${x-18},98" fill="${fOn?'#BFE6FF':'#fff'}" stroke="#10243A" stroke-width="2"/><polygon points="${x+18},74 ${x},86 ${x+18},98" fill="${fOn?'#BFE6FF':'#fff'}" stroke="#10243A" stroke-width="2"/><text x="${x}" y="114" text-anchor="middle" font-size="10" font-weight="700">Quạt ${i+1}</text></g>`).join('')}
+        <line x1="148" y1="132" x2="320" y2="132" stroke="${lOn?'#E11B22':'#999'}" stroke-width="2.2" class="${lOn?'wire-live':''}"/>
+        <line x1="148" y1="160" x2="385" y2="160" stroke="${fOn?'#E11B22':'#999'}" stroke-width="2.2" class="${fOn?'wire-live':''}"/>
+      </svg>`;
+    }
+
+    const faultBanner = isNeutralFault
+      ? '<div class="why-box no" style="margin-top:12px"><b>⚠️ Lỗi thiết kế (Câu 21): Công tắc đang mắc trên dây trung tính (O)!</b><br>Khi ngắt công tắc, đồ dùng điện vẫn nối trực tiếp với dây pha (A) mang điện áp 220 V, gây nguy hiểm khi chạm vào hoặc thay bóng đèn. Thiết bị đóng cắt, bảo vệ <b>phải mắc trên dây pha (A)</b> để cách li hoàn toàn đồ dùng điện khỏi dây pha khi ngắt mạch.</div>'
+      : isOverload
+      ? '<div class="why-box no" style="margin-top:12px"><b>⚡ Sự cố quá tải (I > I<sub>đm</sub>)!</b><br>Aptomat đã tự động cắt mạch để bảo vệ dây dẫn và thiết bị khỏi cháy nổ (Câu 1, Câu 5). Hãy ngắt bớt thiết bị tiêu thụ rồi bấm đóng lại aptomat!</div>'
+      : '';
+
+    v.innerHTML =
+      '<div class="toolbar"><div class="seg" id="mCir">' +
+        '<button type="button" data-c="h1" class="'+(cid==='h1'?'on':'')+'">(a) Hình 1: Mạch đơn giản</button>' +
+        '<button type="button" data-c="stair" class="'+(cid==='stair'?'on':'')+'">(b) Đèn cầu thang</button>' +
+        '<button type="button" data-c="alt2" class="'+(cid==='alt2'?'on':'')+'">(c) 2 đèn luân phiên</button>' +
+        '<button type="button" data-c="class2" class="'+(cid==='class2'?'on':'')+'">(d) Mạch lớp học</button>' +
+      '</div></div>' +
+      '<div class="lab-grid"><div class="bcard"><div class="fig-box" style="margin:0">'+svg+'</div><div class="row" style="margin-top:12px">'+ctrlHTML+'</div>'+faultBanner+'</div>' +
+      '<div><div class="bcard"><b>🔧 Chế độ Phát hiện lỗi</b><p style="font-size:.84rem;color:var(--ink-2);margin:6px 0 10px">Thử nghiệm các tình huống mất an toàn để hiểu bản chất bài học:</p>' +
+      '<div class="row"><button class="btn sm '+(faultMode==='none'?'blue':'')+'" data-f="none">✓ Mạch chuẩn</button><button class="btn sm '+(faultMode==='neutral'?'red':'')+'" data-f="neutral">⚠️ Mắc công tắc vào dây O</button><button class="btn sm '+(faultMode==='overload'?'red':'')+'" data-f="overload">⚡ Gây quá tải</button></div></div>'+truthHTML+'</div></div>';
+
+    $('#mCir', v).onclick = e => { const b = e.target.closest('[data-c]'); if(!b) return; cid = b.dataset.c; state.tripped = false; faultMode = 'none'; render(); };
+    $$('[data-f]', v).forEach(b => b.onclick = () => {
+      faultMode = b.dataset.f;
+      if(faultMode === 'overload'){ state.tripped = true; sfx('bad'); flash('r'); }
+      else { state.tripped = false; sfx('tick'); }
+      render();
+    });
+    const tCb = $('#tCb', v); if(tCb) tCb.onclick = () => { if(state.tripped && faultMode==='overload'){ toast('⚠️','Hãy tắt chế độ Quá tải trước khi đóng lại aptomat!'); return; } state.tripped = false; state.cb = !state.cb; sfx('flip'); render(); };
+    const tS1 = $('#tS1', v); if(tS1) tS1.onclick = () => { state.s1 = !state.s1; sfx('flip'); render(); };
+    const tS2 = $('#tS2', v); if(tS2) tS2.onclick = () => { state.s2 = state.s2 ? 0 : 1; sfx('flip'); render(); };
+    const tFan = $('#tFan', v); if(tFan) tFan.onclick = () => { if(cid==='h1') state.plugFan = !state.plugFan; else state.sFan = !state.sFan; sfx('flip'); render(); };
+  }
+  render();
+});
+
+/* ================== PLUGIN 3: PHÒNG ĐO ĐIỆN ================== */
+HubEngine.registerPlugin('phong-do', function(v){
+  let dial = 'V~', blackJack = 'COM', redJack = 'V/Ω', powerOn = true, clampMode = 'one', meterSecs = 0;
+
+  const timer = setInterval(() => {
+    if(powerOn){ meterSecs++; const kv = $('#kwhVal', v); if(kv) kv.textContent = (124.50 + meterSecs * 0.02).toFixed(2) + ' kWh'; }
+  }, 800);
+  HubEngine.registerCleanup(() => clearInterval(timer));
+
+  function render(){
+    let screen = '0.00', status = '', smoke = false, beep = false;
+    if(blackJack !== 'COM'){
+      screen = 'ERR';
+      status = '<div class="why-box no"><b>⚠️ Cắm sai giắc (Câu 9)!</b> Que đo màu đen <b>luôn phải cắm vào giắc COM</b>.</div>';
+    } else if(dial === 'Ω' && powerOn){
+      screen = '💥 HỎNG!'; smoke = true;
+      status = '<div class="why-box no"><b>🔥 NGUY HIỂM (Câu 10, 12):</b> Đang vặn thang đo điện trở (Ω) mà chạm vào mạch đang có điện! Hậu quả: <b>Làm hỏng đồng hồ và gây mất an toàn điện!</b> Hãy ngắt nguồn điện trước khi đo Ω.</div>';
+    } else if(dial === 'Ω' && !powerOn){
+      screen = '00.2 Ω 🔊'; beep = true;
+      status = '<div class="why-box ok"><b>✓ Kiểm tra thông mạch thành công (Câu 36):</b> Nguồn đã ngắt, đồng hồ phát tiếng bíp báo dây dẫn thông mạch tốt!</div>';
+    } else if(dial === 'V~'){
+      screen = powerOn ? '220.4 V~' : '000.0 V~';
+      status = '<div class="why-box ok"><b>Đo điện áp xoay chiều (V~):</b> '+(powerOn?'Mạch đang có nguồn 220 V (ổ cắm hoạt động bình thường).':'Đã ngắt nguồn (0 V).')+'</div>';
+    } else if(dial === 'V⎓'){
+      screen = '00.0 V⎓';
+      status = '<div class="why-box">Thang đo điện áp một chiều (V⎓) dùng cho pin, ắc quy (mạng điện nhà là xoay chiều).</div>';
+    } else {
+      screen = powerOn ? '04.00 A' : '00.00 A';
+      status = '<div class="why-box">Đo cường độ dòng điện: nếu dùng đồng hồ vạn năng phải mắc nối tiếp (an toàn và tiện hơn nên dùng <b>Ampe kìm</b>).</div>';
+    }
+
+    const vomSvg = `<svg viewBox="0 0 240 270" width="240" height="270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Đồng hồ vạn năng ảo">
+      <rect x="20" y="16" width="200" height="240" rx="18" fill="#F2A900" stroke="#10243A" stroke-width="3"/>
+      <rect x="38" y="32" width="164" height="58" rx="6" fill="${smoke?'#3B1720':'#D8E6D2'}" stroke="#10243A" stroke-width="2.5"/>
+      <text x="120" y="69" text-anchor="middle" font-family="monospace" font-size="22" font-weight="900" fill="${smoke?'#FF6B7B':'#10243A'}">${esc(screen)}</text>
+      ${smoke ? '<circle cx="90" cy="40" r="14" class="smoke-puff"/><circle cx="135" cy="30" r="18" class="smoke-puff"/>' : ''}
+      <circle cx="120" cy="142" r="38" fill="#fff" stroke="#10243A" stroke-width="2.5"/>
+      <text x="88" y="122" font-size="11" font-weight="800" fill="#10243A">V~</text>
+      <text x="138" y="122" font-size="11" font-weight="800" fill="#10243A">V⎓</text>
+      <text x="86" y="168" font-size="11" font-weight="800" fill="#10243A">Ω</text>
+      <text x="142" y="168" font-size="11" font-weight="800" fill="#10243A">A</text>
+      <line x1="120" y1="142" x2="${dial==='V~'?98:dial==='V⎓'?142:dial==='Ω'?98:142}" y2="${(dial==='V~'||dial==='V⎓')?122:162}" stroke="#E11B22" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="66" cy="224" r="13" fill="#10243A"/><text x="66" y="248" text-anchor="middle" font-size="10" font-weight="800">COM</text>
+      <circle cx="120" cy="224" r="13" fill="#E11B22"/><text x="120" y="248" text-anchor="middle" font-size="10" font-weight="800">V/Ω</text>
+      <circle cx="174" cy="224" r="13" fill="#E11B22"/><text x="174" y="248" text-anchor="middle" font-size="10" font-weight="800">20A</text>
+    </svg>`;
+
+    v.innerHTML =
+      '<div class="lab-grid">' +
+        '<div class="bcard"><span class="qtab">1. ĐỒNG HỒ VẠN NĂNG (VOM)</span>' +
+          '<div class="fig-box" style="margin-top:16px">'+vomSvg+'</div>' +
+          '<div class="row" style="margin-top:10px"><b>Thang đo:</b>' +
+            ['V~','V⎓','Ω','A'].map(d => '<button class="btn sm '+(dial===d?'blue':'')+'" data-dial="'+d+'">'+d+'</button>').join('') +
+          '</div>' +
+          '<div class="row" style="margin-top:8px"><b>Que đen vào:</b>' +
+            ['COM','V/Ω','20A'].map(j => '<button class="btn sm '+(blackJack===j?'gold':'')+'" data-bj="'+j+'">'+j+'</button>').join('') +
+          '</div>' +
+          '<div class="row" style="margin-top:8px"><b>Nguồn mạch:</b>' +
+            '<button class="btn sm '+(powerOn?'red':'green')+'" id="pdPwr">'+(powerOn?'⚡ Đang có điện 220 V':'🔌 Đã ngắt hoàn toàn nguồn')+'</button>' +
+          '</div>' +
+          '<div style="margin-top:10px">'+status+'</div>' +
+        '</div>' +
+        '<div>' +
+          '<div class="bcard"><span class="qtab">2. AMPE KÌM (CÂU 8, 11)</span>' +
+            '<div class="qtitle" style="font-size:1rem">Đo dòng nồi cơm điện 880 W (I = 4 A)</div>' +
+            '<div class="row" style="margin:10px 0">' +
+              '<button class="btn sm '+(clampMode==='one'?'green':'')+'" id="am1">✓ Kẹp 1 dây dẫn</button>' +
+              '<button class="btn sm '+(clampMode==='two'?'red':'')+'" id="am2">✕ Kẹp cả 2 dây (A + O)</button>' +
+            '</div>' +
+            '<div style="font-size:2.1rem;font-weight:900;text-align:center;padding:12px;background:var(--surface-2);border:2px solid var(--ink)">'+(clampMode==='one'?'4,00 A':'0,00 A')+'</div>' +
+            '<p style="font-size:.84rem;color:var(--ink-2);margin-top:8px">'+(clampMode==='one'?'Đúng kĩ thuật! Mở hàm kẹp, đưa thẳng một dây dẫn vào trong rồi đóng lại (Câu 11).':'Kẹp cả dây pha và dây trung tính: dòng điện đi và về ngược chiều nhau làm từ trường triệt tiêu → ampe kìm chỉ 0 A!')+'</p>' +
+          '</div>' +
+          '<div class="bcard" style="margin-top:14px"><span class="qtab">3. CÔNG TƠ ĐIỆN 1 PHA (CÂU 7)</span>' +
+            '<div class="qtitle" style="font-size:1rem">Đo lượng điện năng tiêu thụ (kWh)</div>' +
+            '<div id="kwhVal" style="font-family:monospace;font-size:1.7rem;font-weight:900;text-align:center;padding:10px;margin-top:8px;background:#10243A;color:#7CF29A;border-radius:6px">124.50 kWh</div>' +
+            '<p style="font-size:.82rem;color:var(--ink-2);margin-top:6px">'+(powerOn?'Mạch đang hoạt động: chỉ số công tơ tăng dần theo điện năng tiêu thụ.':'Đã ngắt nguồn: công tơ đứng yên.')+'</p>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    if(smoke){ sfx('bad'); flash('r'); }
+    else if(beep){ sfx('ok'); }
+
+    $$('[data-dial]', v).forEach(b => b.onclick = () => { dial = b.dataset.dial; render(); });
+    $$('[data-bj]', v).forEach(b => b.onclick = () => { blackJack = b.dataset.bj; render(); });
+    $('#pdPwr', v).onclick = () => { powerOn = !powerOn; sfx('flip'); render(); };
+    $('#am1', v).onclick = () => { clampMode = 'one'; sfx('ok'); render(); };
+    $('#am2', v).onclick = () => { clampMode = 'two'; sfx('bad'); render(); };
+  }
+  render();
+});
+
+/* ================== PLUGIN 4: MÁY LUYỆN TÍNH I = P/U ================== */
+HubEngine.registerPlugin('tinh-dong', function(v){
+  const PRESETS = [
+    { name:'Câu 26: Đèn 200 W + Nồi 800 W + Quạt 100 W', P:1100, exact:5 },
+    { name:'Câu 27: Nồi cơm điện 880 W', P:880, exact:4 },
+    { name:'Câu 40: Bình đun siêu tốc 2200 W', P:2200, exact:10 },
+    { name:'Dự trù Câu 1: Đèn 40 W + Quạt 60 W', P:100, exact:0.45 },
+    { name:'Dự trù Câu 2: Lớp học (2×100 + 2×250 + 100 W)', P:800, exact:3.64 },
+    { name:'Dự trù Câu 3: Đèn LED cầu thang 40 W', P:40, exact:0.18 }
+  ];
+  let cur = PRESETS[0], curI = cur.exact;
+  function render(){
+    v.innerHTML =
+      '<div class="bcard"><span class="qtab">⚡ LUYỆN TÍNH CƯỜNG ĐỘ DÒNG ĐIỆN I = P : U (U = 220 V)</span>' +
+        '<div class="toolbar" style="margin-top:14px"><select class="sel" id="iPre">' +
+          PRESETS.map((p,i) => '<option value="'+i+'">'+esc(p.name)+'</option>').join('') +
+        '</select><button class="btn sm gold" id="iRand">🎲 Đề ngẫu nhiên</button></div>' +
+        '<div class="qtitle" id="iTitle">'+esc(cur.name)+' (P = '+cur.P+' W, U = 220 V)</div>' +
+        '<div class="short-row"><input class="short-inp" id="iInp" type="text" inputmode="decimal" placeholder="Nhập I (vd: 0,45)"><span class="short-unit">A (làm tròn 2 chữ số thập phân)</span><button class="btn blue" id="iChk">✔ Kiểm tra</button></div>' +
+        '<div id="iFb" style="margin-top:12px"></div>' +
+      '</div>';
+    $('#iPre', v).onchange = e => { cur = PRESETS[+e.target.value]; curI = cur.exact; $('#iTitle', v).textContent = cur.name + ' (P = '+cur.P+' W, U = 220 V)'; $('#iFb', v).innerHTML = ''; };
+    $('#iRand', v).onclick = () => {
+      const p = [220, 440, 550, 660, 1100, 1320, 1500, 1800, 2000][Math.floor(Math.random()*9)];
+      cur = { name:'Bài luyện ngẫu nhiên: Tổng công suất P = '+p+' W', P:p, exact: Math.round(p*100/220)/100 };
+      curI = cur.exact;
+      $('#iTitle', v).textContent = cur.name + ' (U = 220 V)'; $('#iInp', v).value = ''; $('#iFb', v).innerHTML = '';
+    };
+    $('#iChk', v).onclick = e => {
+      const raw = String($('#iInp', v).value||'').trim().replace(',','.');
+      const val = parseFloat(raw);
+      if(Number.isNaN(val)){ toast('🔢', 'Nhập giá trị số hợp lệ.'); return; }
+      const right = Math.round(val * 100) === Math.round(curI * 100);
+      if(right){ addXP(10, e.currentTarget); flash('g'); sfx('ok'); }
+      else { flash('r'); sfx('bad'); }
+      $('#iFb', v).innerHTML = '<div class="why-box '+(right?'ok':'no')+'"><b>'+(right?'✓ Chính xác!':'✕ Chưa đúng.')+'</b> I = '+cur.P+' : 220 = '+(cur.P/220).toFixed(4).replace('.',',')+' ≈ <b>'+curI.toFixed(2).replace('.',',')+' A</b>.</div>';
+    };
+  }
+  render();
+});
+
+/* ================== PLUGIN 5: DỰ TRÙ CHI PHÍ (3 BÀI + BIẾN THỂ) ================== */
+HubEngine.registerPlugin('du-tru', function(v){
+  const PROBS = window.CN9.costProblems;
+  let probIdx = 0, variant = null, autoPrice = true, stepReveal = 0;
+
+  function diagramSVG(pid, p){
+    const hl = (seg, label) => `<g class="seg-hover" data-seg="${esc(seg)}">${label}</g>`;
+    if(pid === 'cn-c1'){
+      return `<svg viewBox="0 0 380 215" width="380" height="215" xmlns="http://www.w3.org/2000/svg"><rect width="380" height="215" rx="8" fill="#fff"/>
+        <text x="20" y="24" font-size="12" font-weight="900" fill="#0651A0">O</text><line x1="36" y1="20" x2="310" y2="20" stroke="#0651A0" stroke-width="2.4"/>
+        <text x="20" y="46" font-size="12" font-weight="900" fill="#E11B22">A</text><line x1="36" y1="42" x2="105" y2="42" stroke="#E11B22" stroke-width="2.4"/>
+        ${hl(p.seg25, '<line x1="105" y1="42" x2="105" y2="95" stroke="#E11B22" stroke-width="2.8"/><line x1="150" y1="20" x2="150" y2="95" stroke="#0651A0" stroke-width="2.8"/><rect x="74" y="54" width="110" height="22" rx="4" fill="#FFF3CD" stroke="#10243A"/><text x="129" y="69" text-anchor="middle" font-size="10.5" font-weight="800">'+esc(p.seg25)+'</text>')}
+        <rect x="75" y="95" width="106" height="105" fill="none" stroke="#10243A" stroke-width="1.8" stroke-dasharray="5 4"/>
+        <text x="128" y="114" text-anchor="middle" font-size="10.5" font-weight="800">CB 20 A · CT · Ổ cắm</text>
+        ${hl(p.seg15, '<line x1="181" y1="145" x2="310" y2="145" stroke="#E11B22" stroke-width="2.6"/><line x1="310" y1="145" x2="310" y2="95" stroke="#E11B22" stroke-width="2.6"/><rect x="202" y="152" width="124" height="22" rx="4" fill="#E4F2E9" stroke="#10243A"/><text x="264" y="167" text-anchor="middle" font-size="10.5" font-weight="800">'+esc(p.seg15)+'</text>')}
+        <line x1="310" y1="20" x2="310" y2="62" stroke="#0651A0" stroke-width="2.4"/>
+        <circle cx="310" cy="78" r="16" fill="#fff" stroke="#10243A" stroke-width="2"/><path d="M299 67l22 22M321 67l-22 22" stroke="#10243A" stroke-width="2"/>
+      </svg>`;
+    }
+    if(pid === 'cn-c2'){
+      return `<svg viewBox="0 0 420 215" width="420" height="215" xmlns="http://www.w3.org/2000/svg"><rect width="420" height="215" rx="8" fill="#fff"/>
+        <text x="18" y="24" font-size="12" font-weight="900" fill="#0651A0">O</text><line x1="34" y1="20" x2="395" y2="20" stroke="#0651A0" stroke-width="2.4"/>
+        <text x="18" y="46" font-size="12" font-weight="900" fill="#E11B22">A</text><line x1="34" y1="42" x2="86" y2="42" stroke="#E11B22" stroke-width="2.4"/>
+        ${hl(p.seg25, '<line x1="86" y1="42" x2="86" y2="92" stroke="#E11B22" stroke-width="2.8"/><line x1="118" y1="20" x2="118" y2="92" stroke="#0651A0" stroke-width="2.8"/><rect x="52" y="52" width="112" height="22" rx="4" fill="#FFF3CD" stroke="#10243A"/><text x="108" y="67" text-anchor="middle" font-size="10.5" font-weight="800">'+esc(p.seg25)+'</text>')}
+        <rect x="56" y="92" width="94" height="106" fill="none" stroke="#10243A" stroke-width="1.8" stroke-dasharray="5 4"/>
+        <text x="103" y="114" text-anchor="middle" font-size="10" font-weight="800">CB 10 A</text>
+        <text x="103" y="136" text-anchor="middle" font-size="10" font-weight="800">2 CT · 1 Ổ cắm</text>
+        ${hl(p.seg15, '<line x1="150" y1="145" x2="375" y2="145" stroke="#E11B22" stroke-width="2.4"/><rect x="172" y="154" width="194" height="22" rx="4" fill="#E4F2E9" stroke="#10243A"/><text x="269" y="169" text-anchor="middle" font-size="10" font-weight="800">'+esc(p.seg15)+'</text>')}
+        <circle cx="205" cy="84" r="13" fill="#fff" stroke="#10243A" stroke-width="2"/><path d="M196 75l18 18M214 75l-18 18" stroke="#10243A" stroke-width="1.8"/>
+        <circle cx="295" cy="84" r="13" fill="#fff" stroke="#10243A" stroke-width="2"/><path d="M286 75l18 18M304 75l-18 18" stroke="#10243A" stroke-width="1.8"/>
+        <polygon points="236,74 250,84 236,94" fill="none" stroke="#10243A" stroke-width="1.8"/><polygon points="264,74 250,84 264,94" fill="none" stroke="#10243A" stroke-width="1.8"/>
+        <polygon points="342,74 356,84 342,94" fill="none" stroke="#10243A" stroke-width="1.8"/><polygon points="370,74 356,84 370,94" fill="none" stroke="#10243A" stroke-width="1.8"/>
+      </svg>`;
+    }
+    return `<svg viewBox="0 0 380 215" width="380" height="215" xmlns="http://www.w3.org/2000/svg"><rect width="380" height="215" rx="8" fill="#fff"/>
+      <text x="36" y="24" font-size="12" font-weight="900" fill="#0651A0">O</text><line x1="54" y1="20" x2="210" y2="20" stroke="#0651A0" stroke-width="2.4"/><line x1="210" y1="20" x2="210" y2="70" stroke="#0651A0" stroke-width="2.4"/>
+      <text x="36" y="46" font-size="12" font-weight="900" fill="#E11B22">A</text><line x1="54" y1="42" x2="88" y2="42" stroke="#E11B22" stroke-width="2.4"/><line x1="88" y1="42" x2="88" y2="112" stroke="#E11B22" stroke-width="2.4"/>
+      <rect x="46" y="102" width="84" height="96" fill="none" stroke="#10243A" stroke-width="1.8" stroke-dasharray="5 4"/><text x="88" y="190" text-anchor="middle" font-size="10" font-weight="800">Bảng 1 (CC + CT3)</text>
+      <rect x="256" y="20" width="84" height="92" fill="none" stroke="#10243A" stroke-width="1.8" stroke-dasharray="5 4"/><text x="298" y="104" text-anchor="middle" font-size="10" font-weight="800">Bảng 2 (CT3)</text>
+      ${hl(p.seg15, '<line x1="130" y1="150" x2="298" y2="150" stroke="#E11B22" stroke-width="2.4"/><line x1="298" y1="150" x2="298" y2="112" stroke="#E11B22" stroke-width="2.4"/><rect x="134" y="158" width="214" height="22" rx="4" fill="#E4F2E9" stroke="#10243A"/><text x="241" y="173" text-anchor="middle" font-size="9.5" font-weight="800">'+esc(p.seg15)+'</text>')}
+      <circle cx="210" cy="86" r="16" fill="#fff" stroke="#10243A" stroke-width="2"/><path d="M199 75l22 22M221 75l-22 22" stroke="#10243A" stroke-width="2"/>
+    </svg>`;
+  }
+
+  function makeVariant(base){
+    const d1 = 2 + Math.floor(Math.random()*6);
+    const d2 = 8 + Math.floor(Math.random()*12);
+    const pMult = base.id === 'cn-c1' ? (40 + (1+Math.floor(Math.random()*3))*20) : (base.id === 'cn-c2' ? (600 + Math.floor(Math.random()*5)*100) : (20 + Math.floor(Math.random()*4)*20));
+    const w25 = base.wire25Len ? d1 * 2 : 0;
+    const w15 = base.id === 'cn-c3' ? (2 + d2*2 + 2 + 4) : (d2 * 2);
+    const pipe = Math.max(d1 + d2, 10);
+    return Object.assign({}, base, {
+      title: base.title + ' — Đề biến thể',
+      desc: 'Đề biến thể sinh ngẫu nhiên: Tổng công suất P = '+pMult+' W; tổng dây 2,5 mm² chưa dự phòng = '+w25+' m; tổng dây 1,5 mm² chưa dự phòng = '+w15+' m; ống luồn dây = '+pipe+' m.',
+      powerW: pMult, wire25Len: w25, wire15Len: w15, pipeLen: pipe,
+      seg25: w25 ? w25+' m (chưa ×1,1)' : 'Không dùng',
+      seg15: w15+' m (chưa ×1,1)'
+    });
+  }
+
+  function render(){
+    const prob = variant || PROBS[probIdx];
+    const sol = window.CN9.solveCostProblem(prob);
+
+    v.innerHTML =
+      '<div class="toolbar">' +
+        '<div class="seg" id="dtPick">' + PROBS.map((p,i) => '<button type="button" data-i="'+i+'" class="'+(!variant && probIdx===i?'on':'')+'">Câu '+(i+1)+'</button>').join('') + '</div>' +
+        '<button class="btn sm gold" id="dtVar">🎲 Đề biến thể (luyện vô hạn)</button>' +
+        (variant ? '<button class="btn sm ghost" id="dtOrig">↩ Về đề gốc</button>' : '') +
+        '<label class="switch" style="margin-left:auto"><input type="checkbox" id="dtAuto"'+(autoPrice?' checked':'')+'> Tự tra đơn giá giúp</label>' +
+      '</div>' +
+      '<div class="bcard"><span class="qtab">DỰ TRÙ CHI PHÍ</span>' +
+        '<div class="qtitle">'+esc(prob.title)+'</div>' +
+        '<p style="font-size:.9rem;color:var(--ink-2);margin-top:6px">'+esc(prob.desc)+'</p>' +
+        '<div class="fig-box" id="dtSvg">'+diagramSVG(prob.id, prob)+'<p id="segTip" style="font-size:.82rem;font-weight:800;margin-left:12px;align-self:center;color:var(--accent-txt,var(--accent))">Rê chuột vào dây trên sơ đồ để xem chiều dài</p></div>' +
+        '<div class="short-row" style="margin-top:8px"><label><b>a) Cường độ dòng điện I =</b></label><input class="short-inp" id="dtI" style="width:130px" placeholder="vd: 0,45"><span class="short-unit">A (P = '+prob.powerW+' W, U = 220 V)</span></div>' +
+        '<div class="tbl-wrap" style="margin-top:14px"><table><thead><tr><th>STT</th><th>Vật liệu, thiết bị</th><th>ĐVT</th><th>Số lượng</th><th>Đơn giá (đ)</th><th>Thành tiền (đ)</th></tr></thead><tbody id="dtRows">' +
+          sol.rows.map((r,i) => '<tr data-ri="'+i+'"><td>'+(i+1)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.unit)+'</td><td><input class="cost-inp" data-qty="'+i+'" type="number" min="0" placeholder="?"></td><td>'+(autoPrice ? fmtMoney(r.price) : '<input class="cost-inp" data-prc="'+i+'" style="width:105px" type="number" min="0" step="1000" placeholder="đ">')+'</td><td data-sub="'+i+'" style="font-weight:800">0</td></tr>').join('') +
+        '</tbody><tfoot><tr><td colspan="5" style="text-align:right;font-weight:900">TỔNG CHI PHÍ</td><td id="dtTot" style="font-weight:900;font-size:1.1rem;color:var(--accent-txt,var(--accent))">0 đ</td></tr></tfoot></table></div>' +
+        '<div class="row" style="margin-top:14px"><button class="btn blue" id="dtChk">✔ Kiểm tra</button><button class="btn ghost" id="dtStep">📖 Xem lời giải từng bước</button></div>' +
+        '<div id="dtFb" style="margin-top:12px"></div>' +
+        '<div id="dtSol" style="margin-top:12px"></div>' +
+      '</div>';
+
+    $$('.seg-hover', v).forEach(g => {
+      g.onmouseenter = () => { $('#segTip', v).textContent = 'Đoạn đang chọn: ' + g.dataset.seg; };
+    });
+
+    const recalc = () => {
+      let tot = 0;
+      sol.rows.forEach((r,i) => {
+        const q = +($('[data-qty="'+i+'"]', v).value || 0);
+        const p = autoPrice ? r.price : +($('[data-prc="'+i+'"]', v).value || 0);
+        const sub = q * p; tot += sub;
+        $('[data-sub="'+i+'"]', v).textContent = fmtMoney(sub);
+      });
+      $('#dtTot', v).textContent = fmtMoney(tot) + ' đ';
+    };
+    v.oninput = e => { if(e.target.matches('.cost-inp')) recalc(); };
+
+    $('#dtPick', v).onclick = e => { const b = e.target.closest('[data-i]'); if(!b) return; probIdx = +b.dataset.i; variant = null; stepReveal = 0; render(); };
+    $('#dtVar', v).onclick = () => { variant = makeVariant(PROBS[probIdx]); stepReveal = 0; sfx('ok'); render(); };
+    const orig = $('#dtOrig', v); if(orig) orig.onclick = () => { variant = null; stepReveal = 0; render(); };
+    $('#dtAuto', v).onchange = e => { autoPrice = e.target.checked; render(); };
+
+    $('#dtChk', v).onclick = e => {
+      const iVal = parseFloat(String($('#dtI', v).value||'').trim().replace(',','.'));
+      const iOk = !Number.isNaN(iVal) && Math.round(iVal*100) === Math.round(sol.I*100);
+      let rowOk = 0; const hints = [];
+      sol.rows.forEach((r,i) => {
+        const tr = $('[data-ri="'+i+'"]', v);
+        const q = +($('[data-qty="'+i+'"]', v).value || 0);
+        const pOk = autoPrice || +($('[data-prc="'+i+'"]', v).value || 0) === r.price;
+        const ok = q === r.qty && pOk;
+        tr.classList.remove('cost-ok','cost-no');
+        tr.classList.add(ok ? 'cost-ok' : 'cost-no');
+        if(ok) rowOk++;
+        else {
+          if((r.kind==='w25'||r.kind==='w15') && q === r.rawLen) hints.push(r.name + ': Bạn quên nhân 1,1 (cộng 10% dự phòng)!');
+          else if((r.kind==='w25'||r.kind==='w15') && q === Math.floor(r.rawLen*11/10)) hints.push(r.name + ': Đã làm tròn LÊN số mét nguyên chưa?');
+          else if(r.kind==='pipe' && q === Math.floor(r.rawLen/3)) hints.push(r.name + ': Ống chia 3 m nếu lẻ phải làm tròn LÊN!');
+          else if(r.id==='bd' && prob.id==='cn-c3' && q===1) hints.push('Bảng điện nhựa: Mạch cầu thang có 2 bảng điện (bảng 1 ở chân cầu thang + bảng 2 ở đầu cầu thang)!');
+          else if(r.note) hints.push(r.name + ': ' + r.note);
+        }
+      });
+      const allOk = iOk && rowOk === sol.rows.length;
+      if(allOk){
+        if(!variant) setBox(prob.id, 4);
+        addXP(25, e.currentTarget); flash('g'); confetti(); sfx('win');
+        if(PROBS.every(p => boxOf(p.id) >= 4)) award('cost_master');
+      } else { flash('r'); sfx('bad'); }
+      $('#dtFb', v).innerHTML = '<div class="why-box '+(allOk?'ok':'no')+'"><b>'+(allOk?'✓ Hoàn hảo! Tổng chi phí đúng là '+fmtMoney(sol.total)+' đ':'I '+(iOk?'đúng':'chưa đúng (đúng: '+sol.I.toFixed(2).replace('.',',')+' A)')+' · Đúng '+rowOk+'/'+sol.rows.length+' dòng vật tư')+'</b>' +
+        (hints.length ? '<ul style="margin:6px 0 0 18px">'+hints.map(h => '<li>'+esc(h)+'</li>').join('')+'</ul>' : '')+'</div>';
+    };
+
+    $('#dtStep', v).onclick = () => {
+      stepReveal = Math.min(4, stepReveal + 1);
+      const steps = [
+        '<b>Bước 1 (Dòng điện):</b> P = '+sol.P+' W → I = '+sol.P+' : 220 ≈ <b>'+sol.I.toFixed(2).replace('.',',')+' A</b>.' + (prob.extraNote ? ' '+prob.extraNote : ''),
+        '<b>Bước 2 (Chiều dài dây dẫn, nhân 1,1 làm tròn lên):</b> ' + (sol.w25Raw ? 'Dây 2,5 mm²: '+sol.w25Raw+' × 1,1 → <b>'+sol.w25+' m</b>. ' : '') + 'Dây 1,5 mm²: '+sol.w15Raw+' × 1,1 → <b>'+sol.w15+' m</b>.',
+        '<b>Bước 3 (Ống luồn dây PVC 3 m):</b> '+sol.pipeRaw+' : 3 → làm tròn lên <b>'+sol.pipes+' cây</b>.',
+        '<b>Bước 4 (Bảng tổng hợp):</b> ' + sol.rows.map(r => r.name+' × '+r.qty+' = '+fmtMoney(r.subtotal)+' đ').join(' · ') + ' ⇒ <b>Tổng = '+fmtMoney(sol.total)+' đ</b>.'
+      ];
+      $('#dtSol', v).innerHTML = steps.slice(0, stepReveal).map(s => '<div class="note" style="margin:6px 0">'+s+'</div>').join('');
+    };
+  }
+  render();
+});
+
+/* ================== KHỞI ĐỘNG HUB ================== */
+const D = window.CN9;
+HubEngine.start({
+  code: 'CN9',
+  title: 'Công nghệ 9 — Lắp đặt mạng điện trong nhà',
+  lead: 'Ôn tập Cuối kì I (THCS FPT): 40 câu trắc nghiệm + 3 bài dự trù chi phí (560.000 / 1.137.000 / 416.000 đ) · Kí hiệu điện TCVN, mô phỏng mạch đèn cầu thang, đồng hồ vạn năng ảo.',
+  storageKey: 'fpt-ontap:cn9:v1',
+  theme: { accent:'#F2A900', accent2:'#E11B22', accentInk:'#10243A', accentTxt:'#8F5F00', heroBg:'linear-gradient(120deg,#9A6700 0%,#D48800 58%,#E11B22 135%)', heroSvg: SVG_PCB },
+  levels: ['Thợ học việc','Thợ điện','Kĩ thuật viên','Kĩ sư','Tổng công trình sư'],
+  heroCta: [
+    { label:'🧾 Dự trù chi phí (3 bài)', href:'#/du-tru' },
+    { label:'✅ Luyện 40 câu trắc nghiệm', href:'#/trac-nghiem' }
+  ],
+  progressItems: data => data.mcq.map(q=>({ id:q.id, label:q.q, topic:q.topic })).concat(data.costProblems.map(c=>({ id:c.id, label:c.title, topic:'b5' }))),
+  modeBest: (id, st, data) => {
+    if(id === 'du-tru') return data.costProblems.filter(c => (st.box[c.id]||0)>=4).length + '/3 bài đạt';
+    return null;
+  },
+  data: D,
+  modes: [
+    { id:'tong-quan', ic:'🏠', name:'Tổng quan' },
+    { id:'so-tay', ic:'📖', name:'Sổ tay', c:'#F2A900', d:'Tóm tắt lí thuyết Bài 1–6 SGK Kết nối tri thức (gắn nhãn Bổ sung từ SGK).' },
+    { id:'ki-hieu', ic:'🔣', name:'Kí hiệu điện', c:'#0651A0', d:'Thẻ lật SVG chuẩn TCVN & game nhận diện kí hiệu hai chiều.', tag:'TƯƠNG TÁC' },
+    { id:'mo-phong-mach', ic:'💡', name:'Mô phỏng mạch', c:'#1E9E5A', d:'Hình 1, Đèn cầu thang + bảng chân lí, 2 đèn luân phiên, lớp học & Phát hiện lỗi.', tag:'LAB' },
+    { id:'phong-do', ic:'🧪', name:'Phòng đo', c:'#8E44AD', d:'Đồng hồ vạn năng ảo (cảnh báo khói khi đo Ω có điện), Ampe kìm & Công tơ.', tag:'LAB' },
+    { id:'trac-nghiem', ic:'✅', name:'Trắc nghiệm', c:'#008DDE', d:'40 câu nguyên văn từ đề cương (kèm hình SVG câu 14–16, 22, 23).' },
+    { id:'tinh-dong', ic:'⚡', name:'I = P/U', c:'#D35400', d:'Máy luyện tính nhanh cường độ dòng điện từ công suất các thiết bị.' },
+    { id:'du-tru', ic:'🧾', name:'Dự trù chi phí', c:'#C0392B', d:'3 bài dự trù tương tác + Đề biến thể (tính bằng số nguyên, gợi ý lỗi).', tag:'TỰ LUẬN' },
+    { id:'sap-xep', ic:'🔢', name:'Sắp xếp quy trình', c:'#2E86C1', d:'Quy trình lắp đặt 5 bước, tính toán chi phí & thiết kế sơ đồ.' },
+    { id:'phan-loai', ic:'🧩', name:'Phân loại', c:'#F37124', d:'Đóng cắt/Lấy điện/Đo; Sơ đồ nguyên lí ↔ lắp đặt; Chưa cấp điện ↔ đã cấp điện.' },
+    { id:'lat-the', ic:'🔗', name:'Lật thẻ', c:'#E11B22', d:'Tìm cặp dụng cụ đo ↔ chức năng, kí hiệu ↔ ý nghĩa.' },
+    { id:'toc-do', ic:'⚡', name:'Tốc độ', c:'#D64545', d:'60 giây phản xạ nhanh các câu hỏi trọng tâm Công nghệ 9.' },
+    { id:'thi-thu', ic:'📝', name:'Thi thử', c:'#10243A', d:'20 câu trắc nghiệm ngẫu nhiên trong 30 phút & theo dõi tiến bộ.', tag:'ĐỀ THI' }
+  ],
+  badges: [
+    { id:'first', i:'🚀', t:'Khởi động', d:'Đạt điểm XP đầu tiên' },
+    { id:'reader', i:'📚', t:'Nắm chắc lí thuyết', d:'Đọc hết 6 bài Sổ tay SGK' },
+    { id:'symbols_ok', i:'🔣', t:'Bậc thầy kí hiệu', d:'Đạt ≥ 7/8 game Kí hiệu điện' },
+    { id:'cost_master', i:'🧾', t:'Kĩ sư dự toán', d:'Hoàn thành đúng cả 3 bài Dự trù chi phí' },
+    { id:'cn_mcq_all', i:'✅', t:'Chinh phục 40 câu', d:'Trả lời đúng đủ 40 câu trắc nghiệm' },
+    { id:'sortperfect', i:'🧩', t:'Phân loại chuẩn xác', d:'Xong 1 bộ phân loại không sai' },
+    { id:'order', i:'🔢', t:'Đúng quy trình', d:'Xếp đúng mọi bộ Sắp xếp quy trình' },
+    { id:'memory', i:'🧠', t:'Trí nhớ siêu đẳng', d:'Hoàn thành bộ Lật thẻ ở mức 3 sao' },
+    { id:'combo10', i:'🔥', t:'Combo x10', d:'10 câu đúng liên tiếp ở Tốc độ' },
+    { id:'speed', i:'⚡', t:'Tia chớp', d:'Đạt ≥ 200 điểm ở Tốc độ' },
+    { id:'exam9', i:'🏆', t:'Thủ khoa thực hành', d:'Thi thử đạt ≥ 9,0 điểm' },
+    { id:'streak3', i:'📅', t:'Chăm chỉ 3 ngày', d:'Ôn tập 3 ngày liên tiếp' },
+    { id:'master', i:'👑', t:'Tổng công trình sư', d:'Cả 43 mục đạt hộp 4' }
+  ],
+  onMcqAnswer: function(q, right, st, data){
+    if(right && data.mcq.every(x => st.mcqRight[x.id])) award('cn_mcq_all');
+  },
+  examDesc: '20 câu trắc nghiệm ngẫu nhiên từ ngân hàng 40 câu (0,5 điểm/câu = 10 điểm), thời gian 30 phút.',
+  buildExam: function(data){
+    const pick = HubEngine.utils.shuffle(data.mcq).slice(0, 20);
+    return {
+      title:'Đề thi thử Công nghệ 9 — Cuối kì I',
+      subtitle:'20 câu trắc nghiệm (0,5 đ/câu) · 30 phút',
+      minutes: 30,
+      sections: [
+        { title:'Phần Trắc nghiệm (20 câu)', ptsLabel:'10,0 điểm', items: pick.map(q => ({ type:'mcq', q, pts:0.5 })) }
+      ]
+    };
+  }
+});
+})();
+</script>
+</body>
+</html>

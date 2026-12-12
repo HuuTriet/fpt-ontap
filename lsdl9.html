@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Lịch sử và Địa lí 9 — THCS FPT</title>
+<meta name="description" content="Ôn tập Cuối kì I môn Lịch sử và Địa lí 9 (THCS FPT): Sổ tay, Dòng thời gian 1919–1945, Bản đồ Việt Nam, Biểu đồ & nhận xét, 18 câu trắc nghiệm, 8 câu Đúng/Sai, 4 câu trả lời ngắn, 10 tự luận và thi thử 60 phút.">
+<meta name="theme-color" content="#C0392B">
+<link rel="icon" href="assets/img/favicon.svg">
+<link rel="stylesheet" href="thcs9/hub.css">
+<style>
+  html[data-theme="dark"] .ls-accent-safe{--accent-txt:#FF8C7E}
+  /* Timeline horizontal */
+  .tl-wrap{overflow-x:auto;padding:18px 8px 20px;border:2.5px solid var(--ink);background:var(--surface);box-shadow:5px 5px 0 var(--accent)}
+  .tl-track{display:flex;gap:12px;min-width:max-content;position:relative;padding-top:16px}
+  .tl-track::before{content:"";position:absolute;left:16px;right:16px;top:30px;height:4px;background:linear-gradient(90deg,#C0392B 0%,#D35400 45%,#8E44AD 100%)}
+  .tl-node{width:170px;flex:none;display:flex;flex-direction:column;align-items:center;text-align:center;cursor:pointer;position:relative}
+  .tl-dot{width:24px;height:24px;border-radius:50%;border:3px solid var(--ink);background:var(--surface);z-index:2;transition:transform .2s,background .2s}
+  .tl-node.s1 .tl-dot{border-color:#C0392B}.tl-node.s2 .tl-dot{border-color:#D35400}.tl-node.s3 .tl-dot{border-color:#8E44AD}
+  .tl-node.on .tl-dot,.tl-node:hover .tl-dot{transform:scale(1.22);background:var(--gold)}
+  .tl-date{margin-top:8px;font-size:.76rem;font-weight:900;padding:2px 8px;border-radius:99px;color:#fff}
+  .tl-node.s1 .tl-date{background:#C0392B}.tl-node.s2 .tl-date{background:#D35400}.tl-node.s3 .tl-date{background:#8E44AD}
+  .tl-ttl{margin-top:6px;font-size:.82rem;font-weight:700;line-height:1.3}
+  .tl-game-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));margin-top:12px}
+  .tl-slot{border:2px dashed var(--ink-2);border-radius:var(--r-md);padding:10px;background:var(--surface-2);cursor:pointer;min-height:66px;display:flex;flex-direction:column;gap:4px}
+  .tl-slot.armed{border-color:var(--accent);background:var(--surface)}
+  .tl-slot.ok{border-style:solid;border-color:var(--ok);background:var(--ok-bg)}
+  .tl-slot.no{border-style:solid;border-color:var(--bad);background:var(--bad-bg)}
+
+  /* Map layout */
+  .map-grid{display:grid;gap:16px}
+  @media(min-width:900px){.map-grid{grid-template-columns:1.15fr 1fr;align-items:start}}
+  .vn-map-box{background:var(--surface);border:2.5px solid var(--ink);box-shadow:5px 5px 0 var(--accent);padding:12px;border-radius:var(--r-md)}
+  .vn-map-box svg{width:100%;height:auto;display:block}
+  .map-pin{cursor:pointer;transition:transform .15s}
+  .map-pin:hover{transform:scale(1.18)}
+  .map-legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:.78rem;font-weight:700}
+
+  /* Chart builder */
+  .chart-grid{display:grid;gap:16px}
+  @media(min-width:880px){.chart-grid{grid-template-columns:1.15fr 1fr;align-items:start}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="data/lsdl9.js"></script>
+<script src="thcs9/hub.js"></script>
+<script>
+(function(){
+'use strict';
+const { $, $$, esc, norm, shuffle, fmtTime } = HubEngine.utils;
+const { getST, saveNow, addXP, award } = HubEngine.state;
+const { toast, flash, confetti, sfx } = HubEngine.fx;
+const { renderBlocks } = HubEngine.ui;
+
+const SVG_DRUM = `<svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g stroke="#fff" fill="none" stroke-width="1.5"><circle cx="620" cy="160" r="38"/><circle cx="620" cy="160" r="68"/><circle cx="620" cy="160" r="102"/><circle cx="620" cy="160" r="140"/><circle cx="620" cy="160" r="185"/><path d="M620 122l9 26 27-8-14 24 22 18-28 2 2 28-20-19-18 22-4-28-27 7 15-24-22-18 28-2-2-28 20 19z"/></g></svg>`;
+const SVG_CONTOUR = `<svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g stroke="#fff" fill="none" stroke-width="1.6"><path d="M-20 280 C 120 180, 260 320, 420 190 S 660 60, 820 150"/><path d="M-20 230 C 130 130, 280 260, 430 140 S 670 20, 820 100"/><path d="M-20 180 C 150 90, 290 210, 450 100 S 680 -10, 820 60"/><path d="M350 320 C 440 230, 560 280, 660 190 S 770 150, 830 220"/><path d="M440 320 C 520 260, 610 290, 690 230 S 790 210, 840 260"/></g></svg>`;
+const SVG_BOTH = `<svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g stroke="#fff" fill="none" stroke-width="1.4"><circle cx="650" cy="155" r="55"/><circle cx="650" cy="155" r="95"/><circle cx="650" cy="155" r="140"/><path d="M-20 260 C 120 170, 270 290, 420 170 S 650 80, 820 140"/></g></svg>`;
+
+const THEMES = {
+  all: { accent:'#C0392B', accent2:'#1E9E5A', accentInk:'#ffffff', accentTxt:'#B02A1E', heroBg:'linear-gradient(120deg,#99241B 0%,#C0392B 45%,#1E9E5A 130%)', heroSvg: SVG_BOTH },
+  su:  { accent:'#C0392B', accent2:'#F37124', accentInk:'#ffffff', accentTxt:'#B02A1E', heroBg:'linear-gradient(120deg,#8E1E15 0%,#C0392B 58%,#E67E22 130%)', heroSvg: SVG_DRUM },
+  dia: { accent:'#1E9E5A', accent2:'#008DDE', accentInk:'#ffffff', accentTxt:'#157842', heroBg:'linear-gradient(120deg,#116638 0%,#1E9E5A 58%,#008DDE 130%)', heroSvg: SVG_CONTOUR }
+};
+
+/* ================== PLUGIN 1: DÒNG THỜI GIAN (SỬ) ================== */
+HubEngine.registerPlugin('dong-thoi-gian', function(v){
+  const M = window.LSDL9.timelineMilestones;
+  const stageNames = { 1:'Bài 6: Nguyễn Ái Quốc & Thành lập Đảng (1919–1930)', 2:'Bài 7: Phong trào 1930–1939', 3:'Bài 8: Cách mạng tháng Tám (1940–2/9/1945)' };
+  let active = M[0], gameOn = false;
+
+  function renderMain(){
+    if(gameOn){ renderGame(); return; }
+    v.innerHTML =
+      '<div class="toolbar"><span class="eyebrow">🕰️ Dòng thời gian Lịch sử 1919 → 2/9/1945 ('+M.length+' mốc từ tài liệu)</span><span class="spacer"></span><button class="btn gold sm" id="tlPlay">🎮 Chơi “Kéo mốc vào đúng chỗ” (12 mốc)</button></div>' +
+      '<div class="legend" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;font-size:.78rem;font-weight:700">' +
+        '<span style="color:#C0392B">● '+stageNames[1]+'</span>' +
+        '<span style="color:#D35400">● '+stageNames[2]+'</span>' +
+        '<span style="color:#8E44AD">● '+stageNames[3]+'</span>' +
+      '</div>' +
+      '<div class="tl-wrap"><div class="tl-track" id="tlTrack">' +
+        M.map(m => '<button type="button" class="tl-node s'+m.stage+(m.id===active.id?' on':'')+'" data-id="'+m.id+'"><span class="tl-dot"></span><span class="tl-date">'+esc(m.date)+'</span><span class="tl-ttl">'+esc(m.title)+'</span></button>').join('') +
+      '</div></div>' +
+      '<div class="bcard" id="tlCard" style="margin-top:16px"></div>';
+
+    paintDetail();
+    $('#tlTrack', v).onclick = e => {
+      const b = e.target.closest('.tl-node'); if(!b) return;
+      active = M.find(x => x.id === b.dataset.id) || M[0];
+      $$('.tl-node', v).forEach(x => x.classList.toggle('on', x === b));
+      sfx('tick'); paintDetail();
+    };
+    $('#tlPlay', v).onclick = () => { gameOn = true; renderMain(); };
+  }
+
+  function paintDetail(){
+    $('#tlCard', v).innerHTML = '<span class="qtab">'+esc(active.date)+' · '+esc(active.lesson)+'</span>' +
+      '<div class="eyebrow" style="margin-top:16px">'+esc(stageNames[active.stage])+'</div>' +
+      '<div class="qtitle" style="margin-top:4px">'+esc(active.title)+'</div>' +
+      '<p style="margin-top:8px;font-size:.96rem">'+esc(active.detail)+'</p>';
+  }
+
+  function renderGame(){
+    const base = M.filter(x => x.game); // 12 mốc trọng tâm
+    const poolItems = shuffle(base);
+    const slots = base;
+    let placed = {}, sel = null, checked = false;
+
+    v.innerHTML = '<div class="ghud"><div><div class="gtitle">🕰️ Kéo mốc vào đúng chỗ (12 mốc trọng tâm 1919–1945)</div><div class="gsub">Chạm một sự kiện rồi chạm vào ô thời gian tương ứng (hoặc kéo thả)</div></div><span class="spacer"></span><button class="btn sm" id="tlBack">← Về dòng thời gian</button></div>' +
+      '<div class="pool" id="tlPool">'+poolItems.map(it => '<button class="chip" data-id="'+it.id+'">'+esc(it.title)+'</button>').join('')+'</div>' +
+      '<div class="tl-game-grid" id="tlSlots">'+slots.map(s => '<div class="tl-slot" data-sid="'+s.id+'" tabindex="0" role="button"><b>'+esc(s.date)+'</b><span class="slot-lbl" style="font-size:.82rem;color:var(--ink-2)">Chạm để đặt mốc…</span></div>').join('')+'</div>' +
+      '<div class="row" style="margin-top:16px"><button class="btn blue" id="tlChk">✔ Kiểm tra 12 mốc</button><button class="btn ghost" id="tlReset">↻ Chơi lại</button></div>';
+
+    const pool = $('#tlPool', v), slotEls = $$('.tl-slot', v);
+    const arm = on => slotEls.forEach(s => s.classList.toggle('armed', on));
+
+    pool.onclick = e => {
+      if(checked) return;
+      const ch = e.target.closest('.chip'); if(!ch) return;
+      const id = ch.dataset.id; sel = (sel === id) ? null : id;
+      $$('.chip', pool).forEach(x => x.classList.toggle('sel', x.dataset.id === sel));
+      arm(!!sel); sfx('tick');
+    };
+
+    function putInto(slotEl, chipId){
+      const oldChipId = slotEl.dataset.pid;
+      if(oldChipId){ const oc = pool.querySelector('[data-id="'+oldChipId+'"]'); if(oc) oc.style.display = ''; }
+      const item = base.find(x => x.id === chipId);
+      slotEl.dataset.pid = chipId;
+      $('.slot-lbl', slotEl).textContent = item.title;
+      $('.slot-lbl', slotEl).style.color = 'var(--ink)';
+      const ch = pool.querySelector('[data-id="'+chipId+'"]'); if(ch) ch.style.display = 'none';
+      sel = null; $$('.chip', pool).forEach(x => x.classList.remove('sel')); arm(false); sfx('flip');
+    }
+
+    slotEls.forEach(s => {
+      s.onclick = () => {
+        if(checked) return;
+        if(sel){ putInto(s, sel); }
+        else if(s.dataset.pid){
+          const oc = pool.querySelector('[data-id="'+s.dataset.pid+'"]'); if(oc) oc.style.display = '';
+          delete s.dataset.pid; $('.slot-lbl', s).textContent = 'Chạm để đặt mốc…'; $('.slot-lbl', s).style.color = 'var(--ink-2)';
+        }
+      };
+      s.onkeydown = e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); s.click(); } };
+    });
+
+    $('#tlBack', v).onclick = () => { gameOn = false; renderMain(); };
+    $('#tlReset', v).onclick = renderGame;
+    $('#tlChk', v).onclick = e => {
+      if(checked) return;
+      if(slotEls.some(s => !s.dataset.pid)){ toast('🕰️', 'Hãy đặt đủ cả 12 mốc trước khi kiểm tra.'); return; }
+      checked = true; let ok = 0;
+      slotEls.forEach(s => {
+        const good = s.dataset.pid === s.dataset.sid;
+        if(good){ ok++; s.classList.add('ok'); }
+        else { s.classList.add('no'); const want = base.find(x => x.id === s.dataset.sid); $('.slot-lbl', s).innerHTML += '<br><b style="color:var(--green)">Đúng: '+esc(want.title)+'</b>'; }
+      });
+      if(ok === 12){ award('autumn1945'); addXP(30, e.currentTarget); confetti(); sfx('win'); toast('🎉', 'Xuất sắc! Đúng cả 12/12 mốc thời gian (+30 XP)!'); }
+      else { addXP(ok*2, e.currentTarget); sfx('bad'); toast('🕰️', 'Đúng '+ok+'/12 mốc. Xem các ô đỏ để nhớ kĩ hơn.'); }
+    };
+  }
+
+  renderMain();
+});
+
+/* ================== PLUGIN 2: BẢN ĐỒ VIỆT NAM (SỬ + ĐỊA) ================== */
+HubEngine.registerPlugin('ban-do', function(v){
+  const st = getST();
+  let layer = st.branch === 'dia' ? 'dia' : (st.branch === 'su' ? 'su' : 'both');
+  let dayIdx = 6; // 14,16,18,19,23,25,28
+  const DAYS = [14, 16, 18, 19, 23, 25, 28];
+  const DAY_DESC = {
+    14: '14/8: Một số xã, huyện thuộc ĐBSH, Thanh Hoá, Nghệ An, Hà Tĩnh phát động khởi nghĩa.',
+    16: '16/8: Giải phóng quân xuất phát từ Tân Trào tiến về giải phóng thị xã Thái Nguyên.',
+    18: '18/8: Bắc Giang, Hải Dương, Hà Tĩnh, Quảng Nam giành chính quyền ở tỉnh lị sớm nhất.',
+    19: '19/8: Tại Hà Nội, quần chúng cùng tự vệ chiếm Phủ Khâm sai, thắng lợi hoàn toàn.',
+    23: '23/8: Hàng vạn nhân dân Huế kéo về biểu tình thị uy, giành chính quyền.',
+    25: '25/8: Tối 24/8 khởi nghĩa Sài Gòn cơ bản thắng lợi; 25/8 mít tinh mừng thắng lợi.',
+    28: '28/8: Đồng Nai Thượng và Hà Tiên là 2 tỉnh cuối cùng giành được chính quyền.'
+  };
+
+  const SU_PTS = [
+    { id:'pacbo', name:'Pác Bó (Cao Bằng)', x:185, y:36, day:0, kind:'base', desc:'Căn cứ đầu tiên, nơi Hồ Chí Minh về nước và rời Pác Bó về Tân Trào tháng 5/1945.' },
+    { id:'bacson', name:'Bắc Sơn – Võ Nhai', x:205, y:62, lx:-104, ly:-6, day:0, kind:'base', desc:'Căn cứ địa 1941–1944, phát triển thành chiến khu Cao–Bắc–Lạng và Thái–Tuyên–Hà.' },
+    { id:'tantrao', name:'Tân Trào (Tuyên Quang)', x:155, y:60, day:0, kind:'base', desc:'Thủ đô Khu giải phóng Việt Bắc (5/1945), nơi xuất quân ngày 16/8.' },
+    { id:'thainguyen', name:'Thái Nguyên', x:176, y:74, lx:-68, ly:3, day:16, kind:'rev', desc:'16/8: Võ Nguyên Giáp chỉ huy Giải phóng quân tiến về giải phóng thị xã Thái Nguyên.' },
+    { id:'bacgiang', name:'Bắc Giang', x:204, y:84, lx:7, ly:-7, day:18, kind:'rev', desc:'18/8: Một trong 4 tỉnh lị giành chính quyền sớm nhất cả nước.' },
+    { id:'haiduong', name:'Hải Dương', x:212, y:102, lx:-16, ly:16, day:18, kind:'rev', desc:'18/8: Một trong 4 tỉnh lị giành chính quyền sớm nhất cả nước.' },
+    { id:'hanoi', name:'Hà Nội', x:178, y:96, day:19, kind:'rev', desc:'19/8: Chiếm Phủ Khâm sai, Sở Cảnh sát TW, Trại Bảo an binh — thắng lợi hoàn toàn.' },
+    { id:'hatinh', name:'Hà Tĩnh', x:182, y:208, day:18, kind:'rev', desc:'18/8: Một trong 4 tỉnh lị giành chính quyền sớm nhất cả nước.' },
+    { id:'hue', name:'Huế', x:222, y:260, day:23, kind:'rev', desc:'23/8: Hàng vạn nhân dân nội, ngoại thành Huế giành chính quyền về tay nhân dân.' },
+    { id:'quangnam', name:'Quảng Nam', x:256, y:294, day:18, kind:'rev', desc:'18/8: Một trong 4 tỉnh lị giành chính quyền sớm nhất cả nước.' },
+    { id:'dongnaithuong', name:'Đồng Nai Thượng', x:252, y:414, day:28, kind:'rev', desc:'28/8: Một trong 2 tỉnh cuối cùng giành được chính quyền.' },
+    { id:'saigon', name:'Sài Gòn', x:212, y:448, day:25, kind:'rev', desc:'Khởi nghĩa thắng lợi tối 24/8; ngày 25/8 mít tinh hàng chục vạn người.' },
+    { id:'hatien', name:'Hà Tiên', x:138, y:476, day:28, kind:'rev', desc:'28/8: Một trong 2 tỉnh cuối cùng giành được chính quyền.' }
+  ];
+
+  const DIA_PTS = [
+    { id:'laichau', name:'Thủy điện Lai Châu', x:104, y:56, cat:'Thủy điện', color:'#008DDE', desc:'Nhà máy thủy điện lớn trên sông Đà.' },
+    { id:'sonla', name:'Thủy điện Sơn La', x:122, y:86, cat:'Thủy điện', color:'#008DDE', desc:'Nhà máy thủy điện có công suất lớn nhất Việt Nam.' },
+    { id:'hoabinh', name:'Thủy điện Hòa Bình', x:155, y:108, lx:-54, ly:10, cat:'Thủy điện', color:'#008DDE', desc:'Nhà máy thủy điện trọng điểm trên sông Đà.' },
+    { id:'yali', name:'Thủy điện Y-a-li', x:244, y:348, cat:'Thủy điện', color:'#008DDE', desc:'Nhà máy thủy điện tiêu biểu ở Tây Nguyên.' },
+    { id:'trian', name:'Thủy điện Trị An', x:230, y:434, cat:'Thủy điện', color:'#008DDE', desc:'Nhà máy thủy điện lớn ở Đông Nam Bộ.' },
+    { id:'quangninh', name:'Than Quảng Ninh', x:236, y:92, lx:8, ly:-4, cat:'Khai khoáng', color:'#2C3E50', desc:'Vùng khai thác than chủ yếu của cả nước.' },
+    { id:'uongbi', name:'Nhiệt điện than Uông Bí', x:224, y:98, lx:8, ly:13, cat:'Nhiệt điện than', color:'#D35400', desc:'Nhà máy nhiệt điện chạy than ở Quảng Ninh.' },
+    { id:'vungang', name:'Nhiệt điện than Vũng Áng', x:194, y:214, cat:'Nhiệt điện than', color:'#D35400', desc:'Nhà máy nhiệt điện than ở Hà Tĩnh.' },
+    { id:'vinhtan', name:'Nhiệt điện than Vĩnh Tân', x:270, y:424, cat:'Nhiệt điện than', color:'#D35400', desc:'Trung tâm nhiệt điện than ở Duyên hải Nam Trung Bộ.' },
+    { id:'phumy', name:'Nhiệt điện khí Phú Mỹ', x:228, y:458, lx:8, ly:12, cat:'Nhiệt điện khí', color:'#8E44AD', desc:'Trung tâm nhiệt điện khí lớn ở Đông Nam Bộ.' },
+    { id:'camau', name:'Nhiệt điện khí Cà Mau', x:154, y:516, cat:'Nhiệt điện khí', color:'#8E44AD', desc:'Nhà máy nhiệt điện khí tại Đồng bằng sông Cửu Long.' },
+    { id:'daukhi', name:'Dầu khí thềm lục địa phía Nam', x:256, y:486, cat:'Khai khoáng', color:'#2C3E50', desc:'Khu vực khai thác dầu thô và khí tự nhiên chủ yếu của nước ta.' },
+    { id:'noibai', name:'Cảng HKQT Nội Bài', x:178, y:88, lx:-92, ly:-4, cat:'Hàng không', color:'#E11B22', desc:'1 trong 3 cảng hàng không quốc tế quan trọng nhất (Hà Nội).' },
+    { id:'danang', name:'Cảng HKQT Đà Nẵng', x:252, y:280, lx:8, ly:2, cat:'Hàng không', color:'#E11B22', desc:'1 trong 3 cảng hàng không quốc tế quan trọng nhất (Đà Nẵng).' },
+    { id:'tansonhat', name:'Cảng HKQT Tân Sơn Nhất', x:208, y:444, lx:-112, ly:-4, cat:'Hàng không', color:'#E11B22', desc:'1 trong 3 cảng hàng không quốc tế quan trọng nhất (TP. Hồ Chí Minh).' }
+  ];
+
+  let selectedPt = null, mode = 'explore'; // explore | place | quiz
+
+  function mapSVG(pins, showRegions, opts){
+    const o = opts || {};
+    return `<svg viewBox="0 0 460 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bản đồ Việt Nam gồm đất liền và quần đảo Hoàng Sa, Trường Sa">
+      <rect width="460" height="560" rx="8" fill="#E6F4FA"/>
+      <!-- Biển Đông -->
+      <text x="345" y="185" font-size="13" font-weight="800" fill="#1F6D9E" opacity=".65" letter-spacing="2">BIỂN ĐÔNG</text>
+      <!-- Đường nét giản lược lãnh thổ đất liền Việt Nam -->
+      <path d="M135,28 L175,26 L210,44 L235,68 L244,98 L215,112 L195,126 L186,162 L188,196 L208,236 L246,274 L276,320 L284,370 L270,420 L236,454 L208,468 L184,504 L162,526 L146,518 L142,482 L162,456 L190,442 L205,408 L214,358 L206,300 L176,245 L154,195 L136,145 L108,118 L86,86 L96,52 L118,36 Z"
+        fill="#F6F2D9" stroke="#10243A" stroke-width="2.4" stroke-linejoin="round"/>
+      <!-- Hai vùng công nghiệp tập trung nhất (lớp Địa) -->
+      ${showRegions ? `
+        <ellipse cx="194" cy="100" rx="30" ry="20" fill="#1E9E5A" fill-opacity=".22" stroke="#1E9E5A" stroke-width="1.8" stroke-dasharray="4 3"/>
+        <text x="248" y="72" font-size="9.5" font-weight="800" fill="#157842">ĐB sông Hồng</text>
+        <ellipse cx="222" cy="442" rx="30" ry="22" fill="#1E9E5A" fill-opacity=".22" stroke="#1E9E5A" stroke-width="1.8" stroke-dasharray="4 3"/>
+        <text x="284" y="454" font-size="9.5" font-weight="800" fill="#157842">Đông Nam Bộ</text>
+      ` : ''}
+      <!-- Phú Quốc & Côn Đảo -->
+      <ellipse cx="122" cy="488" rx="6" ry="9" fill="#F6F2D9" stroke="#10243A" stroke-width="1.5"/>
+      <text x="86" y="492" font-size="8.5" font-weight="700" fill="#3D5872">Phú Quốc</text>
+      <circle cx="206" cy="518" r="3" fill="#F6F2D9" stroke="#10243A" stroke-width="1.4"/>
+      <!-- Quần đảo Hoàng Sa & Trường Sa (bắt buộc) -->
+      <g>
+        <rect x="318" y="226" width="96" height="58" rx="6" fill="rgba(255,255,255,.45)" stroke="#0651A0" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <circle cx="348" cy="248" r="3" fill="#D35400"/><circle cx="366" cy="244" r="2.6" fill="#D35400"/><circle cx="358" cy="260" r="2.6" fill="#D35400"/><circle cx="384" cy="256" r="2.8" fill="#D35400"/>
+        <text x="366" y="277" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0651A0">QĐ. Hoàng Sa</text>
+        <text x="366" y="294" text-anchor="middle" font-size="8" font-weight="700" fill="#3D5872">(TP. Đà Nẵng)</text>
+      </g>
+      <g>
+        <rect x="322" y="388" width="112" height="82" rx="6" fill="rgba(255,255,255,.45)" stroke="#0651A0" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <circle cx="352" cy="412" r="2.8" fill="#D35400"/><circle cx="378" cy="408" r="2.8" fill="#D35400"/><circle cx="398" cy="422" r="2.6" fill="#D35400"/>
+        <circle cx="364" cy="434" r="3" fill="#D35400"/><circle cx="388" cy="442" r="2.6" fill="#D35400"/>
+        <text x="378" y="462" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0651A0">QĐ. Trường Sa</text>
+        <text x="378" y="480" text-anchor="middle" font-size="8" font-weight="700" fill="#3D5872">(Tỉnh Khánh Hòa)</text>
+      </g>
+      <!-- Các điểm tương tác -->
+      ${pins.map(p => {
+        const isHi = o.highlightId === p.id;
+        const dimmed = o.dimFn && o.dimFn(p);
+        const col = p.color || (p.kind==='base'?'#8E44AD':'#C0392B');
+        return `<g class="map-pin" data-pid="${esc(p.id)}" opacity="${dimmed ? '.28' : '1'}">
+          ${isHi ? `<circle cx="${p.x}" cy="${p.y}" r="14" fill="${col}" fill-opacity=".28" stroke="${col}" stroke-width="2"/>` : ''}
+          <circle cx="${p.x}" cy="${p.y}" r="${isHi?8:6}" fill="${col}" stroke="#fff" stroke-width="1.8"/>
+          ${!o.hideLabels ? `<text x="${p.x + (p.lx!=null?p.lx:8)}" y="${p.y + (p.ly!=null?p.ly:3)}" font-size="9" font-weight="800" fill="#10243A" paint-order="stroke" stroke="#fff" stroke-width="2.5">${esc(p.short || p.name.replace(/^(Thủy điện |Nhiệt điện (than|khí) |Cảng HKQT )/,'').split(' (')[0])}</text>` : ''}
+        </g>`;
+      }).join('')}
+    </svg>`;
+  }
+
+  function render(){
+    const showSu = layer === 'su' || layer === 'both';
+    const showDia = layer === 'dia' || layer === 'both';
+    const curDay = DAYS[dayIdx];
+    const activePins = [];
+    if(showSu) SU_PTS.forEach(p => activePins.push(Object.assign({}, p, { color: p.kind==='base'?'#8E44AD':'#C0392B' })));
+    if(showDia) DIA_PTS.forEach(p => activePins.push(p));
+
+    if(mode === 'place'){ renderPlaceGame(activePins, showDia); return; }
+    if(mode === 'quiz'){ renderPinQuiz(activePins, showDia); return; }
+
+    v.innerHTML =
+      '<div class="toolbar">' +
+        '<div class="seg" id="mLay"><button type="button" data-l="su" class="'+(layer==='su'?'on':'')+'">Lớp Sử (CMT8)</button><button type="button" data-l="dia" class="'+(layer==='dia'?'on':'')+'">Lớp Địa (CN & GTVT)</button><button type="button" data-l="both" class="'+(layer==='both'?'on':'')+'">Cả hai</button></div>' +
+        '<span class="spacer"></span>' +
+        '<button class="btn sm gold" id="mPlace">🎯 Trò chơi: Đặt đúng chỗ</button>' +
+        '<button class="btn sm blue" id="mQuiz">❓ Đây là nhà máy / địa danh gì?</button>' +
+      '</div>' +
+      (showSu ? '<div class="bcard" style="margin-bottom:14px;padding:14px 16px"><div class="row"><b>🕰️ Tiến trình Cách mạng tháng Tám: <span style="color:var(--accent-txt,var(--accent))">'+curDay+'/8/1945</span></b><span class="spacer"></span><input type="range" id="dayRng" min="0" max="'+(DAYS.length-1)+'" value="'+dayIdx+'" style="width:220px;max-width:100%"></div><p style="font-size:.86rem;color:var(--ink-2);margin-top:6px">'+esc(DAY_DESC[curDay])+'</p></div>' : '') +
+      '<div class="map-grid">' +
+        '<div class="vn-map-box" id="vnMapHost">'+mapSVG(activePins, showDia, { highlightId: selectedPt && selectedPt.id, dimFn: p => p.day > curDay })+'</div>' +
+        '<div>' +
+          '<div class="bcard" id="mapInfo"></div>' +
+          '<div class="bcard" style="margin-top:12px;padding:14px 16px"><b>Chú giải bản đồ</b><div class="map-legend">' +
+            (showSu ? '<span><i style="color:#C0392B">●</i> CMT8 1945</span><span><i style="color:#8E44AD">●</i> Căn cứ địa</span>' : '') +
+            (showDia ? '<span><i style="color:#008DDE">●</i> Thủy điện</span><span><i style="color:#D35400">●</i> Nhiệt điện than</span><span><i style="color:#8E44AD">●</i> Nhiệt điện khí</span><span><i style="color:#E11B22">●</i> Cảng HKQT</span><span><i style="color:#2C3E50">●</i> Than / Dầu khí</span>' : '') +
+          '</div></div>' +
+        '</div>' +
+      '</div>';
+
+    const infoEl = $('#mapInfo', v);
+    const paintInfo = () => {
+      if(!selectedPt) selectedPt = activePins[0];
+      infoEl.innerHTML = '<span class="qtab">'+(selectedPt.cat || (selectedPt.day ? selectedPt.day+'/8/1945' : 'Căn cứ địa'))+'</span>' +
+        '<div class="qtitle" style="margin-top:16px">'+esc(selectedPt.name)+'</div>' +
+        '<p style="margin-top:8px;color:var(--ink-2)">'+esc(selectedPt.desc)+'</p>' +
+        '<p style="margin-top:10px;font-size:.78rem;color:var(--ink-2)">Bấm bất kì điểm nào trên bản đồ để xem thông tin chi tiết.</p>';
+    };
+    paintInfo();
+
+    $('#mLay', v).onclick = e => { const b = e.target.closest('[data-l]'); if(!b) return; layer = b.dataset.l; selectedPt = null; render(); };
+    const dr = $('#dayRng', v); if(dr) dr.oninput = () => { dayIdx = +dr.value; render(); };
+    $('#vnMapHost', v).onclick = e => {
+      const g = e.target.closest('.map-pin'); if(!g) return;
+      selectedPt = activePins.find(p => p.id === g.dataset.pid);
+      sfx('tick'); render();
+    };
+    $('#mPlace', v).onclick = () => { mode = 'place'; render(); };
+    $('#mQuiz', v).onclick = () => { mode = 'quiz'; render(); };
+  }
+
+  function renderPlaceGame(pins, showDia){
+    const pick = shuffle(pins).slice(0, Math.min(8, pins.length));
+    let selId = null, placed = {}, miss = 0;
+    v.innerHTML = '<div class="ghud"><div><div class="gtitle">🎯 Đặt đúng chỗ trên bản đồ</div><div class="gsub">Chạm nhãn địa danh/nhà máy rồi chạm vào chấm tròn tương ứng trên bản đồ</div></div><span class="spacer"></span><span class="hud">✅ <span id="mpOk">0</span>/'+pick.length+'</span><span class="hud">❌ <span id="mpNo">0</span></span><button class="btn sm" id="mpBack">← Bản đồ</button></div>' +
+      '<div class="pool" id="mpPool">'+pick.map(p => '<button class="chip" data-id="'+p.id+'">'+esc(p.name)+'</button>').join('')+'</div>' +
+      '<div class="vn-map-box" style="max-width:520px;margin:0 auto" id="mpSvg"></div>';
+
+    const paintMap = () => {
+      $('#mpSvg', v).innerHTML = mapSVG(pick, showDia, { hideLabels: true, highlightId: null, dimFn: p => !!placed[p.id] });
+    };
+    paintMap();
+    $('#mpBack', v).onclick = () => { mode = 'explore'; render(); };
+    $('#mpPool', v).onclick = e => {
+      const ch = e.target.closest('.chip'); if(!ch) return;
+      selId = selId === ch.dataset.id ? null : ch.dataset.id;
+      $$('#mpPool .chip', v).forEach(x => x.classList.toggle('sel', x.dataset.id === selId));
+      sfx('tick');
+    };
+    $('#mpSvg', v).onclick = e => {
+      const g = e.target.closest('.map-pin'); if(!g || !selId) return;
+      if(g.dataset.pid === selId){
+        placed[selId] = 1;
+        const ch = $('#mpPool [data-id="'+selId+'"]', v); if(ch) ch.remove();
+        selId = null; sfx('ok'); flash('g');
+        const cnt = Object.keys(placed).length; $('#mpOk', v).textContent = cnt; paintMap();
+        if(cnt === pick.length){
+          addXP(miss === 0 ? 30 : 12, $('#mpSvg', v));
+          confetti(); sfx('win');
+          toast('🗺️', 'Hoàn thành đặt đúng '+pick.length+' điểm trên bản đồ!');
+        }
+      } else {
+        miss++; $('#mpNo', v).textContent = miss; sfx('bad'); flash('r'); toast('❌', 'Chưa đúng vị trí rồi — thử chấm khác!');
+      }
+    };
+  }
+
+  function renderPinQuiz(pins, showDia){
+    const order = shuffle(pins).slice(0, Math.min(8, pins.length));
+    let qi = 0, ok = 0;
+    function showQ(){
+      if(qi >= order.length){
+        v.innerHTML = '<div class="bcard result"><h2>Xong trò chơi bản đồ!</h2><div class="big">'+ok+'/'+order.length+'</div><button class="btn blue" id="pqBack">← Quay lại bản đồ</button></div>';
+        $('#pqBack', v).onclick = () => { mode = 'explore'; render(); };
+        if(ok >= 6){ confetti(); sfx('win'); }
+        return;
+      }
+      const target = order[qi];
+      const others = shuffle(pins.filter(p => p.id !== target.id)).slice(0, 3);
+      const opts = shuffle([target].concat(others));
+      let done = false;
+      v.innerHTML = '<div class="ghud"><div><div class="gtitle">❓ Đây là nhà máy / địa danh gì? ('+(qi+1)+'/'+order.length+')</div></div><span class="spacer"></span><button class="btn sm" id="pqBack">← Bản đồ</button></div>' +
+        '<div class="map-grid"><div class="vn-map-box">'+mapSVG(pins, showDia, { hideLabels:true, highlightId:target.id, dimFn: p => p.id !== target.id })+'</div>' +
+        '<div class="bcard"><div class="qtitle">Điểm đang phát sáng trên bản đồ là:</div><div class="opts" id="pqOpts">'+opts.map((o,i) => '<button class="opt" data-id="'+o.id+'"><span class="k">'+['A','B','C','D'][i]+'</span><span>'+esc(o.name)+'</span></button>').join('')+'</div><div id="pqFb" style="margin-top:10px"></div><button class="btn blue" id="pqNext" style="display:none;margin-top:12px">Tiếp theo →</button></div></div>';
+      $('#pqBack', v).onclick = () => { mode = 'explore'; render(); };
+      $('#pqOpts', v).onclick = e => {
+        const b = e.target.closest('.opt'); if(!b || done) return;
+        done = true;
+        const right = b.dataset.id === target.id;
+        $$('#pqOpts .opt', v).forEach(x => { x.disabled = true; if(x.dataset.id === target.id) x.classList.add('right'); });
+        if(right){ ok++; addXP(10, b); flash('g'); sfx('ok'); }
+        else { b.classList.add('wrong'); flash('r'); sfx('bad'); }
+        $('#pqFb', v).innerHTML = '<div class="why-box '+(right?'ok':'no')+'">'+esc(target.desc)+'</div>';
+        $('#pqNext', v).style.display = 'inline-flex';
+      };
+      $('#pqNext', v).onclick = () => { qi++; showQ(); };
+    }
+    showQ();
+  }
+
+  render();
+});
+
+/* ================== PLUGIN 3: BIỂU ĐỒ & NHẬN XÉT (ĐỊA) ================== */
+HubEngine.registerPlugin('bieu-do', function(v){
+  const DATASETS = [
+    {
+      id: 'xk', title: 'Giá trị xuất khẩu hàng hóa Việt Nam (2000–2024)', unit: 'tỉ USD',
+      years: ['2000','2010','2020','2024'], vals: [14.5, 72.2, 282.6, 405.9], maxY: 450,
+      extraText: 'Gấp khoảng 28 lần (405,9 : 14,5 = 27,99). Giai đoạn 2010–2020 tăng mạnh nhất (+210,4 tỉ USD).'
+    },
+    {
+      id: 'dl', title: 'Số lượt khách quốc tế đến Việt Nam (2000–2024)', unit: 'triệu lượt',
+      years: ['2000','2010','2020','2024'], vals: [2.1, 5.0, 3.7, 17.6], maxY: 20,
+      extraText: 'Nhìn chung tăng nhưng có biến động (2010–2020 giảm 1,3 triệu lượt). Năm 2024 cao nhất (17,6 triệu), gấp khoảng 8,4 lần năm 2000.'
+    }
+  ];
+  let dsIdx = 0, chosenType = '', stepShow = 0;
+
+  function barChartSVG(ds){
+    const W = 460, H = 260, pL = 48, pB = 34, pT = 26, pR = 20;
+    const cW = W - pL - pR, cH = H - pT - pB;
+    const bw = 54, gap = (cW - bw * ds.vals.length) / (ds.vals.length + 1);
+    return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(ds.title)}">
+      <rect width="${W}" height="${H}" rx="8" fill="#fff"/>
+      ${[0,.25,.5,.75,1].map(k => {
+        const y = pT + cH * (1 - k), val = (ds.maxY * k).toFixed(0);
+        return `<line x1="${pL}" y1="${y}" x2="${W-pR}" y2="${y}" stroke="#E3ECF5" stroke-width="1"/>
+                <text x="${pL-6}" y="${y+4}" text-anchor="end" font-size="10.5" fill="#3D5872">${val}</text>`;
+      }).join('')}
+      <line x1="${pL}" y1="${pT}" x2="${pL}" y2="${H-pB}" stroke="#10243A" stroke-width="2"/>
+      <line x1="${pL}" y1="${H-pB}" x2="${W-pR}" y2="${H-pB}" stroke="#10243A" stroke-width="2"/>
+      <text x="12" y="${pT-8}" font-size="10.5" font-weight="800" fill="#10243A">(${esc(ds.unit)})</text>
+      ${ds.vals.map((val,i) => {
+        const x = pL + gap * (i+1) + bw * i;
+        const h = Math.max(4, (val / ds.maxY) * cH);
+        const y = H - pB - h;
+        return `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="4" fill="#1E9E5A" stroke="#10243A" stroke-width="1.8"/>
+                <text x="${x+bw/2}" y="${y-6}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#10243A">${String(val).replace('.',',')}</text>
+                <text x="${x+bw/2}" y="${H-pB+16}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#10243A">${ds.years[i]}</text>`;
+      }).join('')}
+    </svg>`;
+  }
+
+  function render(){
+    const ds = DATASETS[dsIdx];
+    const diffs = [
+      { span: ds.years[0]+'–'+ds.years[1], d: +(ds.vals[1]-ds.vals[0]).toFixed(1) },
+      { span: ds.years[1]+'–'+ds.years[2], d: +(ds.vals[2]-ds.vals[1]).toFixed(1) },
+      { span: ds.years[2]+'–'+ds.years[3], d: +(ds.vals[3]-ds.vals[2]).toFixed(1) }
+    ];
+    const totalDiff = +(ds.vals[3]-ds.vals[0]).toFixed(1);
+    const ratio = (ds.vals[3]/ds.vals[0]).toFixed(1).replace('.',',');
+    const maxV = Math.max(...ds.vals), minV = Math.min(...ds.vals);
+    const maxYr = ds.years[ds.vals.indexOf(maxV)], minYr = ds.years[ds.vals.indexOf(minV)];
+
+    const steps = [
+      '<b>Bước 1 (Xu hướng chung & cả giai đoạn):</b> Từ '+ds.years[0]+' đến '+ds.years[3]+', giá trị tăng từ '+String(ds.vals[0]).replace('.',',')+' lên '+String(ds.vals[3]).replace('.',',')+' '+ds.unit+' (tăng <b>+'+String(totalDiff).replace('.',',')+' '+ds.unit+'</b>, gấp khoảng <b>'+ratio+' lần</b>).',
+      '<b>Bước 2 (Từng giai đoạn):</b> ' + diffs.map(x => x.span+': '+(x.d>=0?'tăng +':'giảm ')+String(x.d).replace('.',',')+' '+ds.unit).join(' · ') + '.',
+      '<b>Bước 3 (Cực trị & kết luận):</b> Cao nhất năm <b>'+maxYr+'</b> ('+String(maxV).replace('.',',')+' '+ds.unit+'), thấp nhất năm <b>'+minYr+'</b> ('+String(minV).replace('.',',')+' '+ds.unit+'). '+ds.extraText
+    ];
+
+    v.innerHTML =
+      '<div class="toolbar"><div class="seg" id="bdPick"><button type="button" data-i="0" class="'+(dsIdx===0?'on':'')+'">Câu 4: Xuất khẩu (tỉ USD)</button><button type="button" data-i="1" class="'+(dsIdx===1?'on':'')+'">Câu 5: Khách quốc tế (triệu)</button></div></div>' +
+      '<div class="chart-grid">' +
+        '<div class="bcard"><span class="qtab">1. CHỌN DẠNG BIỂU ĐỒ & VẼ SVG</span>' +
+          '<div class="qtitle" style="font-size:1rem">'+esc(ds.title)+'</div>' +
+          '<div class="row" style="margin:10px 0" id="bdTypes">' +
+            '<button class="btn sm '+(chosenType==='col'?'green':'')+'" data-t="col">📊 Biểu đồ cột</button>' +
+            '<button class="btn sm '+(chosenType==='pie'?'red':'')+'" data-t="pie">🥧 Biểu đồ tròn</button>' +
+            '<button class="btn sm '+(chosenType==='area'?'red':'')+'" data-t="area">📈 Biểu đồ miền</button>' +
+          '</div>' +
+          '<div id="bdTypeFb"></div>' +
+          '<div class="fig-box" style="margin-top:12px">'+barChartSVG(ds)+'</div>' +
+        '</div>' +
+        '<div class="bcard"><span class="qtab">2. TRÌNH TẠO NHẬN XÉT TỪNG BƯỚC</span>' +
+          '<div class="qtitle" style="font-size:1rem">Số liệu tính tự động</div>' +
+          '<div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">' +
+            steps.slice(0, stepShow+1).map(s => '<div class="note" style="margin:0">'+s+'</div>').join('') +
+          '</div>' +
+          '<div class="row" style="margin-top:12px"><button class="btn blue sm" id="bdStep"'+(stepShow>=2?' disabled':'')+'>▶ Hiện bước tiếp theo ('+(stepShow+1)+'/3)</button><button class="btn ghost sm" id="bdAll">Hiện cả 3 bước</button></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sec-h"><h2>3. Bài luyện “Đọc bảng số liệu” (MCQ Câu 3 & Câu 4)</h2><span class="line"></span></div>' +
+      '<div class="chart-grid">' +
+        '<div class="bcard"><b>Bảng Khoáng sản (2010–2024)</b><div class="fig-box">'+window.LSDL9.mcq.find(m=>m.id==='dia-m3').fig+'</div><p style="font-size:.86rem"><b>Câu hỏi nhanh:</b> Sản phẩm nào biến động nhưng nhìn chung tăng nhẹ từ 44,8 → 45,3 triệu tấn?</p><div class="row" style="margin-top:8px" id="tblQ1"><button class="btn sm" data-ok="0">Dầu thô</button><button class="btn sm" data-ok="1">Than sạch</button><button class="btn sm" data-ok="0">Khí tự nhiên</button></div><div id="tblF1"></div></div>' +
+        '<div class="bcard"><b>Bảng Dệt may & Giày dép (2010–2024)</b><div class="fig-box">'+window.LSDL9.mcq.find(m=>m.id==='dia-m4').fig+'</div><p style="font-size:.86rem"><b>Câu hỏi nhanh:</b> Mặt hàng nào có sản lượng năm 2024 gấp hơn 2,6 lần năm 2010 (1,2 → 3,2 tỉ m²)?</p><div class="row" style="margin-top:8px" id="tblQ2"><button class="btn sm" data-ok="1">Vải (tỉ m²)</button><button class="btn sm" data-ok="0">Quần áo mặc thường</button><button class="btn sm" data-ok="0">Giày, dép da</button></div><div id="tblF2"></div></div>' +
+      '</div>';
+
+    if(chosenType === 'col') $('#bdTypeFb', v).innerHTML = '<div class="why-box ok"><b>✓ Chính xác!</b> Biểu đồ <b>cột</b> là dạng thích hợp nhất để thể hiện giá trị tuyệt đối qua các năm (khoảng cách các mốc 2000–2010–2020–2024 không đều).</div>';
+    else if(chosenType === 'pie') $('#bdTypeFb', v).innerHTML = '<div class="why-box no"><b>✕ Không dùng biểu đồ tròn:</b> Biểu đồ tròn chỉ thể hiện cơ cấu (%) tại 1–2 thời điểm, không thể hiện được giá trị tuyệt đối qua 4 năm.</div>';
+    else if(chosenType === 'area') $('#bdTypeFb', v).innerHTML = '<div class="why-box no"><b>✕ Không dùng biểu đồ miền:</b> Biểu đồ miền chỉ thể hiện sự chuyển dịch cơ cấu (%) qua chuỗi năm, không dùng cho giá trị tuyệt đối đơn lẻ.</div>';
+
+    $('#bdPick', v).onclick = e => { const b = e.target.closest('[data-i]'); if(!b) return; dsIdx = +b.dataset.i; chosenType = ''; stepShow = 0; render(); };
+    $('#bdTypes', v).onclick = e => { const b = e.target.closest('[data-t]'); if(!b) return; chosenType = b.dataset.t; sfx(chosenType==='col'?'ok':'bad'); if(chosenType==='col') addXP(5, b); render(); };
+    $('#bdStep', v).onclick = () => { if(stepShow < 2){ stepShow++; sfx('tick'); render(); } };
+    $('#bdAll', v).onclick = () => { stepShow = 2; sfx('ok'); render(); };
+
+    const wireTbl = (qid, fid, msg) => {
+      $(qid, v).onclick = e => {
+        const b = e.target.closest('button'); if(!b) return;
+        const ok = b.dataset.ok === '1';
+        sfx(ok?'ok':'bad'); if(ok) addXP(5, b);
+        $(fid, v).innerHTML = '<div class="why-box '+(ok?'ok':'no')+'" style="margin-top:8px">'+(ok?'✓ Chính xác! ':'✕ Chưa đúng. ')+msg+'</div>';
+      };
+    };
+    wireTbl('#tblQ1', '#tblF1', 'Than sạch: 44,8 → 41,7 → 44,6 → 45,3 triệu tấn (biến động, tăng nhẹ +0,5 triệu tấn).');
+    wireTbl('#tblQ2', '#tblF2', 'Vải tăng từ 1,2 lên 3,2 tỉ m² (gấp 2,67 lần); quần áo gấp 2,27 lần; giày dép gấp 1,79 lần.');
+  }
+  render();
+});
+
+/* ================== KHỞI ĐỘNG HUB ================== */
+const D = window.LSDL9;
+HubEngine.start({
+  code: 'LSDL9',
+  title: 'Lịch sử và Địa lí 9',
+  lead: 'Ôn tập Cuối kì I (THCS FPT): Sử Bài 6–8 & Địa Bài 8, 10, 11. Đầy đủ 18 trắc nghiệm, 8 Đúng/Sai, 4 trả lời ngắn, 10 tự luận có bài mẫu, dòng thời gian, bản đồ, biểu đồ và thi thử 60 phút.',
+  storageKey: 'fpt-ontap:lsdl9:v1',
+  theme: THEMES.all,
+  levels: ['Học trò','Sử quan','Nhà địa lí','Học giả','Trạng nguyên'],
+  heroCta: [
+    { label:'📖 Vào Sổ tay', href:'#/so-tay' },
+    { label:'📝 Thi thử 60 phút', href:'#/thi-thu' }
+  ],
+  examNotice: {
+    title: 'Lưu ý phòng thi (Mục E — Hướng dẫn ôn tập)',
+    body: 'Thời gian làm bài 60 phút (70% Trắc nghiệm, 30% Tự luận; mỗi phân môn Sử 5,0 điểm và Địa 5,0 điểm). Học sinh KHÔNG được sử dụng Atlat Địa lí Việt Nam trong quá trình kiểm tra.'
+  },
+  branches: [
+    { id:'all', name:'Cả hai (Sử + Địa)', theme: THEMES.all, note:'Hiển thị toàn bộ Lịch sử & Địa lí' },
+    { id:'su',  name:'Lịch sử (Bài 6–8)', theme: THEMES.su, note:'Đang lọc phần Lịch sử (10 TN + 5 Đ/S + 5 TL)' },
+    { id:'dia', name:'Địa lí (Bài 8, 10, 11)', theme: THEMES.dia, note:'Đang lọc phần Địa lí (8 TN + 3 Đ/S + 4 TLN + 5 TL)' }
+  ],
+  data: D,
+  modes: [
+    { id:'tong-quan', ic:'🏠', name:'Tổng quan' },
+    { id:'so-tay', ic:'📖', name:'Sổ tay', c:'#C0392B', d:'Lí thuyết nguyên văn từ tài liệu, tìm không dấu, che từ khóa & in gọn.' },
+    { id:'dong-thoi-gian', ic:'🕰️', name:'Dòng thời gian', c:'#D35400', d:'Trục 1919 → 2/9/1945 theo 3 chặng + game Kéo mốc 12 sự kiện.', tag:'SỬ' },
+    { id:'ban-do', ic:'🗺️', name:'Bản đồ', c:'#1E9E5A', d:'Bản đồ Việt Nam (có Hoàng Sa, Trường Sa), thanh trượt CMT8 & nhà máy điện.', tag:'TƯƠNG TÁC' },
+    { id:'trac-nghiem', ic:'✅', name:'Trắc nghiệm', c:'#0651A0', d:'18 câu (10 Sử + 8 Địa) có giải thích chi tiết & chế độ chỉ ôn câu sai.' },
+    { id:'dung-sai', ic:'⚖️', name:'Đúng/Sai', c:'#7A4FD8', d:'8 câu Đúng/Sai 4 ý (kèm Hình 6.3 SVG). Đúng cả 4 ý thưởng +10 XP.' },
+    { id:'tra-loi-ngan', ic:'🔢', name:'Trả lời ngắn', c:'#008DDE', d:'4 câu tính toán Địa lí (làm tròn 1 chữ số thập phân, giải từng bước).', tag:'ĐỊA' },
+    { id:'bieu-do', ic:'📊', name:'Biểu đồ & nhận xét', c:'#2E86C1', d:'Vẽ biểu đồ cột SVG động, tạo nhận xét từng bước & luyện đọc bảng.', tag:'ĐỊA' },
+    { id:'tu-luan', ic:'✍️', name:'Tự luận', c:'#8E44AD', d:'10 câu tự luận (5 Sử + 5 Địa) chấm theo từ khóa & đối chiếu bài mẫu.' },
+    { id:'phan-loai', ic:'🧩', name:'Phân loại', c:'#F37124', d:'5 bộ kéo thả: 1930–31/1936–39, hoạt động NAQ, nhân tố CN, nhà máy điện…' },
+    { id:'lat-the', ic:'🔗', name:'Lật thẻ', c:'#E11B22', d:'Tìm cặp mốc ↔ sự kiện, nhà máy ↔ loại hình, tổ chức 1929.' },
+    { id:'dien-khuyet', ic:'🎯', name:'Điền khuyết', c:'#B08D00', d:'Điền từ khóa nguyên văn phần Ý nghĩa và Nguyên nhân thắng lợi.' },
+    { id:'toc-do', ic:'⚡', name:'Tốc độ', c:'#D64545', d:'60 giây, 3 mạng, nhân điểm combo.' },
+    { id:'thi-thu', ic:'📝', name:'Thi thử 60\'', c:'#10243A', d:'Đề đúng ma trận 5,0 đ Sử + 5,0 đ Địa, đồng hồ 60 phút & sparkline tiến bộ.', tag:'ĐỀ THI' }
+  ],
+  badges: [
+    { id:'first', i:'🚀', t:'Khởi động', d:'Đạt điểm XP đầu tiên' },
+    { id:'hist1930', i:'🔥', t:'Người giữ lửa 1930', d:'Đúng hết 10 câu trắc nghiệm Sử' },
+    { id:'autumn1945', i:'🇻🇳', t:'Mùa thu 1945', d:'Xếp đúng 12 mốc Dòng thời gian hoặc diễn biến 14/8→2/9' },
+    { id:'geo_master', i:'🌍', t:'Nhà địa lí', d:'Đúng hết 8 câu trắc nghiệm Địa' },
+    { id:'short4', i:'🧮', t:'Máy tính bỏ túi', d:'Đúng cả 4 câu trả lời ngắn' },
+    { id:'tf4', i:'⚖️', t:'Đúng sai rạch ròi', d:'Đạt 4/4 ý trong một câu Đúng/Sai' },
+    { id:'writer', i:'🖋️', t:'Ngòi bút', d:'Bài tự luận đạt ≥ 90% ý' },
+    { id:'exam9', i:'🏆', t:'Hoàn hảo', d:'Thi thử 60 phút đạt ≥ 9,0 điểm' },
+    { id:'combo10', i:'💥', t:'Combo x10', d:'10 câu đúng liên tiếp ở Tốc độ' },
+    { id:'speed', i:'⚡', t:'Tia chớp', d:'Đạt ≥ 200 điểm ở Tốc độ' },
+    { id:'streak3', i:'📅', t:'Chăm chỉ 3 ngày', d:'Ôn tập 3 ngày liên tiếp' },
+    { id:'master', i:'👑', t:'Thuộc làu', d:'Tất cả 40 câu đạt hộp 4' }
+  ],
+  onMcqAnswer: function(q, right, st, data){
+    if(!right) return;
+    const suAll = data.mcq.filter(x => x.branch === 'su');
+    if(suAll.every(x => st.mcqRight[x.id])) award('hist1930');
+    const diaAll = data.mcq.filter(x => x.branch === 'dia');
+    if(diaAll.every(x => st.mcqRight[x.id])) award('geo_master');
+  },
+  onOrderComplete: function(set){
+    if(set.id === 'ls-o1') award('autumn1945');
+  },
+  examDesc: '60 phút · 2 phần: Lịch sử 5,0 đ (6 TN 1,5đ + 2 Đ/S 2,0đ + 2 TL 1,5đ ước lượng) và Địa lí 5,0 đ (6 TN 1,5đ + 1 Đ/S 1,0đ + 2 TLN 1,0đ + 2 TL 1,5đ ước lượng). Tự luận tạm chia 0,75 + 0,75 điểm (ước lượng theo khung đề).',
+  buildExam: function(data){
+    const suMcq = shuffle(data.mcq.filter(x=>x.branch==='su')).slice(0, 6);
+    const suTf = shuffle(data.tf.filter(x=>x.branch==='su')).slice(0, 2);
+    const suEss = shuffle(data.essays.filter(x=>x.branch==='su')).slice(0, 2);
+    const diaMcq = shuffle(data.mcq.filter(x=>x.branch==='dia')).slice(0, 6);
+    const diaTf = shuffle(data.tf.filter(x=>x.branch==='dia')).slice(0, 1);
+    const diaSh = shuffle(data.short.filter(x=>x.branch==='dia')).slice(0, 2);
+    const diaEss = shuffle(data.essays.filter(x=>x.branch==='dia')).slice(0, 2);
+    return {
+      title: 'Đề thi thử Cuối kì I — Lịch sử và Địa lí 9',
+      subtitle: '60 phút · Không dùng Atlat Địa lí Việt Nam',
+      minutes: 60,
+      sections: [
+        { title:'A. Lịch sử — Phần 1: Trắc nghiệm nhiều lựa chọn (Câu 1–6)', ptsLabel:'1,50 điểm (0,25 đ/câu)', items: suMcq.map(q=>({ type:'mcq', q, pts:0.25 })) },
+        { title:'A. Lịch sử — Phần 2: Trắc nghiệm Đúng/Sai (Câu 7–8)', ptsLabel:'2,00 điểm (0,25 đ/ý)', items: suTf.map(q=>({ type:'tf', q, pts:1.0 })) },
+        { title:'A. Lịch sử — Tự luận (Câu 9–10)', ptsLabel:'1,50 điểm (ước lượng 0,75 đ/câu)', items: suEss.map(q=>({ type:'essay', q, pts:0.75 })) },
+        { title:'B. Địa lí — Phần 1: Trắc nghiệm nhiều lựa chọn (Câu 1–6)', ptsLabel:'1,50 điểm (0,25 đ/câu)', items: diaMcq.map(q=>({ type:'mcq', q, pts:0.25 })) },
+        { title:'B. Địa lí — Phần 2: Trắc nghiệm Đúng/Sai (Câu 7)', ptsLabel:'1,00 điểm (0,25 đ/ý)', items: diaTf.map(q=>({ type:'tf', q, pts:1.0 })) },
+        { title:'B. Địa lí — Phần 3: Trắc nghiệm trả lời ngắn (Câu 8–9)', ptsLabel:'1,00 điểm (0,50 đ/câu)', items: diaSh.map(q=>({ type:'short', q, pts:0.5 })) },
+        { title:'B. Địa lí — Tự luận (Câu 10–11)', ptsLabel:'1,50 điểm (ước lượng 0,75 đ/câu)', items: diaEss.map(q=>({ type:'essay', q, pts:0.75 })) }
+      ]
+    };
+  }
+});
+})();
+</script>
+</body>
+</html>

@@ -1063,6 +1063,15 @@ html.lenis, html.lenis body { height: auto; }
   <symbol id="ic-db" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
     <ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>
   </symbol>
+  <symbol id="ic-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 20h18M4 17h16M3 9l9-5 9 5H3zM6 9v8M10 9v8M14 9v8M18 9v8"/>
+  </symbol>
+  <symbol id="ic-plug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0V8zM12 16v5"/>
+  </symbol>
+  <symbol id="ic-laptop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 18h20"/>
+  </symbol>
 </svg>
 
 <a href="#pfGrid" class="skip">Bỏ qua tới danh sách môn</a>
@@ -2586,7 +2595,9 @@ const SCHOOLS = [
   { key:'DUE', badge:'DUE', name:'Đại học Kinh tế – Đại học Đà Nẵng',
     sub:'University of Economics – The University of Danang' },
   { key:'DTU', badge:'DTU', name:'Đại học Duy Tân',
-    sub:'Duy Tan University — Đà Nẵng' }
+    sub:'Duy Tan University — Đà Nẵng' },
+  { key:'THCSFPT', badge:'THCS', name:'THCS FPT',
+    sub:'Trường Tiểu học, THCS & THPT FPT — Khối 9 · Ôn tập cuối kì I' }
 ];
 /* Ngăn cấp 2: KHỐI KIẾN THỨC theo khung chương trình đào tạo (đại cương → cơ sở → chuyên ngành). */
 const GROUPS = [
@@ -2594,6 +2605,7 @@ const GROUPS = [
   { key:'toan',    name:'Toán – Khoa học cơ bản' },
   { key:'coso',    name:'Cơ sở ngành' },
   { key:'chuyen',  name:'Chuyên ngành' },
+  { key:'khoi9',   name:'Khối 9 — Ôn tập cuối kì I' },
   { key:'khac',    name:'Môn khác' }
 ];
 /* Thêm môn = thêm 1 object: gán school (khớp SCHOOLS.key) + group (khớp GROUPS.key).
@@ -2638,7 +2650,19 @@ const SUBJECTS = [
   { code:'QTDADT', name:'Quản trị dự án đầu tư', fullName:'Quản trị dự án đầu tư — Ôn tập câu hỏi lý thuyết (Đại học Duy Tân)',
     school:'DTU', group:'chuyen', link:'qtdadt.html',
     description:'15 câu lý thuyết tự luận: sổ tay, thẻ nhớ che từ khóa, luyện viết chấm ý + 5 minigame.',
-    status:'available', accent:'#7A4FD8', emoji:'📈', iconKey:'stats', questionCount:15, gradient:['#7A4FD8','#0651A0'] }
+    status:'available', accent:'#7A4FD8', emoji:'📈', iconKey:'stats', questionCount:15, gradient:['#7A4FD8','#0651A0'] },
+  { code:'LSDL9', name:'Lịch sử và Địa lí 9', fullName:'Lịch sử và Địa lí 9 — Ôn tập cuối kì I (THCS FPT)',
+    school:'THCSFPT', group:'khoi9', link:'lsdl9.html',
+    description:'Sử Bài 6–8 · Địa Bài 8, 10, 11 · 18 câu trắc nghiệm, 8 câu Đúng/Sai, 4 câu trả lời ngắn, 10 câu tự luận có bài mẫu + dòng thời gian, bản đồ, biểu đồ, thi thử 60 phút.',
+    status:'available', accent:'#C0392B', emoji:'🏛️', iconKey:'history', questionCount:40, gradient:['#C0392B','#F37124'] },
+  { code:'CN9', name:'Công nghệ 9', fullName:'Công nghệ 9 — Lắp đặt mạng điện trong nhà (THCS FPT)',
+    school:'THCSFPT', group:'khoi9', link:'congnghe9.html',
+    description:'40 câu trắc nghiệm + 3 bài dự trù chi phí · kí hiệu điện, mô phỏng mạch đèn cầu thang, đồng hồ vạn năng ảo.',
+    status:'available', accent:'#F2A900', emoji:'💡', iconKey:'plug', questionCount:43, gradient:['#F2A900','#E11B22'] },
+  { code:'TIN9', name:'Tin học 9', fullName:'Tin học 9 — Balo học tập (THCS FPT)',
+    school:'THCSFPT', group:'khoi9', link:'tinhoc9.html',
+    description:'Ôn 5 nhánh kiến thức + xưởng vẽ sơ đồ tư duy "Balo học tập Tin học 9", tự chấm theo rubric 10 điểm.',
+    status:'available', accent:'#008DDE', emoji:'🎒', iconKey:'laptop', questionCount:5, gradient:['#008DDE','#53B848'] }
 ];
 
 let currentView='portal';
@@ -2647,7 +2671,7 @@ const loadedData=new Set();
 const pfNorm=s=>(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
 function pfHexToRgb(hex){let h=hex.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return{r:(n>>16)&255,g:(n>>8)&255,b:n&255};}
 function pfTextOn(hex){const{r,g,b}=pfHexToRgb(hex);return (0.299*r+0.587*g+0.114*b)/255>0.6?'var(--ink)':'#ffffff';}
-const ICON_KEYS=new Set(['law','net','stats','project','db']);
+const ICON_KEYS=new Set(['law','net','stats','project','db','history','plug','laptop']);
 /* Bảo vệ icon (mục 7.3/10): loại key nào KHÔNG có <symbol id="ic-…"> thật trong DOM
    -> pfCard sẽ fallback emoji thay vì render <use> rỗng (không content). */
 (function(){

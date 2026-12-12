@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Tin học 9 — Balo học tập · THCS FPT</title>
+<meta name="description" content="Ôn tập Cuối kì I môn Tin học 9 (THCS FPT): 5 nhánh kiến thức Balo học tập Tin học 9, Thám tử tin giả, Góc mô phỏng RGB & Con lắc đơn, Bàn dựng video, Xưởng sơ đồ tư duy xuất PNG & Tự chấm rubric 10 điểm.">
+<meta name="theme-color" content="#008DDE">
+<link rel="icon" href="assets/img/favicon.svg">
+<link rel="stylesheet" href="thcs9/hub.css">
+<style>
+  html[data-theme="dark"] body{--accent-txt:#6AC8FF}
+  @media (prefers-color-scheme:dark){html:not([data-theme="light"]) body{--accent-txt:#6AC8FF}}
+
+  .mm-layout{display:grid;gap:14px}
+  @media(min-width:980px){.mm-layout{grid-template-columns:320px 1fr;align-items:start}}
+  .mm-panel{background:var(--surface);border:2px solid var(--ink);border-radius:var(--r-md);padding:12px;box-shadow:4px 4px 0 var(--ink)}
+  .mm-canvas-wrap{background:#fff;border:3px solid var(--ink);border-radius:var(--r-md);box-shadow:6px 6px 0 var(--accent);overflow:auto;position:relative;min-height:480px}
+  .mm-canvas-wrap svg{display:block;width:100%;height:auto;touch-action:none;user-select:none}
+  .mm-inp{width:100%;border:2px solid var(--line);border-radius:var(--r-sm);padding:6px 9px;background:var(--surface-2);font-size:.86rem;font-weight:600;margin-top:4px}
+  .mm-inp:focus{border-color:var(--accent)}
+  .icon-pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .icon-opt{border:2px solid var(--line);background:var(--surface-2);border-radius:8px;padding:6px;width:40px;height:40px;display:grid;place-items:center}
+  .icon-opt.on{border-color:var(--accent);background:var(--note-bg)}
+
+  .post-card{border:2.5px solid var(--ink);background:var(--surface);box-shadow:5px 5px 0 var(--ink);border-radius:var(--r-md);padding:16px;max-width:680px}
+  .post-hdr{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:10px}
+  .post-av{width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:900}
+  .sim-grid{display:grid;gap:16px}
+  @media(min-width:860px){.sim-grid{grid-template-columns:1fr 1fr;align-items:start}}
+  .sim-canvas{width:100%;max-width:420px;border:2.5px solid var(--ink);border-radius:var(--r-md);background:#10243A;display:block;margin:0 auto}
+
+  .tl-vid{display:flex;gap:8px;overflow-x:auto;padding:12px;background:#10243A;border:2.5px solid var(--ink);border-radius:var(--r-md);min-height:90px;align-items:center}
+  .vid-clip{flex:none;min-width:110px;padding:8px 10px;border-radius:8px;border:2px solid #fff;color:#fff;font-size:.78rem;font-weight:800;text-align:center;position:relative}
+  .rb-row{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border-bottom:1px solid var(--line);cursor:pointer}
+  .rb-row:hover{background:var(--surface-2)}
+  .rb-auto{font-size:.7rem;font-weight:800;padding:2px 7px;border-radius:99px;background:var(--ok-bg);color:var(--green);margin-left:6px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="data/tin9.js"></script>
+<script src="thcs9/hub.js"></script>
+<script>
+(function(){
+'use strict';
+const { $, $$, esc, norm } = HubEngine.utils;
+const { addXP, award } = HubEngine.state;
+const { toast, flash, confetti, sfx } = HubEngine.fx;
+
+const SVG_PIXEL = `<svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g fill="#fff">${Array.from({length:12},(_,i)=>`<rect x="${420+(i%4)*70}" y="${30+Math.floor(i/4)*85}" width="44" height="44" rx="8" opacity="${0.3+(i%3)*0.25}"/>`).join('')}</g></svg>`;
+
+/* Bộ icon SVG tự vẽ cho Xưởng sơ đồ tư duy (nguồn: "tự vẽ") */
+const CUSTOM_ICONS = [
+  { id:'db', name:'Dữ liệu số', svg:'<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 12h16M12 4v16" stroke="currentColor" stroke-width="1.8"/>' },
+  { id:'shield', name:'Pháp luật', svg:'<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="2"/>' },
+  { id:'flask', name:'Mô phỏng', svg:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6A2 2 0 0 0 19 18l-5-9V3" fill="none" stroke="currentColor" stroke-width="2"/>' },
+  { id:'chart', name:'Trực quan', svg:'<path d="M4 20V4M4 20h16M8 16v-5M13 16V8M18 16v-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>' },
+  { id:'video', name:'Video', svg:'<rect x="3" y="6" width="13" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><polygon points="16,10 21,7 21,17 16,14" fill="none" stroke="currentColor" stroke-width="2"/>' },
+  { id:'bulb', name:'Khám phá', svg:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.5 1.2 1.3 1.3 2.1h4.4c.1-.8.6-1.6 1.3-2.1A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2"/>' },
+  { id:'link', name:'Liên kết', svg:'<path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
+  { id:'check', name:'Tiêu chí', svg:'<rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12l3 3 5-5" fill="none" stroke="currentColor" stroke-width="2.2"/>' }
+];
+const ICON_MAP = Object.fromEntries(CUSTOM_ICONS.map(x => [x.id, x]));
+
+const MM_KEY = 'fpt-ontap:tin9:mindmap';
+const DISC_KEY = 'fpt-ontap:tin9:discovery';
+
+function defaultMindmap(){
+  return {
+    studentName: '',
+    studentClass: '',
+    imgSource: 'tự vẽ',
+    aiTool: '',
+    branches: [
+      { id:'b1', label:'1. Thông tin trong môi trường số', color:'#008DDE', icon:'db', x:260, y:165,
+        children:[
+          { id:'b1-1', text:'Đặc điểm: ...', x:90, y:85 },
+          { id:'b1-2', text:'04 tiêu chí: ...', x:90, y:215 }
+        ] },
+      { id:'b2', label:'2. Sử dụng Internet đúng pháp luật', color:'#53B848', icon:'shield', x:940, y:165,
+        children:[
+          { id:'b2-1', text:'Vi phạm: ...', x:1095, y:85 },
+          { id:'b2-2', text:'Cần làm: ...', x:1095, y:215 }
+        ] },
+      { id:'b3', label:'3. Phần mềm mô phỏng', color:'#F37124', icon:'flask', x:950, y:435,
+        children:[
+          { id:'b3-1', text:'Khái niệm & Lợi ích: ...', x:1100, y:365 },
+          { id:'b3-2', text:'Ví dụ & Điều khám phá: ...', x:1100, y:505 }
+        ] },
+      { id:'b4', label:'4. Trình bày & trao đổi thông tin', color:'#8E44AD', icon:'chart', x:840, y:645,
+        children:[
+          { id:'b4-1', text:'Công cụ trực quan: ...', x:1025, y:605 },
+          { id:'b4-2', text:'Phần mềm tạo: ...', x:1025, y:705 }
+        ] },
+      { id:'b5', label:'5. Phần mềm làm video', color:'#E11B22', icon:'video', x:290, y:620,
+        children:[
+          { id:'b5-1', text:'Tên phần mềm: ...', x:110, y:565 },
+          { id:'b5-2', text:'Chức năng chính: ...', x:110, y:680 }
+        ] }
+    ],
+    links: [
+      { id:'l1', from:'b5', to:'b2', note:'Dùng ảnh trong video phải ghi nguồn' }
+    ]
+  };
+}
+
+function loadMindmap(){
+  try{
+    const raw = localStorage.getItem(MM_KEY);
+    if(!raw) return defaultMindmap();
+    const p = JSON.parse(raw);
+    if(p && Array.isArray(p.branches) && p.branches.length === 5) return p;
+  }catch(e){}
+  return defaultMindmap();
+}
+
+/* ================== PLUGIN: ĐỐ NHANH (nhãn tự soạn) ================== */
+HubEngine.registerPlugin('do-nhanh', function(v){
+  const wrap = document.createElement('div');
+  v.innerHTML = '<div class="note" style="margin-bottom:14px"><b>📝 Câu hỏi tự soạn để ôn</b> — Toàn bộ 12 câu bám sát nội dung 5 nhánh trong hướng dẫn ôn tập và SGK Tin học 9 Kết nối tri thức.</div>';
+  v.appendChild(wrap);
+  HubEngine.views['trac-nghiem'](wrap);
+});
+
+/* ================== PLUGIN: THÁM TỬ TIN GIẢ ================== */
+HubEngine.registerPlugin('tham-tu', function(v){
+  const list = window.TIN9.fakeNews;
+  let idx = 0, score = 0;
+
+  function render(){
+    if(idx >= list.length){
+      if(score === list.length) award('detective');
+      v.innerHTML = '<div class="bcard result"><h2>Hoàn thành điều tra tin giả!</h2><div class="big">'+score+'/'+list.length+'</div><p class="line">tình huống xử lí chuẩn theo 4 tiêu chí chất lượng thông tin</p><button class="btn blue" id="fnAg">↻ Chơi lại</button></div>';
+      $('#fnAg', v).onclick = () => { idx = 0; score = 0; render(); };
+      if(score >= 3){ confetti(); sfx('win'); }
+      return;
+    }
+    const p = list[idx];
+    let done = false;
+    v.innerHTML =
+      '<div class="ghud"><div><div class="gtitle">🔍 Thám tử tin giả ('+(idx+1)+'/'+list.length+')</div><div class="gsub">Tất cả bài đăng dưới đây là tình huống hư cấu dùng để luyện tập</div></div></div>' +
+      '<div class="post-card">' +
+        '<div class="post-hdr"><div class="post-av">📰</div><div><b>'+esc(p.author)+'</b><div style="font-size:.76rem;color:var(--ink-2)">'+esc(p.time)+' · <span class="src-tag">Tình huống hư cấu</span></div></div></div>' +
+        '<p style="font-size:1rem;font-weight:600;line-height:1.5">'+esc(p.content)+'</p>' +
+        '<div class="note" style="margin-top:10px">🖼️ Đính kèm: '+esc(p.imgHint)+'</div>' +
+        '<div class="row" style="margin-top:14px" id="fnAct">' +
+          '<button class="btn sm green" data-a="share">📤 Chia sẻ</button>' +
+          '<button class="btn sm gold" data-a="verify">🔎 Kiểm chứng trước</button>' +
+          '<button class="btn sm red" data-a="ignore">🚫 Bỏ qua / Không cài</button>' +
+        '</div>' +
+        '<div id="fnFb" style="margin-top:12px"></div>' +
+        '<button class="btn blue" id="fnNext" style="display:none;margin-top:12px">Tình huống tiếp →</button>' +
+      '</div>';
+
+    $('#fnAct', v).onclick = e => {
+      const b = e.target.closest('[data-a]'); if(!b || done) return;
+      done = true;
+      const right = b.dataset.a === p.best;
+      $$('#fnAct button', v).forEach(x => x.disabled = true);
+      if(right){ score++; addXP(10, b); flash('g'); sfx('ok'); }
+      else { flash('r'); sfx('bad'); }
+      $('#fnFb', v).innerHTML = '<div class="why-box '+(right?'ok':'no')+'"><b>'+(right?'✓ Xử lí chính xác!':'✕ Chưa hợp lí — Nên chọn: '+({share:'Chia sẻ',verify:'Kiểm chứng trước',ignore:'Bỏ qua / Không cài'}[p.best]))+'</b><br>'+esc(p.explain)+'</div>';
+      $('#fnNext', v).style.display = 'inline-flex';
+    };
+    $('#fnNext', v).onclick = () => { idx++; render(); };
+  }
+  render();
+});
+
+/* ================== PLUGIN: GÓC MÔ PHỎNG (RGB + CON LẮC ĐƠN) ================== */
+HubEngine.registerPlugin('goc-mo-phong', function(v){
+  let tab = 'rgb';
+  let rgb = { r:220, g:140, b:40 };
+  let pend = { L:1.0, ang:28, t:0, swings:0, lastSign:1 };
+  let raf = 0;
+
+  let disc = ''; try{ disc = localStorage.getItem(DISC_KEY) || ''; }catch(e){}
+
+  function render(){
+    cancelAnimationFrame(raf);
+    v.innerHTML =
+      '<div class="toolbar"><div class="seg" id="simTab"><button type="button" data-t="rgb" class="'+(tab==='rgb'?'on':'')+'">🎨 Mô phỏng pha màu RGB</button><button type="button" data-t="pend" class="'+(tab==='pend'?'on':'')+'">⏱️ Mô phỏng Con lắc đơn</button></div></div>' +
+      '<div class="sim-grid">' +
+        '<div class="bcard" id="simMain"></div>' +
+        '<div class="bcard"><span class="qtab">4 LỢI ÍCH MÔ PHỎNG & KHÁM PHÁ</span>' +
+          '<ul class="rich" style="margin-top:16px"><li><b>Thử nhiều lần:</b> Kéo thanh trượt liên tục mà không sợ hỏng màu thật hay đứt dây.</li><li><b>An toàn & Tiết kiệm:</b> Không tốn hóa chất/màu vẽ, không rủi ro va chạm.</li><li><b>Quan sát hiện tượng khó thấy:</b> Thấy rõ chu kì T thay đổi theo chiều dài dây L và sự cộng màu ánh sáng RGB.</li></ul>' +
+          '<label style="display:block;font-weight:800;font-size:.86rem;margin-top:12px">✍️ 01 điều em tự khám phá được (dùng cho Nhánh 3 sơ đồ):</label>' +
+          '<textarea id="discTx" class="mm-inp" style="min-height:86px;resize:vertical" placeholder="Ví dụ: Khi tăng chiều dài dây con lắc đơn lên gấp 4 lần thì chu kì dao động tăng gấp đôi; hoặc Đỏ + Lục ánh sáng tạo ra màu Vàng…">'+esc(disc)+'</textarea>' +
+          '<button class="btn sm blue" id="discSave" style="margin-top:8px">💾 Lưu điều khám phá</button>' +
+        '</div>' +
+      '</div>';
+
+    $('#simTab', v).onclick = e => { const b = e.target.closest('[data-t]'); if(!b) return; tab = b.dataset.t; render(); };
+    $('#discSave', v).onclick = e => {
+      disc = $('#discTx', v).value;
+      try{ localStorage.setItem(DISC_KEY, disc); }catch(err){}
+      if(disc.trim().length > 6){ addXP(10, e.currentTarget); award('sim_explorer'); }
+      toast('🧪', 'Đã lưu “Điều em khám phá” để dùng cho Nhánh 3!');
+    };
+
+    const host = $('#simMain', v);
+    if(tab === 'rgb'){
+      host.innerHTML =
+        '<canvas id="rgbCv" class="sim-canvas" width="380" height="250"></canvas>' +
+        '<div style="margin-top:12px;display:grid;gap:8px">' +
+          '<label>🔴 Red (Đỏ): <b id="rv">'+rgb.r+'</b><input type="range" id="sr" min="0" max="255" value="'+rgb.r+'" style="width:100%"></label>' +
+          '<label>🟢 Green (Lục): <b id="gv">'+rgb.g+'</b><input type="range" id="sg" min="0" max="255" value="'+rgb.g+'" style="width:100%"></label>' +
+          '<label>🔵 Blue (Lam): <b id="bv">'+rgb.b+'</b><input type="range" id="sb" min="0" max="255" value="'+rgb.b+'" style="width:100%"></label>' +
+          '<div id="rgbRes" style="padding:10px;border:2px solid var(--ink);border-radius:8px;font-weight:800;text-align:center"></div>' +
+        '</div>';
+      const paintRGB = () => {
+        const cv = $('#rgbCv', host), cx = cv.getContext('2d');
+        cx.clearRect(0,0,cv.width,cv.height);
+        cx.fillStyle = '#0D1623'; cx.fillRect(0,0,cv.width,cv.height);
+        cx.globalCompositeOperation = 'lighter';
+        cx.fillStyle = `rgb(${rgb.r},0,0)`; cx.beginPath(); cx.arc(145,105,64,0,Math.PI*2); cx.fill();
+        cx.fillStyle = `rgb(0,${rgb.g},0)`; cx.beginPath(); cx.arc(235,105,64,0,Math.PI*2); cx.fill();
+        cx.fillStyle = `rgb(0,0,${rgb.b})`; cx.beginPath(); cx.arc(190,168,64,0,Math.PI*2); cx.fill();
+        cx.globalCompositeOperation = 'source-over';
+        const hex = '#' + [rgb.r,rgb.g,rgb.b].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
+        const res = $('#rgbRes', host);
+        res.style.background = `rgb(${rgb.r},${rgb.g},${rgb.b})`;
+        res.style.color = (rgb.r*0.299 + rgb.g*0.587 + rgb.b*0.114) > 140 ? '#10243A' : '#fff';
+        res.textContent = `Màu kết hợp: rgb(${rgb.r}, ${rgb.g}, ${rgb.b}) · ${hex}`;
+      };
+      ['r','g','b'].forEach(k => {
+        $('#s'+k, host).oninput = e => { rgb[k] = +e.target.value; $('#'+k+'v', host).textContent = rgb[k]; paintRGB(); };
+      });
+      paintRGB();
+    } else {
+      host.innerHTML =
+        '<canvas id="pdCv" class="sim-canvas" width="380" height="260" style="background:#EEF4FB"></canvas>' +
+        '<div style="margin-top:12px;display:grid;gap:8px">' +
+          '<label>📏 Chiều dài dây L: <b id="lv">'+pend.L.toFixed(1).replace('.',',')+' m</b><input type="range" id="sL" min="0.3" max="2.0" step="0.1" value="'+pend.L+'" style="width:100%"></label>' +
+          '<div class="hud" style="justify-content:space-between"><span>Chu kì T = 2π√(L/g): <b id="pT">2,01 s</b></span><span>Số dao động: <b id="pCnt">0</b></span></div>' +
+        '</div>';
+      const cv = $('#pdCv', host), cx = cv.getContext('2d');
+      let lastT = performance.now();
+      const step = now => {
+        const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+        pend.t += dt;
+        const g = 9.81, w = Math.sqrt(g / pend.L), T = 2 * Math.PI / w;
+        const theta = (pend.ang * Math.PI / 180) * Math.cos(w * pend.t);
+        const sgn = Math.sign(theta) || 1;
+        if(sgn !== pend.lastSign && sgn > 0) pend.swings++;
+        pend.lastSign = sgn;
+        $('#pT', host).textContent = T.toFixed(2).replace('.',',') + ' s';
+        $('#pCnt', host).textContent = pend.swings;
+        cx.clearRect(0,0,cv.width,cv.height);
+        const ox = 190, oy = 22, pxLen = 75 + pend.L * 78;
+        const bx = ox + pxLen * Math.sin(theta), by = oy + pxLen * Math.cos(theta);
+        cx.fillStyle = '#10243A'; cx.fillRect(110, 14, 160, 8);
+        cx.strokeStyle = '#3D5872'; cx.lineWidth = 2.5;
+        cx.beginPath(); cx.moveTo(ox, oy); cx.lineTo(bx, by); cx.stroke();
+        cx.fillStyle = '#F37124'; cx.beginPath(); cx.arc(bx, by, 16, 0, Math.PI*2); cx.fill();
+        cx.strokeStyle = '#10243A'; cx.lineWidth = 2; cx.stroke();
+        raf = requestAnimationFrame(step);
+      };
+      $('#sL', host).oninput = e => { pend.L = +e.target.value; pend.swings = 0; $('#lv', host).textContent = pend.L.toFixed(1).replace('.',',') + ' m'; };
+      raf = requestAnimationFrame(step);
+    }
+  }
+  HubEngine.registerCleanup(() => cancelAnimationFrame(raf));
+  render();
+});
+
+/* ================== PLUGIN: BÀN DỰNG VIDEO (BÀI 9B) ================== */
+HubEngine.registerPlugin('ban-dung-video', function(v){
+  const LIBRARY = [
+    { id:'c1', type:'Ảnh', color:'#008DDE', name:'Ảnh cổng trường THCS FPT (3s)' },
+    { id:'c2', type:'Video', color:'#53B848', name:'Clip thực hành mô phỏng PhET (5s)' },
+    { id:'c3', type:'Văn bản', color:'#8E44AD', name:'Tiêu đề: Balo học tập Tin 9 (2s)' },
+    { id:'c4', type:'Âm thanh', color:'#F37124', name:'Nhạc nền học đường (ghi nguồn)' }
+  ];
+  let track = [
+    { name:'Tiêu đề: Balo học tập Tin 9', type:'Văn bản', color:'#8E44AD', fx:'Mờ dần' },
+    { name:'Clip thực hành mô phỏng', type:'Video', color:'#53B848', fx:'Thu phóng' }
+  ];
+  let playing = false, playIdx = 0, playT = 0, exported = false;
+  HubEngine.registerCleanup(() => clearInterval(playT));
+
+  function render(){
+    clearInterval(playT);
+    const hasTypes = new Set(track.map(t => t.type));
+    v.innerHTML =
+      '<div class="lab-grid">' +
+        '<div class="bcard"><span class="qtab">BÀN DỰNG VIDEO GIẢ LẬP (Bài 9b: Video Editor)</span>' +
+          '<div class="qtitle" style="font-size:1rem">1. Thư viện tư liệu (bấm để đưa xuống bản dựng)</div>' +
+          '<div class="row" style="margin:8px 0" id="vidLib">'+LIBRARY.map(it => '<button class="btn sm" data-add="'+it.id+'" style="border-color:'+it.color+'">+ '+esc(it.type)+': '+esc(it.name)+'</button>').join('')+'</div>' +
+          '<div class="qtitle" style="font-size:1rem;margin-top:12px">2. Khung xem trước (Preview) & Hiệu ứng</div>' +
+          '<div id="vidPrev" style="margin-top:8px;height:150px;background:#10243A;color:#fff;border-radius:10px;border:2.5px solid var(--ink);display:grid;place-items:center;text-align:center;padding:12px">' +
+            (track.length ? '<div><span class="src-tag" style="background:rgba(255,255,255,.15);color:#FFD15C">'+esc(track[Math.min(playIdx,track.length-1)].type)+' · Hiệu ứng: '+esc(track[Math.min(playIdx,track.length-1)].fx)+'</span><div style="font-size:1.15rem;font-weight:800;margin-top:8px">'+esc(track[Math.min(playIdx,track.length-1)].name)+'</div></div>' : '<span style="opacity:.7">Bản dựng đang trống</span>') +
+          '</div>' +
+          '<div class="qtitle" style="font-size:1rem;margin-top:12px">3. Dòng thời gian (Timeline / Storyboard)</div>' +
+          '<div class="tl-vid" id="vidTrack">' +
+            (track.length ? track.map((c,i) => '<div class="vid-clip" style="background:'+c.color+'"><div>'+esc(c.type)+'</div><div style="font-size:.72rem;font-weight:600;margin:3px 0">'+esc(c.name)+'</div><div style="font-size:.68rem;opacity:.9">FX: '+esc(c.fx)+'</div><div class="row" style="justify-content:center;gap:4px;margin-top:6px"><button type="button" data-fx="'+i+'" style="background:rgba(0,0,0,.35);color:#fff;padding:2px 6px;border-radius:4px;font-size:.7rem">✨ FX</button><button type="button" data-del="'+i+'" style="background:rgba(0,0,0,.35);color:#fff;padding:2px 6px;border-radius:4px;font-size:.7rem">✕</button></div></div>').join('') : '<span style="color:#fff;opacity:.7">Chưa có clip nào trên Timeline</span>') +
+          '</div>' +
+          '<div class="row" style="margin-top:12px"><button class="btn sm gold" id="vidPlay">'+(playing?'⏸ Dừng xem':'▶ Xem trước')+'</button><button class="btn sm blue" id="vidExp">📤 Xuất video (MP4)</button></div>' +
+          (exported ? '<div class="why-box ok" style="margin-top:10px"><b>✓ Đã xuất video mẫu SanPhamTinHoc.mp4!</b> Bạn đã thực hành đủ 5 chức năng chính: Tạo mới · Chỉnh sửa · Thêm hiệu ứng · Kết hợp ảnh/video/âm thanh/văn bản · Xuất video.</div>' : '') +
+        '</div>' +
+        '<div class="bcard"><span class="qtab">5 CHỨC NĂNG CHÍNH (BÀI 9B)</span>' +
+          '<ul class="rich" style="margin-top:16px"><li><b>1. Tạo mới</b> dự án làm video (như dự án <i>SanPhamTinHoc</i>).</li><li><b>2. Chỉnh sửa video:</b> cắt, ghép, sắp xếp, xóa đoạn trên bản dựng.</li><li><b>3. Thêm hiệu ứng:</b> chuyển cảnh, bộ lọc hình ảnh.</li><li><b>4. Kết hợp</b> ảnh – video – âm thanh – văn bản ('+(hasTypes.size)+'/4 loại đang có trên Timeline).</li><li><b>5. Xuất video</b> ra định dạng tệp hoàn chỉnh (.mp4).</li></ul>' +
+          '<div class="note" style="margin-top:12px">💡 Liên kết Nhánh 5 ↔ Nhánh 2: Dùng hình ảnh, nhạc trong video <b>phải ghi nguồn</b>!</div>' +
+          '<div id="vidOrderBox" style="margin-top:14px;border-top:1.5px dashed var(--line);padding-top:12px"></div>' +
+        '</div>' +
+      '</div>';
+
+    // Sắp xếp quy trình làm video ngay trong Bàn dựng video
+    const oBox = $('#vidOrderBox', v);
+    if(oBox && window.TIN9.games.order[0]){
+      const ordSet = window.TIN9.games.order[0];
+      if(!v._vidOrd) v._vidOrd = HubEngine.utils.shuffle(ordSet.items.map((_,i)=>i));
+      const ord = v._vidOrd;
+      oBox.innerHTML = '<b>🔢 Sắp xếp đúng quy trình làm video ('+ordSet.items.length+' bước):</b>' +
+        '<div class="olist" style="margin-top:8px">' + ord.map((ix,p)=>'<div class="oitem" data-vo="'+p+'"><span class="pos">'+(p+1)+'</span><span class="tx" style="font-size:.82rem">'+esc(ordSet.items[ix])+'</span><span class="mv"><button type="button" data-vup="'+p+'">▲</button><button type="button" data-vdn="'+p+'">▼</button></span></div>').join('') + '</div>' +
+        '<button type="button" class="btn sm blue" id="voChk" style="margin-top:8px">✔ Kiểm tra quy trình</button><div id="voFb" style="margin-top:6px"></div>';
+      oBox.onclick = e => {
+        const u = e.target.closest('[data-vup]'), d = e.target.closest('[data-vdn]');
+        if(u){ const p = +u.dataset.vup; if(p>0){ [ord[p-1],ord[p]]=[ord[p],ord[p-1]]; sfx('tick'); render(); } }
+        if(d){ const p = +d.dataset.vdn; if(p<ord.length-1){ [ord[p+1],ord[p]]=[ord[p],ord[p+1]]; sfx('tick'); render(); } }
+      };
+      $('#voChk', oBox).onclick = e => {
+        let ok = 0;
+        $$('.oitem', oBox).forEach((el,p) => { const g = ord[p]===p; el.classList.add(g?'ok':'no'); if(g) ok++; });
+        if(ok === ord.length){ addXP(15, e.currentTarget); flash('g'); sfx('win'); $('#voFb', oBox).innerHTML = '<div class="why-box ok">✓ Chuẩn xác hoàn toàn quy trình làm video!</div>'; }
+        else { flash('r'); sfx('bad'); $('#voFb', oBox).innerHTML = '<div class="why-box no">Đúng '+ok+'/'+ord.length+' bước — hãy đổi chỗ các mục màu đỏ.</div>'; }
+      };
+    }
+
+    if(playing && track.length){
+      playT = setInterval(() => {
+        playIdx = (playIdx + 1) % track.length;
+        const pv = $('#vidPrev', v);
+        if(pv){
+          const cur = track[Math.min(playIdx, track.length-1)];
+          pv.innerHTML = '<div><span class="src-tag" style="background:rgba(255,255,255,.15);color:#FFD15C">'+esc(cur.type)+' · Hiệu ứng: '+esc(cur.fx)+'</span><div style="font-size:1.15rem;font-weight:800;margin-top:8px">'+esc(cur.name)+'</div></div>';
+        }
+      }, 1300);
+    }
+    $('#vidLib', v).onclick = e => {
+      const b = e.target.closest('[data-add]'); if(!b) return;
+      const it = LIBRARY.find(x => x.id === b.dataset.add);
+      track.push({ name: it.name, type: it.type, color: it.color, fx: 'Chuyển cảnh mượt' });
+      exported = false; sfx('ok'); render();
+    };
+    $('#vidTrack', v).onclick = e => {
+      const fx = e.target.closest('[data-fx]'), del = e.target.closest('[data-del]');
+      if(fx){
+        const i = +fx.dataset.fx;
+        const fxs = ['Chuyển cảnh mượt','Mờ dần','Thu phóng','Chạy chữ'];
+        track[i].fx = fxs[(fxs.indexOf(track[i].fx)+1)%fxs.length];
+        sfx('tick'); render();
+      } else if(del){
+        track.splice(+del.dataset.del, 1); playIdx = 0; sfx('flip'); render();
+      }
+    };
+    $('#vidPlay', v).onclick = () => { playing = !playing; sfx('tick'); render(); };
+    $('#vidExp', v).onclick = e => {
+      if(!track.length){ toast('🎬', 'Hãy thêm tư liệu vào bản dựng trước khi xuất.'); return; }
+      exported = true; playing = false; addXP(15, e.currentTarget); award('video_editor'); confetti(60); sfx('win'); render();
+    };
+  }
+  render();
+});
+
+/* ================== PLUGIN: XƯỞNG SƠ ĐỒ TƯ DUY (CHỦ LỰC) ================== */
+HubEngine.registerPlugin('xuong-so-do', function(v){
+  let mm = loadMindmap();
+  let selBranchIdx = 0, zoom = 1;
+
+  function saveMM(){
+    try{ localStorage.setItem(MM_KEY, JSON.stringify(mm)); }catch(e){}
+  }
+
+  function suggestedFileName(ext){
+    const rawCls = (mm.studentClass || '9A').trim();
+    const rawName = (mm.studentName || 'HoVaTen').trim();
+    const clean = s => norm(s).replace(/[^a-z0-9]/gi, '');
+    const cls = clean(rawCls).toUpperCase() || '9A';
+    const nm = rawName.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^A-Za-z0-9\s]/g,'').trim().split(/\s+/).map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join('') || 'HoVaTen';
+    return `${cls}_${nm}_BaloTinCK1.${ext}`;
+  }
+
+  function buildMindmapSVG(forExport){
+    const cx = 600, cy = 400;
+    const centerTitle = 'Balo học tập Tin học 9';
+    const studentLine = (mm.studentName || mm.studentClass)
+      ? `${mm.studentName || 'Họ và tên'} – ${mm.studentClass || 'Lớp'}`
+      : 'Họ tên – Lớp';
+
+    const wrapText = (txt, maxChars) => {
+      const words = String(txt||'').split(/\s+/), lines = [];
+      let cur = '';
+      words.forEach(w => {
+        if((cur + ' ' + w).trim().length <= maxChars) cur = (cur + ' ' + w).trim();
+        else { if(cur) lines.push(cur); cur = w; }
+      });
+      if(cur) lines.push(cur);
+      return lines.slice(0, 3);
+    };
+
+    const ff = forExport
+      ? "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif"
+      : "var(--font)";
+
+    let paths = '', nodes = '', linkEls = '';
+
+    // Draw links between branches
+    (mm.links||[]).forEach((lk, li) => {
+      const a = mm.branches.find(b => b.id === lk.from);
+      const b = mm.branches.find(x => x.id === lk.to);
+      if(!a || !b) return;
+      const mx = (a.x + b.x)/2 + (li%2===0?35:-35), my = (a.y + b.y)/2 + (li%2===0?-35:35);
+      linkEls += `<path d="M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}" fill="none" stroke="#F37124" stroke-width="2.6" stroke-dasharray="7 4" marker-end="url(#mmArrow)"/>`;
+      const lx = (a.x + 2*mx + b.x)/4, ly = (a.y + 2*my + b.y)/4;
+      const lines = wrapText(lk.note, 24);
+      const bw = 175, bh = 16 + lines.length * 14;
+      linkEls += `<rect x="${lx-bw/2}" y="${ly-bh/2}" width="${bw}" height="${bh}" rx="8" fill="#FFF8E1" stroke="#F37124" stroke-width="1.6"/>` +
+        lines.map((ln,k) => `<text x="${lx}" y="${ly - (lines.length-1)*7 + k*14 + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#10243A">${esc(ln)}</text>`).join('');
+    });
+
+    // Branches and children
+    mm.branches.forEach((br, bi) => {
+      const mx = (cx + br.x) / 2;
+      paths += `<path d="M${cx},${cy} C${mx},${cy} ${mx},${br.y} ${br.x},${br.y}" fill="none" stroke="${br.color}" stroke-width="5.5" stroke-linecap="round"/>`;
+      (br.children||[]).forEach((ch, ci) => {
+        const cmx = (br.x + ch.x) / 2;
+        paths += `<path d="M${br.x},${br.y} C${cmx},${br.y} ${cmx},${ch.y} ${ch.x},${ch.y}" fill="none" stroke="${br.color}" stroke-width="2.8" stroke-linecap="round"/>`;
+        const clines = wrapText(ch.text, 22);
+        const cw = 186, chh = Math.max(38, 16 + clines.length * 15);
+        nodes += `<g class="mm-drag" data-kind="child" data-bi="${bi}" data-ci="${ci}" style="cursor:grab">
+          <rect x="${ch.x - cw/2}" y="${ch.y - chh/2}" width="${cw}" height="${chh}" rx="10" fill="#ffffff" stroke="${br.color}" stroke-width="2.4"/>
+          ${clines.map((ln,k) => `<text x="${ch.x}" y="${ch.y - (clines.length-1)*7 + k*15 + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#10243A">${esc(ln)}</text>`).join('')}
+        </g>`;
+      });
+
+      const blines = wrapText(br.label, 20);
+      const bw = 200, bh = Math.max(54, 24 + blines.length * 16);
+      const ic = ICON_MAP[br.icon];
+      nodes += `<g class="mm-drag" data-kind="branch" data-bi="${bi}" style="cursor:grab">
+        <rect x="${br.x - bw/2}" y="${br.y - bh/2}" width="${bw}" height="${bh}" rx="14" fill="${br.color}" stroke="#10243A" stroke-width="${!forExport && selBranchIdx===bi ? 4 : 2.4}"/>
+        ${ic ? `<g transform="translate(${br.x - bw/2 + 8},${br.y - 12})" style="color:#fff">${ic.svg}</g>` : ''}
+        ${blines.map((ln,k) => `<text x="${br.x + (ic?12:0)}" y="${br.y - (blines.length-1)*8 + k*16 + 5}" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">${esc(ln)}</text>`).join('')}
+      </g>`;
+    });
+
+    const srcStr = 'Nguồn hình ảnh: ' + (mm.imgSource || 'tự vẽ');
+    const aiStr = 'Công cụ AI đã dùng: ' + (mm.aiTool ? mm.aiTool : 'Không dùng / tự làm');
+
+    return `<svg id="mmSvgEl" viewBox="0 0 1200 800" width="1200" height="800" xmlns="http://www.w3.org/2000/svg" font-family="${ff}" role="img" aria-label="Sơ đồ tư duy Balo học tập Tin học 9">
+      <defs>
+        <marker id="mmArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#F37124"/>
+        </marker>
+      </defs>
+      <rect width="1200" height="800" fill="#ffffff"/>
+      <rect x="10" y="10" width="1180" height="780" rx="16" fill="none" stroke="#D6E2EF" stroke-width="2"/>
+      ${paths}
+      ${linkEls}
+      ${nodes}
+      <!-- Chủ đề trung tâm -->
+      <g>
+        <ellipse cx="${cx}" cy="${cy}" rx="148" ry="58" fill="#0651A0" stroke="#10243A" stroke-width="3.5"/>
+        <text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="17" font-weight="800" fill="#ffffff">${esc(centerTitle)}</text>
+        <text x="${cx}" y="${cy + 18}" text-anchor="middle" font-size="14" font-weight="700" fill="#FFE58A">${esc(studentLine)}</text>
+      </g>
+      <!-- Ghi nguồn & AI ở góc sơ đồ -->
+      <g transform="translate(24, 742)">
+        <rect x="0" y="0" width="540" height="36" rx="8" fill="#F7FAFD" stroke="#D6E2EF" stroke-width="1.5"/>
+        <text x="12" y="22" font-size="12" font-weight="700" fill="#10243A">${esc(srcStr)}</text>
+      </g>
+      <g transform="translate(636, 742)">
+        <rect x="0" y="0" width="540" height="36" rx="8" fill="#F7FAFD" stroke="#D6E2EF" stroke-width="1.5"/>
+        <text x="12" y="22" font-size="12" font-weight="700" fill="#10243A">${esc(aiStr)}</text>
+      </g>
+    </svg>`;
+  }
+
+  function autoLayout(){
+    const pos = [
+      { bx:270, by:165, cx:95,  cy:[85, 215] },
+      { bx:930, by:165, cx:1100, cy:[85, 215] },
+      { bx:955, by:435, cx:1100, cy:[360, 505] },
+      { bx:850, by:645, cx:1040, cy:[600, 700] },
+      { bx:285, by:620, cx:100,  cy:[560, 680] }
+    ];
+    mm.branches.forEach((br, bi) => {
+      const p = pos[bi]; br.x = p.bx; br.y = p.by;
+      br.children.forEach((ch, ci) => {
+        ch.x = p.cx;
+        ch.y = p.cy[ci] || (p.by - 50 + ci * 75);
+      });
+    });
+    saveMM(); renderCanvasOnly(); toast('✨', 'Đã sắp xếp lại bố cục chống chồng nhánh!');
+  }
+
+  function exportPNG(){
+    const svgStr = buildMindmapSVG(true);
+    const svgB64 = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgStr)));
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement('canvas');
+      cv.width = 2400; cv.height = 1600; // Độ phân giải x2
+      const cx = cv.getContext('2d');
+      cx.fillStyle = '#ffffff';
+      cx.fillRect(0, 0, cv.width, cv.height);
+      cx.drawImage(img, 0, 0, cv.width, cv.height);
+      try{
+        const url = cv.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = url; a.download = suggestedFileName('png');
+        document.body.appendChild(a); a.click(); a.remove();
+        addXP(20); award('mindmap_export'); confetti(80); sfx('win');
+        toast('🖼️', 'Đã xuất file PNG (2400×1600, nền trắng): <b>'+esc(suggestedFileName('png'))+'</b>');
+      }catch(err){
+        toast('⚠️', 'Trình duyệt chặn xuất PNG trực tiếp trên ngữ cảnh này; thử Export SVG hoặc chạy qua localhost.');
+      }
+    };
+    img.onerror = () => toast('⚠️', 'Không thể dựng ảnh PNG từ SVG.');
+    img.src = svgB64;
+  }
+
+  function exportSVG(){
+    const svgStr = buildMindmapSVG(true);
+    const blob = new Blob([svgStr], { type:'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = suggestedFileName('svg');
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('📄', 'Đã xuất file SVG: <b>'+esc(suggestedFileName('svg'))+'</b>');
+  }
+
+  function renderCanvasOnly(){
+    const wrap = $('#mmWrap', v); if(!wrap) return;
+    wrap.innerHTML = buildMindmapSVG(false);
+    const svg = $('#mmSvgEl', wrap);
+    svg.style.width = Math.round(zoom * 100) + '%';
+    wireDrag(svg);
+  }
+
+  function wireDrag(svg){
+    let dr = null;
+    svg.onpointerdown = e => {
+      const g = e.target.closest('.mm-drag'); if(!g) return;
+      const bi = +g.dataset.bi, kind = g.dataset.kind, ci = g.dataset.ci != null ? +g.dataset.ci : -1;
+      const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      const ctm = svg.getScreenCTM().inverse(); const sp = pt.matrixTransform(ctm);
+      const obj = kind === 'branch' ? mm.branches[bi] : mm.branches[bi].children[ci];
+      if(kind === 'branch' && selBranchIdx !== bi){ selBranchIdx = bi; renderSidebar(); }
+      dr = { obj, ox: obj.x - sp.x, oy: obj.y - sp.y, svg };
+      g.setPointerCapture(e.pointerId);
+    };
+    svg.onpointermove = e => {
+      if(!dr) return;
+      const pt = dr.svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      const sp = pt.matrixTransform(dr.svg.getScreenCTM().inverse());
+      dr.obj.x = Math.max(85, Math.min(1115, Math.round(sp.x + dr.ox)));
+      dr.obj.y = Math.max(40, Math.min(715, Math.round(sp.y + dr.oy)));
+      renderCanvasOnly();
+    };
+    const stop = () => { if(dr){ saveMM(); dr = null; } };
+    svg.onpointerup = stop; svg.onpointercancel = stop;
+  }
+
+  function renderSidebar(){
+    const sb = $('#mmSide', v); if(!sb) return;
+    const br = mm.branches[selBranchIdx];
+    sb.innerHTML =
+      '<div class="qtitle" style="font-size:.96rem;margin-top:0">1. Thông tin học sinh & nguồn</div>' +
+      '<label style="font-size:.8rem;font-weight:700;display:block;margin-top:6px">Họ và tên:<input class="mm-inp" id="mmName" value="'+esc(mm.studentName)+'" placeholder="vd: Nguyễn Văn An"></label>' +
+      '<label style="font-size:.8rem;font-weight:700;display:block;margin-top:6px">Lớp:<input class="mm-inp" id="mmCls" value="'+esc(mm.studentClass)+'" placeholder="vd: 9A2"></label>' +
+      '<label style="font-size:.8rem;font-weight:700;display:block;margin-top:6px">Nguồn hình ảnh:<input class="mm-inp" id="mmSrc" value="'+esc(mm.imgSource)+'" placeholder="tự vẽ hoặc tên web + link"></label>' +
+      '<label style="font-size:.8rem;font-weight:700;display:block;margin-top:6px">Công cụ AI đã dùng (nếu có):<input class="mm-inp" id="mmAi" value="'+esc(mm.aiTool)+'" placeholder="Để trống nếu không dùng"></label>' +
+      '<hr style="margin:12px 0;border:0;border-top:1px solid var(--line)">' +
+      '<div class="qtitle" style="font-size:.96rem;margin-top:0">2. Chỉnh nhánh đang chọn</div>' +
+      '<select class="mm-inp" id="mmBrSel">' + mm.branches.map((b,i) => '<option value="'+i+'"'+(i===selBranchIdx?' selected':'')+'>'+esc(b.label)+'</option>').join('') + '</select>' +
+      '<input class="mm-inp" id="mmBrLbl" value="'+esc(br.label)+'" aria-label="Tên nhánh chính">' +
+      '<div style="font-size:.78rem;font-weight:700;margin-top:6px">Biểu tượng SVG tự vẽ (tự động ghi nguồn “tự vẽ”):</div>' +
+      '<div class="icon-pick" id="mmIcons">' + CUSTOM_ICONS.map(ic => '<button type="button" class="icon-opt'+(br.icon===ic.id?' on':'')+'" data-ic="'+ic.id+'" title="'+esc(ic.name)+'"><svg viewBox="0 0 24 24" width="22" height="22">'+ic.svg+'</svg></button>').join('') + '</div>' +
+      '<div style="font-size:.78rem;font-weight:700;margin-top:8px">Nhánh con (từ khóa ngắn):</div>' +
+      br.children.map((ch,ci) => '<div class="row" style="gap:4px;margin-top:4px"><input class="mm-inp" style="flex:1;margin-top:0" data-ch="'+ci+'" value="'+esc(ch.text)+'"><button type="button" class="btn sm red" data-delch="'+ci+'" style="min-height:32px;padding:4px 8px">✕</button></div>').join('') +
+      '<button type="button" class="btn sm ghost" id="mmAddCh" style="margin-top:6px;width:100%">+ Thêm nhánh con</button>' +
+      '<hr style="margin:12px 0;border:0;border-top:1px solid var(--line)">' +
+      '<div class="qtitle" style="font-size:.96rem;margin-top:0">3. Mũi tên liên kết (≥ 2 liên kết)</div>' +
+      (mm.links||[]).map((lk,li) => '<div class="row" style="gap:4px;font-size:.76rem;margin-top:4px;background:var(--surface-2);padding:4px 6px;border-radius:6px"><span style="flex:1">'+lk.from.toUpperCase()+' ↔ '+lk.to.toUpperCase()+': '+esc(lk.note)+'</span><button type="button" data-dellk="'+li+'" style="color:var(--bad);font-weight:900">✕</button></div>').join('') +
+      '<div class="row" style="gap:4px;margin-top:6px"><select class="mm-inp" id="lkFrom" style="flex:1;margin-top:0">'+mm.branches.map(b=>'<option value="'+b.id+'">'+b.id.toUpperCase()+'</option>').join('')+'</select><select class="mm-inp" id="lkTo" style="flex:1;margin-top:0">'+mm.branches.map((b,i)=>'<option value="'+b.id+'"'+(i===1?' selected':'')+'>'+b.id.toUpperCase()+'</option>').join('')+'</select></div>' +
+      '<input class="mm-inp" id="lkNote" placeholder="Ghi chú ngắn vì sao liên quan…">' +
+      '<button type="button" class="btn sm gold" id="lkAdd" style="margin-top:6px;width:100%">🔗 Thêm mũi tên liên kết</button>';
+
+    $('#mmName', sb).oninput = e => { mm.studentName = e.target.value; saveMM(); renderCanvasOnly(); };
+    $('#mmCls', sb).oninput = e => { mm.studentClass = e.target.value; saveMM(); renderCanvasOnly(); };
+    $('#mmSrc', sb).oninput = e => { mm.imgSource = e.target.value; saveMM(); renderCanvasOnly(); };
+    $('#mmAi', sb).oninput = e => { mm.aiTool = e.target.value; saveMM(); renderCanvasOnly(); };
+    $('#mmBrSel', sb).onchange = e => { selBranchIdx = +e.target.value; renderSidebar(); renderCanvasOnly(); };
+    $('#mmBrLbl', sb).oninput = e => { br.label = e.target.value; saveMM(); renderCanvasOnly(); };
+    $('#mmIcons', sb).onclick = e => {
+      const b = e.target.closest('[data-ic]'); if(!b) return;
+      br.icon = b.dataset.ic;
+      if(!mm.imgSource.includes('tự vẽ')) mm.imgSource = mm.imgSource ? mm.imgSource + ', tự vẽ' : 'tự vẽ';
+      saveMM(); renderSidebar(); renderCanvasOnly(); sfx('tick');
+    };
+    $$('[data-ch]', sb).forEach(inp => inp.oninput = () => { br.children[+inp.dataset.ch].text = inp.value; saveMM(); renderCanvasOnly(); });
+    $$('[data-delch]', sb).forEach(btn => btn.onclick = () => { br.children.splice(+btn.dataset.delch, 1); saveMM(); renderSidebar(); renderCanvasOnly(); });
+    $('#mmAddCh', sb).onclick = () => {
+      const nx = br.x < 600 ? Math.max(95, br.x - 170) : Math.min(1105, br.x + 170);
+      const maxY = br.children.reduce((m, c) => Math.max(m, c.y), br.y - 60);
+      const minY = br.children.reduce((m, c) => Math.min(m, c.y), br.y + 60);
+      const ny = maxY + 60 <= 710 ? maxY + 60 : Math.max(55, minY - 60);
+      br.children.push({ id: br.id+'-'+Date.now(), text:'Từ khóa mới…', x: nx, y: ny });
+      saveMM(); renderSidebar(); renderCanvasOnly();
+    };
+    $$('[data-dellk]', sb).forEach(btn => btn.onclick = () => { mm.links.splice(+btn.dataset.dellk, 1); saveMM(); renderSidebar(); renderCanvasOnly(); });
+    $('#lkAdd', sb).onclick = () => {
+      const f = $('#lkFrom', sb).value, t = $('#lkTo', sb).value, n = $('#lkNote', sb).value.trim();
+      if(f === t){ toast('🔗', 'Hãy chọn 2 nhánh khác nhau để liên kết.'); return; }
+      if(!n){ toast('✏️', 'Hãy nhập ghi chú ngắn vì sao hai nhánh liên quan.'); return; }
+      mm.links.push({ id:'l'+Date.now(), from:f, to:t, note:n });
+      saveMM(); renderSidebar(); renderCanvasOnly(); sfx('ok');
+    };
+  }
+
+  v.innerHTML =
+    '<div class="exam-notice" style="margin-bottom:12px"><span style="font-size:1.3rem">✋</span><div><b>Công cụ luyện tập và phác thảo — Tự làm, không sao chép, không dùng AI tạo cả sơ đồ</b><p>Xưởng cung cấp sẵn khung trống 5 nhánh màu để em tự điền từ khóa, kéo thả vị trí, thêm mũi tên liên kết và xuất ảnh PNG rõ nét (tên file gợi ý: <b id="mmFileHint"></b>).</p></div></div>' +
+    '<div class="toolbar">' +
+      '<button class="btn sm ghost" id="mmZoomOut">🔍−</button><button class="btn sm ghost" id="mmZoomIn">🔍+</button>' +
+      '<button class="btn sm ghost" id="mmAuto">✨ Tự động bố cục</button>' +
+      '<button class="btn sm red" id="mmReset">↺ Khôi phục khung trống</button>' +
+      '<span class="spacer"></span>' +
+      '<button class="btn sm gold" id="mmExpSvg">📄 Xuất SVG</button>' +
+      '<button class="btn sm green" id="mmExpPng">🖼️ Xuất PNG (×2)</button>' +
+    '</div>' +
+    '<div class="mm-layout"><aside class="mm-panel" id="mmSide"></aside><div class="mm-canvas-wrap" id="mmWrap"></div></div>';
+
+  $('#mmFileHint', v).textContent = suggestedFileName('png');
+  v.addEventListener('input', () => { const fh = $('#mmFileHint', v); if(fh) fh.textContent = suggestedFileName('png'); });
+  $('#mmZoomIn', v).onclick = () => { zoom = Math.min(1.6, zoom + 0.15); renderCanvasOnly(); };
+  $('#mmZoomOut', v).onclick = () => { zoom = Math.max(0.7, zoom - 0.15); renderCanvasOnly(); };
+  $('#mmAuto', v).onclick = autoLayout;
+  $('#mmReset', v).onclick = () => { if(confirm('Đặt lại sơ đồ về 5 khung nhánh trống ban đầu?')){ mm = defaultMindmap(); saveMM(); renderSidebar(); renderCanvasOnly(); } };
+  $('#mmExpSvg', v).onclick = exportSVG;
+  $('#mmExpPng', v).onclick = exportPNG;
+
+  renderSidebar(); renderCanvasOnly();
+});
+
+/* ================== PLUGIN: TỰ CHẤM RUBRIC 10 ĐIỂM ================== */
+HubEngine.registerPlugin('tu-cham', function(v){
+  const RB = window.TIN9.rubric;
+  const MM = loadMindmap();
+  const checked = {};
+
+  const autoChecks = {
+    center: !!(MM.studentName && MM.studentName.trim() && MM.studentClass && MM.studentClass.trim()),
+    branches5: (MM.branches||[]).length === 5 && MM.branches.every(b => (b.children||[]).length > 0 && b.children.some(c => !c.text.endsWith('...'))),
+    links2: (MM.links||[]).length >= 2 && MM.links.every(l => l.note && l.note.trim().length > 2),
+    icons5: (MM.branches||[]).length === 5 && MM.branches.every(b => !!b.icon),
+    source: !!(MM.imgSource && MM.imgSource.trim().length > 0)
+  };
+
+  RB.forEach(g => g.items.forEach(it => {
+    if(it.auto && autoChecks[it.auto]) checked[it.id] = true;
+  }));
+
+  function render(){
+    let total = 0; const missing = [];
+    const grpHtml = RB.map(g => {
+      let gSum = 0;
+      const rows = g.items.map(it => {
+        const on = !!checked[it.id];
+        if(on) gSum += it.pts;
+        else missing.push(it.text);
+        return '<label class="rb-row"><input type="checkbox" data-rb="'+it.id+'"'+(on?' checked':'')+' style="margin-top:4px;width:18px;height:18px;flex:none"><span style="flex:1;font-size:.88rem">'+esc(it.text)+(it.auto && autoChecks[it.auto] ? '<span class="rb-auto">Tự kiểm từ Xưởng ✓</span>' : '')+'</span><b style="font-size:.82rem;color:var(--ink-2)">+'+it.pts.toFixed(2).replace('.',',')+'</b></label>';
+      }).join('');
+      const capped = Math.min(g.max, Math.round(gSum * 100) / 100);
+      total += capped;
+      return '<div class="bcard" style="margin-bottom:14px"><span class="qtab">'+esc(g.group)+' ('+capped.toFixed(2).replace('.',',')+' / '+g.max.toFixed(1).replace('.',',')+' đ)</span><div style="margin-top:16px">'+rows+'</div></div>';
+    }).join('');
+
+    v.innerHTML =
+      '<div class="lab-grid">' +
+        '<div>' + grpHtml + '</div>' +
+        '<div class="bcard" style="position:sticky;top:116px"><span class="qtab">ĐIỂM DỰ KIẾN (THANG 10)</span>' +
+          '<div class="score-ring" style="margin-top:18px;--sc:'+(total>=8?'var(--ok)':'var(--accent)')+';background:conic-gradient('+(total>=8?'var(--ok)':'var(--accent)')+' '+(total*10)+'%,var(--line) 0)"><b>'+total.toFixed(1).replace('.',',')+'</b></div>' +
+          '<p style="text-align:center;font-weight:800;margin-top:8px">Tổng điểm dự kiến: '+total.toFixed(2).replace('.',',')+' / 10,00</p>' +
+          '<p style="text-align:center;font-size:.76rem;color:var(--ink-2)">(Tỉ trọng chi tiết từng ý nhỏ ước lượng theo khung 4,0 / 4,0 / 2,0 của tài liệu)</p>' +
+          '<div class="qtitle" style="font-size:.94rem;margin-top:14px">Việc còn thiếu ('+missing.length+' mục):</div>' +
+          (missing.length ? '<ul class="rich" style="font-size:.84rem;max-height:300px;overflow:auto">' + missing.map(m => '<li>'+esc(m)+'</li>').join('') + '</ul>' : '<div class="why-box ok" style="margin-top:8px">🎉 Tuyệt vời! Bạn đã đạt đủ toàn bộ tiêu chí chấm điểm 10/10!</div>') +
+        '</div>' +
+      '</div>';
+
+    $$('[data-rb]', v).forEach(cb => cb.onchange = () => { checked[cb.dataset.rb] = cb.checked; sfx('tick'); render(); });
+  }
+  render();
+});
+
+/* ================== KHỞI ĐỘNG HUB ================== */
+const D = window.TIN9;
+HubEngine.start({
+  code: 'TIN9',
+  title: 'Tin học 9 — Balo học tập',
+  lead: 'Ôn tập Cuối kì I (THCS FPT): 5 nhánh kiến thức thực hành + Xưởng vẽ sơ đồ tư duy xuất PNG & tự chấm theo Rubric 10 điểm.',
+  storageKey: 'fpt-ontap:tin9:v1',
+  theme: { accent:'#008DDE', accent2:'#53B848', accentInk:'#ffffff', accentTxt:'#006DB0', heroBg:'linear-gradient(120deg,#0651A0 0%,#008DDE 60%,#53B848 135%)', heroSvg: SVG_PIXEL },
+  levels: ['Người dùng','Thợ số','Nhà sáng tạo nội dung','Chuyên gia số','Kiến trúc sư số'],
+  heroCta: [
+    { label:'🗺️ Mở Xưởng sơ đồ tư duy', href:'#/xuong-so-do' },
+    { label:'✔️ Tự chấm Rubric 10đ', href:'#/tu-cham' }
+  ],
+  examNotice: {
+    title: 'Đề bài thực hành Cuối kì I (không phải đề trắc nghiệm)',
+    body: 'Tạo 01 sơ đồ tư duy cá nhân “Balo học tập Tin học 9” (PDF hoặc PNG/JPG, rõ nét), có họ tên + lớp ở chủ đề trung tâm, đủ 5 nhánh + ≥ 2 đường liên kết, ghi nguồn ảnh và tên công cụ AI (nếu dùng). Nộp 01 file theo mẫu Lớp_HọVàTên_BaloTinCK1 (vd: 9A2_NguyenVanAn_BaloTinCK1.pdf) đúng hạn GV thông báo.'
+  },
+  progressItems: data => data.notes.map(n => ({ id:n.id, label:n.title, topic:n.topic })),
+  data: D,
+  modes: [
+    { id:'tong-quan', ic:'🏠', name:'Tổng quan' },
+    { id:'so-tay', ic:'📖', name:'Sổ tay 5 nhánh', c:'#008DDE', d:'Tóm tắt 5 nhánh kiến thức + liên kết + quy định nộp file (kèm nhãn Bổ sung từ SGK).' },
+    { id:'the-nho', ic:'🃏', name:'Thẻ nhớ', c:'#53B848', d:'Thẻ nhớ Leitner tự soạn để ôn thuộc làu 5 nhánh và quy định.' },
+    { id:'do-nhanh', ic:'✅', name:'Đố nhanh', c:'#0651A0', d:'12 câu hỏi trắc nghiệm tự soạn bám sát 5 nhánh và SGK KNTT.' },
+    { id:'phan-loai', ic:'🧩', name:'Phân loại', c:'#F37124', d:'Hành vi Internet; Tiêu chí chất lượng thông tin; Công cụ trực quan.' },
+    { id:'tham-tu', ic:'🔍', name:'Thám tử tin giả', c:'#C0392B', d:'Thực hành kiểm chứng thẻ tin giả hư cấu theo 4 tiêu chí & Bài 4.', tag:'GAME' },
+    { id:'goc-mo-phong', ic:'🧪', name:'Góc mô phỏng', c:'#8E44AD', d:'Thí nghiệm ảo RGB & Con lắc đơn để tự viết “01 điều em khám phá”.', tag:'LAB' },
+    { id:'ban-dung-video', ic:'🎬', name:'Bàn dựng video', c:'#E11B22', d:'Timeline giả lập nhớ đủ 5 chức năng chính của phần mềm làm video (Bài 9b).', tag:'LAB' },
+    { id:'xuong-so-do', ic:'🗺️', name:'Xưởng sơ đồ tư duy', c:'#1E9E5A', d:'Khung trống 5 nhánh màu, kéo thả, icon SVG tự vẽ, mũi tên liên kết & Xuất PNG ×2.', tag:'CHỦ LỰC' },
+    { id:'tu-cham', ic:'✔️', name:'Tự chấm rubric', c:'#2E86C1', d:'Checklist đủ mọi gạch đầu dòng (4,0 + 4,0 + 2,0), tự kiểm từ Xưởng.', tag:'10 ĐIỂM' },
+    { id:'toc-do', ic:'⚡', name:'Tốc độ', c:'#D64545', d:'60 giây phản xạ nhanh kiến thức Tin học 9.' }
+  ],
+  badges: [
+    { id:'first', i:'🚀', t:'Khởi động', d:'Đạt điểm XP đầu tiên' },
+    { id:'reader', i:'📖', t:'Đủ 5 nhánh', d:'Đọc hết 5 nhánh trong Sổ tay' },
+    { id:'detective', i:'🔍', t:'Thám tử tin giả', d:'Xử lí đúng cả 4 tình huống tin giả' },
+    { id:'sim_explorer', i:'🧪', t:'Nhà khám phá', d:'Thử mô phỏng và lưu 1 điều khám phá' },
+    { id:'video_editor', i:'🎬', t:'Đạo diễn số', d:'Dựng và xuất thử video trên Timeline' },
+    { id:'mindmap_export', i:'🗺️', t:'Kiến trúc sư sơ đồ', d:'Xuất file PNG sơ đồ tư duy thành công' },
+    { id:'tin_mcq_all', i:'✅', t:'Bậc thầy Đố nhanh', d:'Trả lời đúng đủ 12 câu Đố nhanh' },
+    { id:'sortperfect', i:'🧩', t:'Phân loại chuẩn', d:'Xong 1 bộ phân loại không sai' },
+    { id:'combo10', i:'🔥', t:'Combo x10', d:'10 câu đúng liên tiếp ở Tốc độ' },
+    { id:'speed', i:'⚡', t:'Tia chớp', d:'Đạt ≥ 200 điểm ở Tốc độ' },
+    { id:'streak3', i:'📅', t:'Chăm chỉ 3 ngày', d:'Ôn tập 3 ngày liên tiếp' },
+    { id:'master', i:'👑', t:'Kiến trúc sư số', d:'Cả 5 nhánh đạt hộp 4' }
+  ],
+  onMcqAnswer: function(q, right, st, data){
+    if(right && data.mcq.every(x => st.mcqRight[x.id])) award('tin_mcq_all');
+  }
+});
+})();
+</script>
+</body>
+</html>
