@@ -146,8 +146,9 @@ HubEngine.registerPlugin('mo-phong-mach', function(v){
         '<button class="btn sm '+(state.plugFan?'blue':'')+'" id="tFan">🌀 Quạt vào ổ cắm: '+(state.plugFan?'ĐÃ CẮM':'RÚT PHÍCH')+'</button>';
       const liveW = lampOn ? 'wire-live' : '';
       const fanW = fanOn ? 'wire-live' : '';
-      svg = `<svg viewBox="0 0 460 270" width="460" height="270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mô phỏng Hình 1">
-        <rect width="460" height="270" rx="10" fill="#fff"/>
+      const aHotColor = powerOn ? '#E11B22' : '#999';
+      svg = `<svg viewBox="0 0 460 275" width="460" height="275" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mô phỏng Hình 1">
+        <rect width="460" height="275" rx="10" fill="#fff"/>
         <text x="16" y="28" font-size="13" font-weight="900" fill="#0651A0">O</text>
         <line x1="34" y1="24" x2="380" y2="24" stroke="#0651A0" stroke-width="3" class="${(lampOn||fanOn)?'wire-live':''}"/>
         <text x="16" y="54" font-size="13" font-weight="900" fill="#E11B22">A</text>
@@ -162,11 +163,12 @@ HubEngine.registerPlugin('mo-phong-mach', function(v){
         <line x1="165" y1="96" x2="${powerOn?165:153}" y2="118" stroke="#10243A" stroke-width="3"/>
         <line x1="108" y1="107" x2="158" y2="107" stroke="#10243A" stroke-width="1.6" stroke-dasharray="3 3"/>
         <!-- Dây sau CB -->
-        <line x1="115" y1="118" x2="115" y2="210" stroke="${powerOn?'#E11B22':'#999'}" stroke-width="2.5" class="${liveW||fanW}"/>
+        <line x1="115" y1="118" x2="115" y2="210" stroke="${aHotColor}" stroke-width="2.5" class="${(liveW||fanW)?'wire-live':''}"/>
         <line x1="165" y1="118" x2="165" y2="210" stroke="${powerOn?'#0651A0':'#999'}" stroke-width="2.5"/>
-        <!-- Công tắc đèn -->
-        <circle cx="142" cy="154" r="14" fill="#fff" stroke="#10243A" stroke-width="2"/>
-        <line x1="132" y1="154" x2="${state.s1?152:148}" y2="${state.s1?154:144}" stroke="#10243A" stroke-width="2.5"/>
+        <!-- Công tắc đèn (mắc sai vào O nếu neutral fault) -->
+        <circle cx="142" cy="154" r="14" fill="${isNeutralFault?'#FBE3E7':'#fff'}" stroke="${isNeutralFault?'#C82333':'#10243A'}" stroke-width="2"/>
+        <line x1="132" y1="154" x2="${state.s1?152:148}" y2="${state.s1?154:144}" stroke="${isNeutralFault?'#0651A0':'#10243A'}" stroke-width="2.5"/>
+        ${isNeutralFault ? `<text x="159" y="140" text-anchor="start" font-size="8.5" font-weight="900" fill="#C82333">CT trên dây O!</text>` : ''}
         <!-- Ổ cắm -->
         <circle cx="142" cy="204" r="14" fill="#fff" stroke="#10243A" stroke-width="2"/>
         <circle cx="136" cy="204" r="2.8" fill="#10243A"/><circle cx="148" cy="204" r="2.8" fill="#10243A"/>
@@ -180,15 +182,15 @@ HubEngine.registerPlugin('mo-phong-mach', function(v){
           <circle cx="0" cy="0" r="4" fill="#10243A"/>
         </g>
         <text x="290" y="246" text-anchor="middle" font-size="11" font-weight="800" fill="#10243A">${fanOn?'Quạt 60 W đang quay':'Quạt đã ngắt'}</text>
-        <!-- Bóng đèn -->
-        <line x1="156" y1="154" x2="380" y2="154" stroke="${lampOn?'#E11B22':'#999'}" stroke-width="2.5" class="${liveW}"/>
-        <line x1="380" y1="154" x2="380" y2="108" stroke="${lampOn?'#E11B22':'#999'}" stroke-width="2.5" class="${liveW}"/>
-        <line x1="380" y1="24" x2="380" y2="68" stroke="#0651A0" stroke-width="2.5" class="${liveW}"/>
+        <!-- Bóng đèn (nếu lỗi dây O, dây pha A vẫn đỏ 220V tới đèn ngay cả khi CT ngắt!) -->
+        <line x1="156" y1="154" x2="380" y2="154" stroke="${isNeutralFault&&powerOn?'#E11B22':(lampOn?'#E11B22':'#999')}" stroke-width="2.5" class="${liveW}"/>
+        <line x1="380" y1="154" x2="380" y2="108" stroke="${isNeutralFault&&powerOn?'#E11B22':(lampOn?'#E11B22':'#999')}" stroke-width="2.5" class="${liveW}"/>
+        <line x1="380" y1="24" x2="380" y2="68" stroke="${isNeutralFault&&!lampOn&&powerOn?'#C82333':'#0651A0'}" stroke-width="2.5" class="${liveW}"/>
         <g class="${lampOn?'lamp-glow':''}">
           <circle cx="380" cy="88" r="20" fill="${lampOn?'#FFE58A':'#fff'}" stroke="#10243A" stroke-width="2.4"/>
           <path d="M366 74l28 28M394 74l-28 28" stroke="#10243A" stroke-width="2.2"/>
         </g>
-        <text x="380" y="128" text-anchor="middle" font-size="11" font-weight="800" fill="#10243A">${lampOn?'Đèn LED 40 W SÁNG':'Đèn TẮT'}</text>
+        <text x="${isNeutralFault&&!lampOn&&powerOn?450:380}" y="128" text-anchor="${isNeutralFault&&!lampOn&&powerOn?'end':'middle'}" font-size="10.5" font-weight="800" fill="#10243A">${lampOn?'Đèn LED 40 W SÁNG':(isNeutralFault&&powerOn?'⚠️ Đèn TẮT nhưng vẫn có 220 V!':'Đèn TẮT')}</text>
       </svg>`;
     } else if(cid === 'stair'){
       const c1 = state.s1 ? 1 : 0, c2 = state.s2 ? 1 : 0;
@@ -256,26 +258,28 @@ HubEngine.registerPlugin('mo-phong-mach', function(v){
         <g class="${d2?'lamp-glow':''}"><circle cx="316" cy="170" r="18" fill="${d2?'#FFE58A':'#fff'}" stroke="#10243A" stroke-width="2.2"/><path d="M303 157l26 26M329 157l-26 26" stroke="#10243A" stroke-width="2"/></g>
         <line x1="334" y1="112" x2="360" y2="112" stroke="#0651A0" stroke-width="2.2"/><line x1="334" y1="170" x2="360" y2="170" stroke="#0651A0" stroke-width="2.2"/><line x1="360" y1="24" x2="360" y2="170" stroke="#0651A0" stroke-width="2.5"/>
         <text x="348" y="116" font-size="11" font-weight="800">Đ1</text><text x="348" y="174" font-size="11" font-weight="800">Đ2</text>
+        <text x="210" y="206" text-anchor="middle" font-size="11" font-weight="800" fill="${!powerOn?'#C82333':'#10243A'}">${!powerOn?'⚠️ Aptomat đã cắt mạch do quá tải!':(d1?'Đèn 1 SÁNG · Đèn 2 TẮT':(d2?'Đèn 1 TẮT · Đèn 2 SÁNG':'Đã ngắt công tắc tổng'))}</text>
       </svg>`;
     } else {
       const lOn = powerOn && state.s1, fOn = powerOn && state.sFan;
       ctrlHTML =
-        '<button class="btn sm '+(powerOn?'green':'red')+'" id="tCb">🔌 Aptomat 10 A: '+(powerOn?'ĐÓNG':'NGẮT')+'</button>' +
+        '<button class="btn sm '+(powerOn?'green':'red')+'" id="tCb">🔌 Aptomat 10 A: '+(state.tripped?'ĐÃ NHẢY':(powerOn?'ĐÓNG':'NGẮT'))+'</button>' +
         '<button class="btn sm gold" id="tS1">💡 CT chung 2 đèn: '+(state.s1?'BẬT':'TẮT')+'</button>' +
         '<button class="btn sm blue" id="tFan">🌀 CT chung 2 quạt: '+(state.sFan?'BẬT':'TẮT')+'</button>';
       svg = `<svg viewBox="0 0 460 230" width="460" height="230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mạch điện lớp học Hình 2">
         <rect width="460" height="230" rx="10" fill="#fff"/>
-        <text x="16" y="28" font-size="13" font-weight="900" fill="#0651A0">O</text><line x1="34" y1="24" x2="430" y2="24" stroke="#0651A0" stroke-width="3"/>
-        <text x="16" y="54" font-size="13" font-weight="900" fill="#E11B22">A</text><line x1="34" y1="50" x2="96" y2="50" stroke="#E11B22" stroke-width="3"/>
-        <rect x="64" y="76" width="84" height="130" fill="none" stroke="#10243A" stroke-width="1.6" stroke-dasharray="5 4"/>
-        <text x="106" y="106" text-anchor="middle" font-size="10.5" font-weight="800">CB 10 A (${powerOn?'ĐÓNG':'NGẮT'})</text>
-        <text x="106" y="136" text-anchor="middle" font-size="10.5" font-weight="800">CT Đèn (${state.s1?'ON':'OFF'})</text>
-        <text x="106" y="164" text-anchor="middle" font-size="10.5" font-weight="800">CT Quạt (${state.sFan?'ON':'OFF'})</text>
-        <text x="106" y="192" text-anchor="middle" font-size="10.5" font-weight="800">Ổ cắm Laptop</text>
-        ${[210, 320].map((x,i)=>`<g class="${lOn?'lamp-glow':''}"><circle cx="${x}" cy="86" r="16" fill="${lOn?'#FFE58A':'#fff'}" stroke="#10243A" stroke-width="2"/><path d="M${x-11} 75l22 22M${x+11} 75l-22 22" stroke="#10243A" stroke-width="1.8"/><text x="${x}" y="114" text-anchor="middle" font-size="10" font-weight="700">Đèn ${i+1}</text></g>`).join('')}
-        ${[265, 385].map((x,i)=>`<g><polygon points="${x-18},74 ${x},86 ${x-18},98" fill="${fOn?'#BFE6FF':'#fff'}" stroke="#10243A" stroke-width="2"/><polygon points="${x+18},74 ${x},86 ${x+18},98" fill="${fOn?'#BFE6FF':'#fff'}" stroke="#10243A" stroke-width="2"/><text x="${x}" y="114" text-anchor="middle" font-size="10" font-weight="700">Quạt ${i+1}</text></g>`).join('')}
-        <line x1="148" y1="132" x2="320" y2="132" stroke="${lOn?'#E11B22':'#999'}" stroke-width="2.2" class="${lOn?'wire-live':''}"/>
-        <line x1="148" y1="160" x2="385" y2="160" stroke="${fOn?'#E11B22':'#999'}" stroke-width="2.2" class="${fOn?'wire-live':''}"/>
+        <text x="16" y="28" font-size="13" font-weight="900" fill="#0651A0">O</text><line x1="34" y1="24" x2="430" y2="24" stroke="#0651A0" stroke-width="3" class="${(lOn||fOn)?'wire-live':''}"/>
+        <text x="16" y="54" font-size="13" font-weight="900" fill="#E11B22">A</text><line x1="34" y1="50" x2="101" y2="50" stroke="#E11B22" stroke-width="3" class="${powerOn?'wire-live':''}"/>
+        <line x1="101" y1="50" x2="101" y2="76" stroke="${powerOn?'#E11B22':'#999'}" stroke-width="2.5"/>
+        <rect x="46" y="76" width="110" height="130" fill="${isNeutralFault?'#FFF5F5':'none'}" stroke="${isNeutralFault?'#C82333':'#10243A'}" stroke-width="1.6" stroke-dasharray="5 4"/>
+        <text x="101" y="106" text-anchor="middle" font-size="10.5" font-weight="800" fill="#10243A">CB 10 A (${powerOn?'ĐÓNG':'NGẮT'})</text>
+        <text x="101" y="136" text-anchor="middle" font-size="10.5" font-weight="800" fill="${isNeutralFault?'#C82333':'#10243A'}">CT Đèn (${state.s1?'ON':'OFF'})</text>
+        <text x="101" y="164" text-anchor="middle" font-size="10.5" font-weight="800" fill="#10243A">CT Quạt (${state.sFan?'ON':'OFF'})</text>
+        <text x="101" y="192" text-anchor="middle" font-size="10.5" font-weight="800" fill="#10243A">Ổ cắm Laptop</text>
+        <line x1="156" y1="132" x2="320" y2="132" stroke="${lOn?'#E11B22':'#999'}" stroke-width="2.2" class="${lOn?'wire-live':''}"/>
+        <line x1="156" y1="160" x2="385" y2="160" stroke="${fOn?'#E11B22':'#999'}" stroke-width="2.2" class="${fOn?'wire-live':''}"/>
+        ${[210, 320].map((x,i)=>`<line x1="${x}" y1="24" x2="${x}" y2="70" stroke="#0651A0" stroke-width="2"/><line x1="${x}" y1="102" x2="${x}" y2="132" stroke="${lOn?'#E11B22':'#999'}" stroke-width="2" class="${lOn?'wire-live':''}"/><g class="${lOn?'lamp-glow':''}"><circle cx="${x}" cy="86" r="16" fill="${lOn?'#FFE58A':'#fff'}" stroke="#10243A" stroke-width="2"/><path d="M${x-11} 75l22 22M${x+11} 75l-22 22" stroke="#10243A" stroke-width="1.8"/></g><text x="${x}" y="117" text-anchor="middle" font-size="10" font-weight="800" fill="#10243A" paint-order="stroke" stroke="#fff" stroke-width="3">Đèn ${i+1}</text>`).join('')}
+        ${[265, 385].map((x,i)=>`<line x1="${x}" y1="24" x2="${x}" y2="72" stroke="#0651A0" stroke-width="2"/><line x1="${x}" y1="100" x2="${x}" y2="160" stroke="${fOn?'#E11B22':'#999'}" stroke-width="2" class="${fOn?'wire-live':''}"/><g transform="translate(${x},86)"><g class="${fOn?'fan-spin':''}"><polygon points="-18,-12 0,0 -18,12" fill="${fOn?'#BFE6FF':'#fff'}" stroke="#10243A" stroke-width="2"/><polygon points="18,-12 0,0 18,12" fill="${fOn?'#BFE6FF':'#fff'}" stroke="#10243A" stroke-width="2"/><circle cx="0" cy="0" r="3.5" fill="#10243A"/></g></g><text x="${x}" y="117" text-anchor="middle" font-size="10" font-weight="800" fill="#10243A" paint-order="stroke" stroke="#fff" stroke-width="3">Quạt ${i+1}</text>`).join('')}
       </svg>`;
     }
 
@@ -385,7 +389,7 @@ HubEngine.registerPlugin('phong-do', function(v){
           '</div>' +
           '<div class="bcard" style="margin-top:14px"><span class="qtab">3. CÔNG TƠ ĐIỆN 1 PHA (CÂU 7)</span>' +
             '<div class="qtitle" style="font-size:1rem">Đo lượng điện năng tiêu thụ (kWh)</div>' +
-            '<div id="kwhVal" style="font-family:monospace;font-size:1.7rem;font-weight:900;text-align:center;padding:10px;margin-top:8px;background:#10243A;color:#7CF29A;border-radius:6px">124.50 kWh</div>' +
+            '<div id="kwhVal" style="font-family:monospace;font-size:1.7rem;font-weight:900;text-align:center;padding:10px;margin-top:8px;background:#10243A;color:#7CF29A;border-radius:6px">'+(124.50 + meterSecs * 0.02).toFixed(2)+' kWh</div>' +
             '<p style="font-size:.82rem;color:var(--ink-2);margin-top:6px">'+(powerOn?'Mạch đang hoạt động: chỉ số công tơ tăng dần theo điện năng tiêu thụ.':'Đã ngắt nguồn: công tơ đứng yên.')+'</p>' +
           '</div>' +
         '</div>' +
@@ -417,29 +421,32 @@ HubEngine.registerPlugin('tinh-dong', function(v){
   function render(){
     v.innerHTML =
       '<div class="bcard"><span class="qtab">⚡ LUYỆN TÍNH CƯỜNG ĐỘ DÒNG ĐIỆN I = P : U (U = 220 V)</span>' +
-        '<div class="toolbar" style="margin-top:14px"><select class="sel" id="iPre">' +
+        '<div class="toolbar" style="margin-top:14px"><select class="sel" id="iPre" aria-label="Chọn bài toán mẫu">' +
           PRESETS.map((p,i) => '<option value="'+i+'">'+esc(p.name)+'</option>').join('') +
         '</select><button class="btn sm gold" id="iRand">🎲 Đề ngẫu nhiên</button></div>' +
         '<div class="qtitle" id="iTitle">'+esc(cur.name)+' (P = '+cur.P+' W, U = 220 V)</div>' +
-        '<div class="short-row"><input class="short-inp" id="iInp" type="text" inputmode="decimal" placeholder="Nhập I (vd: 0,45)"><span class="short-unit">A (làm tròn 2 chữ số thập phân)</span><button class="btn blue" id="iChk">✔ Kiểm tra</button></div>' +
+        '<div class="short-row"><input class="short-inp" id="iInp" type="text" inputmode="decimal" placeholder="Nhập I (vd: 0,45)" aria-label="Giá trị I (Ampe)"><span class="short-unit">A (làm tròn 2 chữ số thập phân)</span><button class="btn blue" id="iChk">✔ Kiểm tra</button></div>' +
         '<div id="iFb" style="margin-top:12px"></div>' +
       '</div>';
-    $('#iPre', v).onchange = e => { cur = PRESETS[+e.target.value]; curI = cur.exact; $('#iTitle', v).textContent = cur.name + ' (P = '+cur.P+' W, U = 220 V)'; $('#iFb', v).innerHTML = ''; };
+    $('#iPre', v).onchange = e => { cur = PRESETS[+e.target.value]; curI = cur.exact; $('#iTitle', v).textContent = cur.name + ' (P = '+cur.P+' W, U = 220 V)'; $('#iInp', v).value = ''; $('#iFb', v).innerHTML = ''; };
     $('#iRand', v).onclick = () => {
       const p = [220, 440, 550, 660, 1100, 1320, 1500, 1800, 2000][Math.floor(Math.random()*9)];
       cur = { name:'Bài luyện ngẫu nhiên: Tổng công suất P = '+p+' W', P:p, exact: Math.round(p*100/220)/100 };
       curI = cur.exact;
+      $('#iPre', v).selectedIndex = -1;
       $('#iTitle', v).textContent = cur.name + ' (U = 220 V)'; $('#iInp', v).value = ''; $('#iFb', v).innerHTML = '';
     };
-    $('#iChk', v).onclick = e => {
+    const checkI = () => {
       const raw = String($('#iInp', v).value||'').trim().replace(',','.');
       const val = parseFloat(raw);
       if(Number.isNaN(val)){ toast('🔢', 'Nhập giá trị số hợp lệ.'); return; }
       const right = Math.round(val * 100) === Math.round(curI * 100);
-      if(right){ addXP(10, e.currentTarget); flash('g'); sfx('ok'); }
+      if(right){ addXP(10, $('#iChk', v)); flash('g'); sfx('ok'); }
       else { flash('r'); sfx('bad'); }
       $('#iFb', v).innerHTML = '<div class="why-box '+(right?'ok':'no')+'"><b>'+(right?'✓ Chính xác!':'✕ Chưa đúng.')+'</b> I = '+cur.P+' : 220 = '+(cur.P/220).toFixed(4).replace('.',',')+' ≈ <b>'+curI.toFixed(2).replace('.',',')+' A</b>.</div>';
     };
+    $('#iChk', v).onclick = checkI;
+    $('#iInp', v).onkeydown = e => { if(e.key === 'Enter') checkI(); };
   }
   render();
 });
@@ -495,12 +502,24 @@ HubEngine.registerPlugin('du-tru', function(v){
     const w25 = base.wire25Len ? d1 * 2 : 0;
     const w15 = base.id === 'cn-c3' ? (2 + d2*2 + 2 + 4) : (d2 * 2);
     const pipe = Math.max(d1 + d2, 10);
+    const w25Calc = window.CN9.ceilWire10Pct(w25);
+    const w15Calc = window.CN9.ceilWire10Pct(w15);
+    const pipeCalc = window.CN9.ceilPipes3m(pipe);
+    const varRows = base.rows.map(r => {
+      const nr = Object.assign({}, r);
+      if(r.kind === 'w25') nr.note = w25 + ' m × 1,1 → làm tròn lên ' + w25Calc + ' m';
+      else if(r.kind === 'w15') nr.note = w15 + ' m × 1,1 → làm tròn lên ' + w15Calc + ' m';
+      else if(r.kind === 'pipe') nr.note = pipe + ' m : 3 → làm tròn lên ' + pipeCalc + ' cây';
+      return nr;
+    });
     return Object.assign({}, base, {
       title: base.title + ' — Đề biến thể',
       desc: 'Đề biến thể sinh ngẫu nhiên: Tổng công suất P = '+pMult+' W; tổng dây 2,5 mm² chưa dự phòng = '+w25+' m; tổng dây 1,5 mm² chưa dự phòng = '+w15+' m; ống luồn dây = '+pipe+' m.',
       powerW: pMult, wire25Len: w25, wire15Len: w15, pipeLen: pipe,
       seg25: w25 ? w25+' m (chưa ×1,1)' : 'Không dùng',
-      seg15: w15+' m (chưa ×1,1)'
+      seg15: w15+' m (chưa ×1,1)',
+      extraNote: '',
+      rows: varRows
     });
   }
 
@@ -518,10 +537,10 @@ HubEngine.registerPlugin('du-tru', function(v){
       '<div class="bcard"><span class="qtab">DỰ TRÙ CHI PHÍ</span>' +
         '<div class="qtitle">'+esc(prob.title)+'</div>' +
         '<p style="font-size:.9rem;color:var(--ink-2);margin-top:6px">'+esc(prob.desc)+'</p>' +
-        '<div class="fig-box" id="dtSvg">'+diagramSVG(prob.id, prob)+'<p id="segTip" style="font-size:.82rem;font-weight:800;margin-left:12px;align-self:center;color:var(--accent-txt,var(--accent))">Rê chuột vào dây trên sơ đồ để xem chiều dài</p></div>' +
-        '<div class="short-row" style="margin-top:8px"><label><b>a) Cường độ dòng điện I =</b></label><input class="short-inp" id="dtI" style="width:130px" placeholder="vd: 0,45"><span class="short-unit">A (P = '+prob.powerW+' W, U = 220 V)</span></div>' +
+        '<div class="fig-box" id="dtSvg" style="flex-direction:column;align-items:center;gap:8px">'+diagramSVG(prob.id, prob)+'<p id="segTip" style="font-size:.82rem;font-weight:800;text-align:center;color:var(--accent-txt,var(--accent))">Rê chuột vào dây trên sơ đồ để xem chiều dài</p></div>' +
+        '<div class="short-row" style="margin-top:8px"><label for="dtI"><b>a) Cường độ dòng điện I =</b></label><input class="short-inp" id="dtI" style="width:130px" placeholder="vd: 0,45"><span class="short-unit">A (P = '+prob.powerW+' W, U = 220 V)</span></div>' +
         '<div class="tbl-wrap" style="margin-top:14px"><table><thead><tr><th>STT</th><th>Vật liệu, thiết bị</th><th>ĐVT</th><th>Số lượng</th><th>Đơn giá (đ)</th><th>Thành tiền (đ)</th></tr></thead><tbody id="dtRows">' +
-          sol.rows.map((r,i) => '<tr data-ri="'+i+'"><td>'+(i+1)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.unit)+'</td><td><input class="cost-inp" data-qty="'+i+'" type="number" min="0" placeholder="?"></td><td>'+(autoPrice ? fmtMoney(r.price) : '<input class="cost-inp" data-prc="'+i+'" style="width:105px" type="number" min="0" step="1000" placeholder="đ">')+'</td><td data-sub="'+i+'" style="font-weight:800">0</td></tr>').join('') +
+          sol.rows.map((r,i) => '<tr data-ri="'+i+'"><td>'+(i+1)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.unit)+'</td><td><input class="cost-inp" id="dtQ_'+i+'" data-qty="'+i+'" type="number" min="0" placeholder="?" aria-label="Số lượng '+esc(r.name)+'"></td><td>'+(autoPrice ? fmtMoney(r.price) : '<input class="cost-inp" id="dtP_'+i+'" data-prc="'+i+'" style="width:105px" type="number" min="0" step="1000" placeholder="đ" aria-label="Đơn giá '+esc(r.name)+'">')+'</td><td data-sub="'+i+'" style="font-weight:800">0</td></tr>').join('') +
         '</tbody><tfoot><tr><td colspan="5" style="text-align:right;font-weight:900">TỔNG CHI PHÍ</td><td id="dtTot" style="font-weight:900;font-size:1.1rem;color:var(--accent-txt,var(--accent))">0 đ</td></tr></tfoot></table></div>' +
         '<div class="row" style="margin-top:14px"><button class="btn blue" id="dtChk">✔ Kiểm tra</button><button class="btn ghost" id="dtStep">📖 Xem lời giải từng bước</button></div>' +
         '<div id="dtFb" style="margin-top:12px"></div>' +
@@ -547,7 +566,15 @@ HubEngine.registerPlugin('du-tru', function(v){
     $('#dtPick', v).onclick = e => { const b = e.target.closest('[data-i]'); if(!b) return; probIdx = +b.dataset.i; variant = null; stepReveal = 0; render(); };
     $('#dtVar', v).onclick = () => { variant = makeVariant(PROBS[probIdx]); stepReveal = 0; sfx('ok'); render(); };
     const orig = $('#dtOrig', v); if(orig) orig.onclick = () => { variant = null; stepReveal = 0; render(); };
-    $('#dtAuto', v).onchange = e => { autoPrice = e.target.checked; render(); };
+    $('#dtAuto', v).onchange = e => {
+      const keepI = $('#dtI', v).value;
+      const keepQty = sol.rows.map((_,i) => $('[data-qty="'+i+'"]', v).value);
+      autoPrice = e.target.checked;
+      render();
+      $('#dtI', v).value = keepI;
+      keepQty.forEach((qv, i) => { const el = $('[data-qty="'+i+'"]', v); if(el) el.value = qv; });
+      v.oninput({ target: $('[data-qty="0"]', v) || $('#dtI', v) });
+    };
 
     $('#dtChk', v).onclick = e => {
       const iVal = parseFloat(String($('#dtI', v).value||'').trim().replace(',','.'));

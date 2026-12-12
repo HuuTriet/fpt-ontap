@@ -9,7 +9,12 @@
 <link rel="icon" href="assets/img/favicon.svg">
 <link rel="stylesheet" href="thcs9/hub.css">
 <style>
-  html[data-theme="dark"] .ls-accent-safe{--accent-txt:#FF8C7E}
+  html[data-theme="dark"] body{--accent-txt:#FF8E80}
+  html[data-theme="dark"] body[data-branch="dia"]{--accent-txt:#5FE394}
+  @media (prefers-color-scheme:dark){
+    html:not([data-theme="light"]) body{--accent-txt:#FF8E80}
+    html:not([data-theme="light"]) body[data-branch="dia"]{--accent-txt:#5FE394}
+  }
   /* Timeline horizontal */
   .tl-wrap{overflow-x:auto;padding:18px 8px 20px;border:2.5px solid var(--ink);background:var(--surface);box-shadow:5px 5px 0 var(--accent)}
   .tl-track{display:flex;gap:12px;min-width:max-content;position:relative;padding-top:16px}
@@ -116,14 +121,7 @@ HubEngine.registerPlugin('dong-thoi-gian', function(v){
     const pool = $('#tlPool', v), slotEls = $$('.tl-slot', v);
     const arm = on => slotEls.forEach(s => s.classList.toggle('armed', on));
 
-    pool.onclick = e => {
-      if(checked) return;
-      const ch = e.target.closest('.chip'); if(!ch) return;
-      const id = ch.dataset.id; sel = (sel === id) ? null : id;
-      $$('.chip', pool).forEach(x => x.classList.toggle('sel', x.dataset.id === sel));
-      arm(!!sel); sfx('tick');
-    };
-
+    let drag = null, justDragged = false;
     function putInto(slotEl, chipId){
       const oldChipId = slotEl.dataset.pid;
       if(oldChipId){ const oc = pool.querySelector('[data-id="'+oldChipId+'"]'); if(oc) oc.style.display = ''; }
@@ -134,6 +132,59 @@ HubEngine.registerPlugin('dong-thoi-gian', function(v){
       const ch = pool.querySelector('[data-id="'+chipId+'"]'); if(ch) ch.style.display = 'none';
       sel = null; $$('.chip', pool).forEach(x => x.classList.remove('sel')); arm(false); sfx('flip');
     }
+
+    pool.onclick = e => {
+      if(checked || justDragged) return;
+      const ch = e.target.closest('.chip'); if(!ch) return;
+      const id = ch.dataset.id; sel = (sel === id) ? null : id;
+      $$('.chip', pool).forEach(x => x.classList.toggle('sel', x.dataset.id === sel));
+      arm(!!sel); sfx('tick');
+    };
+    pool.addEventListener('pointerdown', e => {
+      if(checked || e.button > 0) return;
+      const ch = e.target.closest('.chip'); if(!ch) return;
+      drag = { ch, id: ch.dataset.id, sx: e.clientX, sy: e.clientY, moved: false, g: null, ox: 0, oy: 0 };
+      try{ ch.setPointerCapture(e.pointerId); }catch(_){}
+    });
+    const onMove = e => {
+      if(!drag) return;
+      if(!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6){
+        drag.moved = true;
+        const r = drag.ch.getBoundingClientRect();
+        drag.ox = drag.sx - r.left; drag.oy = drag.sy - r.top;
+        drag.g = drag.ch.cloneNode(true); drag.g.classList.add('drag-ghost');
+        drag.g.style.width = r.width + 'px';
+        document.body.appendChild(drag.g); drag.ch.classList.add('drag-src');
+      }
+      if(drag.moved){
+        drag.g.style.left = (e.clientX - drag.ox) + 'px';
+        drag.g.style.top = (e.clientY - drag.oy) + 'px';
+        const over = document.elementFromPoint(e.clientX, e.clientY);
+        const s = over && over.closest('.tl-slot');
+        slotEls.forEach(x => x.classList.toggle('armed', x === s));
+      }
+    };
+    const onUp = e => {
+      if(!drag) return;
+      const d = drag; drag = null;
+      if(!d.moved) return;
+      justDragged = true; setTimeout(() => { justDragged = false; }, 0);
+      slotEls.forEach(x => x.classList.remove('armed'));
+      d.ch.classList.remove('drag-src');
+      if(d.g) d.g.remove();
+      const over = e && document.elementFromPoint(e.clientX, e.clientY);
+      const s = over && over.closest('.tl-slot');
+      if(s && !checked) putInto(s, d.id);
+    };
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onUp);
+    const cleanDrag = () => {
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onUp);
+    };
+    HubEngine.registerCleanup(cleanDrag);
 
     slotEls.forEach(s => {
       s.onclick = () => {
@@ -147,8 +198,8 @@ HubEngine.registerPlugin('dong-thoi-gian', function(v){
       s.onkeydown = e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); s.click(); } };
     });
 
-    $('#tlBack', v).onclick = () => { gameOn = false; renderMain(); };
-    $('#tlReset', v).onclick = renderGame;
+    $('#tlBack', v).onclick = () => { cleanDrag(); gameOn = false; renderMain(); };
+    $('#tlReset', v).onclick = () => { cleanDrag(); renderGame(); };
     $('#tlChk', v).onclick = e => {
       if(checked) return;
       if(slotEls.some(s => !s.dataset.pid)){ toast('🕰️', 'Hãy đặt đủ cả 12 mốc trước khi kiểm tra.'); return; }
@@ -324,9 +375,9 @@ HubEngine.registerPlugin('ban-do', function(v){
         '<div class="seg" id="mZoom">' + Object.keys(ZOOMS).map(k => '<button type="button" data-z="'+k+'" class="'+(zoom===k?'on':'')+'">'+ZOOMS[k].label+'</button>').join('') + '</div>' +
         '<span class="spacer"></span>' +
         '<button class="btn sm gold" id="mPlace">🎯 Trò chơi: Đặt đúng chỗ</button>' +
-        '<button class="btn sm blue" id="mQuiz">❓ Đây là nhà máy / địa danh gì?</button>' +
+        '<button class="btn sm" id="mQuiz">🔎 Đây là nhà máy / địa danh gì?</button>' +
       '</div>' +
-      (showSu ? '<div class="bcard" style="margin-bottom:14px;padding:14px 16px"><div class="row"><b>🕰️ Tiến trình Cách mạng tháng Tám: <span id="dayNum" style="color:var(--accent-txt,var(--accent))">'+curDay+'/8/1945</span></b><span class="spacer"></span><input type="range" id="dayRng" min="0" max="'+(DAYS.length-1)+'" value="'+dayIdx+'" style="width:220px;max-width:100%"></div><p id="dayTxt" style="font-size:.86rem;color:var(--ink-2);margin-top:6px">'+esc(DAY_DESC[curDay])+'</p></div>' : '') +
+      (showSu ? '<div class="bcard" style="margin-bottom:14px;padding:14px 16px"><div class="row"><b>🕰️ Tiến trình Cách mạng tháng Tám: <span id="dayNum" style="color:var(--accent-txt,var(--accent))">'+curDay+'/8/1945</span></b><span class="spacer"></span><input type="range" id="dayRng" aria-label="Chọn ngày Cách mạng tháng Tám" min="0" max="'+(DAYS.length-1)+'" value="'+dayIdx+'" style="width:220px;max-width:100%"></div><p id="dayTxt" style="font-size:.86rem;color:var(--ink-2);margin-top:6px">'+esc(DAY_DESC[curDay])+'</p></div>' : '') +
       '<div class="map-grid">' +
         '<div class="vn-map-box" id="vnMapHost">'+mapSVG(activePins, showDia, { zoom: zoom, highlightId: selectedPt && selectedPt.id, dimFn: p => p.day > curDay })+'</div>' +
         '<div>' +
@@ -373,6 +424,7 @@ HubEngine.registerPlugin('ban-do', function(v){
     let selId = null, placed = {}, miss = 0;
     v.innerHTML = '<div class="ghud"><div><div class="gtitle">🎯 Đặt đúng chỗ trên bản đồ</div><div class="gsub">Chạm nhãn địa danh/nhà máy rồi chạm vào chấm tròn tương ứng trên bản đồ</div></div><span class="spacer"></span><span class="hud">✅ <span id="mpOk">0</span>/'+pick.length+'</span><span class="hud">❌ <span id="mpNo">0</span></span><button class="btn sm" id="mpBack">← Bản đồ</button></div>' +
       '<div class="pool" id="mpPool">'+pick.map(p => '<button class="chip" data-id="'+p.id+'">'+esc(p.name)+'</button>').join('')+'</div>' +
+      '<div id="mpRes"></div>' +
       '<div class="vn-map-box" style="max-width:520px;margin:0 auto" id="mpSvg"></div>';
 
     const paintMap = () => {
@@ -397,6 +449,10 @@ HubEngine.registerPlugin('ban-do', function(v){
           addXP(miss === 0 ? 30 : 12, $('#mpSvg', v));
           confetti(); sfx('win');
           toast('🗺️', 'Hoàn thành đặt đúng '+pick.length+' điểm trên bản đồ!');
+          const poolEl = $('#mpPool', v); if(poolEl) poolEl.hidden = true;
+          $('#mpRes', v).innerHTML = '<div class="bcard result" style="margin-bottom:14px"><h2>🎉 Hoàn thành đặt đúng '+pick.length+' địa danh!</h2><p class="line">Số lần bấm nhầm: <b>'+miss+'</b></p><div class="row" style="justify-content:center;margin-top:10px"><button class="btn blue" id="mpAg">↻ Chơi lượt khác</button><button class="btn" id="mpResBk">← Quay lại bản đồ</button></div></div>';
+          $('#mpAg', v).onclick = () => renderPlaceGame(pins, showDia);
+          $('#mpResBk', v).onclick = () => { mode = 'explore'; render(); };
         }
       } else {
         miss++; $('#mpNo', v).textContent = miss; sfx('bad'); flash('r'); toast('❌', 'Chưa đúng vị trí rồi — thử chấm khác!');

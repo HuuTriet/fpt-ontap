@@ -313,7 +313,7 @@ HubEngine.registerPlugin('ban-dung-video', function(v){
       if(!v._vidOrd) v._vidOrd = HubEngine.utils.shuffle(ordSet.items.map((_,i)=>i));
       const ord = v._vidOrd;
       oBox.innerHTML = '<b>🔢 Sắp xếp đúng quy trình làm video ('+ordSet.items.length+' bước):</b>' +
-        '<div class="olist" style="margin-top:8px">' + ord.map((ix,p)=>'<div class="oitem" data-vo="'+p+'"><span class="pos">'+(p+1)+'</span><span class="tx" style="font-size:.82rem">'+esc(ordSet.items[ix])+'</span><span class="mv"><button type="button" data-vup="'+p+'">▲</button><button type="button" data-vdn="'+p+'">▼</button></span></div>').join('') + '</div>' +
+        '<div class="olist" style="margin-top:8px">' + ord.map((ix,p)=>'<div class="oitem" data-vo="'+p+'" style="touch-action:auto;cursor:default"><span class="pos">'+(p+1)+'</span><span class="tx" style="font-size:.82rem">'+esc(ordSet.items[ix])+'</span><span class="mv"><button type="button" data-vup="'+p+'" aria-label="Đưa bước lên">▲</button><button type="button" data-vdn="'+p+'" aria-label="Đưa bước xuống">▼</button></span></div>').join('') + '</div>' +
         '<button type="button" class="btn sm blue" id="voChk" style="margin-top:8px">✔ Kiểm tra quy trình</button><div id="voFb" style="margin-top:6px"></div>';
       oBox.onclick = e => {
         const u = e.target.closest('[data-vup]'), d = e.target.closest('[data-vdn]');
@@ -397,7 +397,7 @@ HubEngine.registerPlugin('xuong-so-do', function(v){
         else { if(cur) lines.push(cur); cur = w; }
       });
       if(cur) lines.push(cur);
-      return lines.slice(0, 3);
+      return lines.slice(0, 5);
     };
 
     const ff = forExport
@@ -406,14 +406,18 @@ HubEngine.registerPlugin('xuong-so-do', function(v){
 
     let paths = '', nodes = '', linkEls = '';
 
-    // Draw links between branches
+    // Draw links between branches (bẻ cong né chủ đề trung tâm để không bị che)
     (mm.links||[]).forEach((lk, li) => {
       const a = mm.branches.find(b => b.id === lk.from);
       const b = mm.branches.find(x => x.id === lk.to);
       if(!a || !b) return;
-      const mx = (a.x + b.x)/2 + (li%2===0?35:-35), my = (a.y + b.y)/2 + (li%2===0?-35:35);
+      let mx = (a.x + b.x)/2 + (li%2===0?35:-35), my = (a.y + b.y)/2 + (li%2===0?-35:35);
+      let lx = (a.x + 2*mx + b.x)/4, ly = (a.y + 2*my + b.y)/4;
+      if(Math.abs(lx - cx) < 190 && Math.abs(ly - cy) < 105){
+        my = ly <= cy ? cy - 230 : cy + 230;
+        lx = (a.x + 2*mx + b.x)/4; ly = (a.y + 2*my + b.y)/4;
+      }
       linkEls += `<path d="M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}" fill="none" stroke="#F37124" stroke-width="2.6" stroke-dasharray="7 4" marker-end="url(#mmArrow)"/>`;
-      const lx = (a.x + 2*mx + b.x)/4, ly = (a.y + 2*my + b.y)/4;
       const lines = wrapText(lk.note, 24);
       const bw = 175, bh = 16 + lines.length * 14;
       linkEls += `<rect x="${lx-bw/2}" y="${ly-bh/2}" width="${bw}" height="${bh}" rx="8" fill="#FFF8E1" stroke="#F37124" stroke-width="1.6"/>` +
@@ -429,7 +433,7 @@ HubEngine.registerPlugin('xuong-so-do', function(v){
         paths += `<path d="M${br.x},${br.y} C${cmx},${br.y} ${cmx},${ch.y} ${ch.x},${ch.y}" fill="none" stroke="${br.color}" stroke-width="2.8" stroke-linecap="round"/>`;
         const clines = wrapText(ch.text, 22);
         const cw = 186, chh = Math.max(38, 16 + clines.length * 15);
-        nodes += `<g class="mm-drag" data-kind="child" data-bi="${bi}" data-ci="${ci}" style="cursor:grab">
+        nodes += `<g class="mm-drag" data-kind="child" data-bi="${bi}" data-ci="${ci}" role="button" tabindex="0" aria-label="Nhánh con: ${esc(ch.text)}" style="cursor:grab">
           <rect x="${ch.x - cw/2}" y="${ch.y - chh/2}" width="${cw}" height="${chh}" rx="10" fill="#ffffff" stroke="${br.color}" stroke-width="2.4"/>
           ${clines.map((ln,k) => `<text x="${ch.x}" y="${ch.y - (clines.length-1)*7 + k*15 + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#10243A">${esc(ln)}</text>`).join('')}
         </g>`;
@@ -438,7 +442,7 @@ HubEngine.registerPlugin('xuong-so-do', function(v){
       const blines = wrapText(br.label, 20);
       const bw = 200, bh = Math.max(54, 24 + blines.length * 16);
       const ic = ICON_MAP[br.icon];
-      nodes += `<g class="mm-drag" data-kind="branch" data-bi="${bi}" style="cursor:grab">
+      nodes += `<g class="mm-drag" data-kind="branch" data-bi="${bi}" role="button" tabindex="0" aria-label="Nhánh chính: ${esc(br.label)}" style="cursor:grab">
         <rect x="${br.x - bw/2}" y="${br.y - bh/2}" width="${bw}" height="${bh}" rx="14" fill="${br.color}" stroke="#10243A" stroke-width="${!forExport && selBranchIdx===bi ? 4 : 2.4}"/>
         ${ic ? `<g transform="translate(${br.x - bw/2 + 8},${br.y - 12})" style="color:#fff">${ic.svg}</g>` : ''}
         ${blines.map((ln,k) => `<text x="${br.x + (ic?12:0)}" y="${br.y - (blines.length-1)*8 + k*16 + 5}" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">${esc(ln)}</text>`).join('')}
@@ -448,7 +452,7 @@ HubEngine.registerPlugin('xuong-so-do', function(v){
     const srcStr = 'Nguồn hình ảnh: ' + (mm.imgSource || 'tự vẽ');
     const aiStr = 'Công cụ AI đã dùng: ' + (mm.aiTool ? mm.aiTool : 'Không dùng / tự làm');
 
-    return `<svg id="mmSvgEl" viewBox="0 0 1200 800" width="1200" height="800" xmlns="http://www.w3.org/2000/svg" font-family="${ff}" role="img" aria-label="Sơ đồ tư duy Balo học tập Tin học 9">
+    return `<svg id="mmSvgEl" viewBox="0 0 1200 800" width="1200" height="800" xmlns="http://www.w3.org/2000/svg" font-family="${ff}" role="region" aria-label="Sơ đồ tư duy Balo học tập Tin học 9">
       <defs>
         <marker id="mmArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0,1 L9,5 L0,9 z" fill="#F37124"/>
@@ -457,14 +461,14 @@ HubEngine.registerPlugin('xuong-so-do', function(v){
       <rect width="1200" height="800" fill="#ffffff"/>
       <rect x="10" y="10" width="1180" height="780" rx="16" fill="none" stroke="#D6E2EF" stroke-width="2"/>
       ${paths}
-      ${linkEls}
-      ${nodes}
       <!-- Chủ đề trung tâm -->
       <g>
         <ellipse cx="${cx}" cy="${cy}" rx="148" ry="58" fill="#0651A0" stroke="#10243A" stroke-width="3.5"/>
         <text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="17" font-weight="800" fill="#ffffff">${esc(centerTitle)}</text>
         <text x="${cx}" y="${cy + 18}" text-anchor="middle" font-size="14" font-weight="700" fill="#FFE58A">${esc(studentLine)}</text>
       </g>
+      ${linkEls}
+      ${nodes}
       <!-- Ghi nguồn & AI ở góc sơ đồ -->
       <g transform="translate(24, 742)">
         <rect x="0" y="0" width="540" height="36" rx="8" fill="#F7FAFD" stroke="#D6E2EF" stroke-width="1.5"/>
@@ -489,7 +493,8 @@ HubEngine.registerPlugin('xuong-so-do', function(v){
       const p = pos[bi]; br.x = p.bx; br.y = p.by;
       br.children.forEach((ch, ci) => {
         ch.x = p.cx;
-        ch.y = p.cy[ci] || (p.by - 50 + ci * 75);
+        const y0 = p.cy[ci] != null ? p.cy[ci] : (p.by - 50 + ci * 56);
+        ch.y = Math.max(55, Math.min(695, y0));
       });
     });
     saveMM(); renderCanvasOnly(); toast('✨', 'Đã sắp xếp lại bố cục chống chồng nhánh!');
@@ -536,32 +541,59 @@ HubEngine.registerPlugin('xuong-so-do', function(v){
     const wrap = $('#mmWrap', v); if(!wrap) return;
     wrap.innerHTML = buildMindmapSVG(false);
     const svg = $('#mmSvgEl', wrap);
-    svg.style.width = Math.round(zoom * 100) + '%';
-    wireDrag(svg);
+    if(svg) svg.style.width = Math.round(zoom * 100) + '%';
   }
 
-  function wireDrag(svg){
-    let dr = null;
-    svg.onpointerdown = e => {
+  let dr = null;
+  function setupDrag(wrap){
+    wrap.addEventListener('pointerdown', e => {
+      if(e.button > 0) return;
       const g = e.target.closest('.mm-drag'); if(!g) return;
+      const svg = $('#mmSvgEl', wrap); if(!svg) return;
       const bi = +g.dataset.bi, kind = g.dataset.kind, ci = g.dataset.ci != null ? +g.dataset.ci : -1;
       const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
-      const ctm = svg.getScreenCTM().inverse(); const sp = pt.matrixTransform(ctm);
-      const obj = kind === 'branch' ? mm.branches[bi] : mm.branches[bi].children[ci];
+      const ctm = svg.getScreenCTM(); if(!ctm) return;
+      const sp = pt.matrixTransform(ctm.inverse());
+      const obj = kind === 'branch' ? mm.branches[bi] : (mm.branches[bi] && mm.branches[bi].children[ci]);
+      if(!obj) return;
       if(kind === 'branch' && selBranchIdx !== bi){ selBranchIdx = bi; renderSidebar(); }
-      dr = { obj, ox: obj.x - sp.x, oy: obj.y - sp.y, svg };
-      g.setPointerCapture(e.pointerId);
-    };
-    svg.onpointermove = e => {
+      dr = { obj, ox: obj.x - sp.x, oy: obj.y - sp.y, wrap };
+      try{ wrap.setPointerCapture(e.pointerId); }catch(_){}
+    });
+    const onMove = e => {
       if(!dr) return;
-      const pt = dr.svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
-      const sp = pt.matrixTransform(dr.svg.getScreenCTM().inverse());
+      const svg = $('#mmSvgEl', dr.wrap); if(!svg) return;
+      const ctm = svg.getScreenCTM(); if(!ctm) return;
+      const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      const sp = pt.matrixTransform(ctm.inverse());
       dr.obj.x = Math.max(85, Math.min(1115, Math.round(sp.x + dr.ox)));
-      dr.obj.y = Math.max(40, Math.min(715, Math.round(sp.y + dr.oy)));
+      dr.obj.y = Math.max(40, Math.min(695, Math.round(sp.y + dr.oy)));
       renderCanvasOnly();
     };
     const stop = () => { if(dr){ saveMM(); dr = null; } };
-    svg.onpointerup = stop; svg.onpointercancel = stop;
+    wrap.addEventListener('keydown', e => {
+      const g = e.target.closest('.mm-drag'); if(!g) return;
+      const dx = e.key==='ArrowLeft'?-20:e.key==='ArrowRight'?20:0;
+      const dy = e.key==='ArrowUp'?-20:e.key==='ArrowDown'?20:0;
+      if(!dx && !dy) return;
+      e.preventDefault();
+      const bi = +g.dataset.bi, kind = g.dataset.kind, ci = g.dataset.ci != null ? +g.dataset.ci : -1;
+      const obj = kind === 'branch' ? mm.branches[bi] : (mm.branches[bi] && mm.branches[bi].children[ci]);
+      if(!obj) return;
+      obj.x = Math.max(85, Math.min(1115, obj.x + dx));
+      obj.y = Math.max(40, Math.min(695, obj.y + dy));
+      saveMM(); renderCanvasOnly();
+      const sel = kind==='branch' ? `.mm-drag[data-kind="branch"][data-bi="${bi}"]` : `.mm-drag[data-kind="child"][data-bi="${bi}"][data-ci="${ci}"]`;
+      const ng = $(sel, wrap); if(ng) ng.focus();
+    });
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', stop);
+    document.addEventListener('pointercancel', stop);
+    HubEngine.registerCleanup(() => {
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', stop);
+      document.removeEventListener('pointercancel', stop);
+    });
   }
 
   function renderSidebar(){
@@ -638,10 +670,11 @@ HubEngine.registerPlugin('xuong-so-do', function(v){
   $('#mmZoomIn', v).onclick = () => { zoom = Math.min(1.6, zoom + 0.15); renderCanvasOnly(); };
   $('#mmZoomOut', v).onclick = () => { zoom = Math.max(0.7, zoom - 0.15); renderCanvasOnly(); };
   $('#mmAuto', v).onclick = autoLayout;
-  $('#mmReset', v).onclick = () => { if(confirm('Đặt lại sơ đồ về 5 khung nhánh trống ban đầu?')){ mm = defaultMindmap(); saveMM(); renderSidebar(); renderCanvasOnly(); } };
+  $('#mmReset', v).onclick = () => { if(confirm('Đặt lại sơ đồ về 5 khung nhánh trống ban đầu?')){ mm = defaultMindmap(); saveMM(); renderSidebar(); renderCanvasOnly(); const fh = $('#mmFileHint', v); if(fh) fh.textContent = suggestedFileName('png'); } };
   $('#mmExpSvg', v).onclick = exportSVG;
   $('#mmExpPng', v).onclick = exportPNG;
 
+  setupDrag($('#mmWrap', v));
   renderSidebar(); renderCanvasOnly();
 });
 
@@ -649,18 +682,28 @@ HubEngine.registerPlugin('xuong-so-do', function(v){
 HubEngine.registerPlugin('tu-cham', function(v){
   const RB = window.TIN9.rubric;
   const MM = loadMindmap();
-  const checked = {};
+  const RB_KEY = 'fpt-ontap:tin9:rubric';
+  let checked = {};
+  try{ checked = JSON.parse(localStorage.getItem(RB_KEY) || '{}') || {}; }catch(e){ checked = {}; }
+  const saveRB = () => { try{ localStorage.setItem(RB_KEY, JSON.stringify(checked)); }catch(e){} };
 
+  const isFilledChild = c => {
+    const t = String(c && c.text || '').trim();
+    return t.length > 0 && !t.endsWith('...') && !t.endsWith('…') && !/^Từ khóa mới/.test(t);
+  };
   const autoChecks = {
     center: !!(MM.studentName && MM.studentName.trim() && MM.studentClass && MM.studentClass.trim()),
-    branches5: (MM.branches||[]).length === 5 && MM.branches.every(b => (b.children||[]).length > 0 && b.children.some(c => !c.text.endsWith('...'))),
+    branches5: (MM.branches||[]).length === 5 && MM.branches.every(b => (b.children||[]).length > 0 && b.children.some(isFilledChild)),
     links2: (MM.links||[]).length >= 2 && MM.links.every(l => l.note && l.note.trim().length > 2),
     icons5: (MM.branches||[]).length === 5 && MM.branches.every(b => !!b.icon),
     source: !!(MM.imgSource && MM.imgSource.trim().length > 0)
   };
 
   RB.forEach(g => g.items.forEach(it => {
-    if(it.auto && autoChecks[it.auto]) checked[it.id] = true;
+    if(it.auto){
+      if(autoChecks[it.auto]) checked[it.id] = true;
+      else if(checked[it.id] == null) checked[it.id] = false;
+    }
   }));
 
   function render(){
@@ -690,7 +733,7 @@ HubEngine.registerPlugin('tu-cham', function(v){
         '</div>' +
       '</div>';
 
-    $$('[data-rb]', v).forEach(cb => cb.onchange = () => { checked[cb.dataset.rb] = cb.checked; sfx('tick'); render(); });
+    $$('[data-rb]', v).forEach(cb => cb.onchange = () => { checked[cb.dataset.rb] = cb.checked; saveRB(); sfx('tick'); render(); });
   }
   render();
 });
@@ -712,7 +755,11 @@ HubEngine.start({
     title: 'Đề bài thực hành Cuối kì I (không phải đề trắc nghiệm)',
     body: 'Tạo 01 sơ đồ tư duy cá nhân “Balo học tập Tin học 9” (PDF hoặc PNG/JPG, rõ nét), có họ tên + lớp ở chủ đề trung tâm, đủ 5 nhánh + ≥ 2 đường liên kết, ghi nguồn ảnh và tên công cụ AI (nếu dùng). Nộp 01 file theo mẫu Lớp_HọVàTên_BaloTinCK1 (vd: 9A2_NguyenVanAn_BaloTinCK1.pdf) đúng hạn GV thông báo.'
   },
-  progressItems: data => data.notes.map(n => ({ id:n.id, label:n.title, topic:n.topic })),
+  progressItems: data => (data.cards||[]).map(c => ({ id:c.id, label:c.front, topic:c.topic })).concat((data.mcq||[]).map(q => ({ id:q.id, label:q.q, topic:q.topic }))),
+  modeBest: (id, st, data) => {
+    if(id === 'do-nhanh') return (data.mcq||[]).filter(q => (st.box[q.id]||0)>=2).length + '/' + (data.mcq||[]).length + ' đã vững';
+    return null;
+  },
   data: D,
   modes: [
     { id:'tong-quan', ic:'🏠', name:'Tổng quan' },
@@ -739,7 +786,7 @@ HubEngine.start({
     { id:'combo10', i:'🔥', t:'Combo x10', d:'10 câu đúng liên tiếp ở Tốc độ' },
     { id:'speed', i:'⚡', t:'Tia chớp', d:'Đạt ≥ 200 điểm ở Tốc độ' },
     { id:'streak3', i:'📅', t:'Chăm chỉ 3 ngày', d:'Ôn tập 3 ngày liên tiếp' },
-    { id:'master', i:'👑', t:'Kiến trúc sư số', d:'Cả 5 nhánh đạt hộp 4' }
+    { id:'master', i:'👑', t:'Kiến trúc sư số', d:'Cả 6 Thẻ nhớ và 12 Đố nhanh đạt hộp 4' }
   ],
   onMcqAnswer: function(q, right, st, data){
     if(right && data.mcq.every(x => st.mcqRight[x.id])) award('tin_mcq_all');

@@ -168,6 +168,7 @@ function sfx(kind){
   if(!ST || !ST.sound) return;
   try{
     actx = actx || new (global.AudioContext || global.webkitAudioContext)();
+    if(actx.state === 'suspended') actx.resume();
     const seq = {
       ok:[[660,.07],[990,.1]], bad:[[220,.14],[160,.16]],
       flip:[[520,.05]], badge:[[523,.09],[659,.09],[784,.09],[1047,.16]],
@@ -252,6 +253,7 @@ function confetti(n){
 /* ---------------- Hero Stats ---------------- */
 function animNum(el, to){
   if(!el) return;
+  if(el._raf){ cancelAnimationFrame(el._raf); el._raf = 0; }
   const from = +el.dataset.v || 0;
   el.dataset.v = to;
   const fmt = v => el.dataset.fmt ? el.dataset.fmt.replace('#', v) : String(v);
@@ -260,9 +262,10 @@ function animNum(el, to){
   const step = now => {
     const k = Math.min(1, (now-t0)/dur), e = 1 - Math.pow(1-k, 3);
     el.textContent = fmt(Math.round(from + (to-from)*e));
-    if(k < 1) requestAnimationFrame(step);
+    if(k < 1) el._raf = requestAnimationFrame(step);
+    else el._raf = 0;
   };
-  requestAnimationFrame(step);
+  el._raf = requestAnimationFrame(step);
 }
 
 function refreshStats(){
@@ -289,9 +292,16 @@ function refreshStats(){
 }
 
 /* ---------------- Rich Blocks Renderer ---------------- */
+const isTypingTarget = el => el && (/TEXTAREA|SELECT/.test(el.tagName) || (el.tagName==='INPUT' && !/^(checkbox|radio|button|submit|reset)$/.test(el.type)));
+function toggleCloze(cz){
+  const on = cz.classList.toggle('on');
+  cz.setAttribute('aria-pressed', on ? 'true' : 'false');
+  cz.setAttribute('aria-label', on ? 'Từ khóa đã hiện: '+cz.textContent : 'Từ khóa bị che, bấm để hiện');
+  sfx('tick');
+}
 function inline(s, mode){
   let h = esc(s).replace(/\[\[(.+?)\]\]/g, (_, t) => mode === 'cz'
-    ? '<span class="cz" role="button" tabindex="0" aria-label="Từ khóa bị che, bấm để hiện">'+t+'</span>'
+    ? '<span class="cz" role="button" tabindex="0" aria-pressed="false" aria-label="Từ khóa bị che, bấm để hiện">'+t+'</span>'
     : '<mark class="kw">'+t+'</mark>');
   h = h.replace(/, VD: (.*)$/, ' <span class="ex">VD: $1</span>');
   return h;
@@ -342,7 +352,7 @@ function bestLabel(id){
     return ns.filter(n => ST.read[n.id]).length + '/' + ns.length + ' đã đọc';
   }
   if(id === 'the-nho'){
-    const ns = progressItems().filter(matchBranch);
+    const ns = (D.cards || D.notes || []).filter(matchBranch);
     return ns.filter(x => boxOf(x.id) >= 4).length + '/' + ns.length + ' thuộc làu';
   }
   if(id === 'trac-nghiem'){
@@ -443,9 +453,9 @@ function viewNotes(v, args){
 
   function renderList(){
     const vs = visible();
-    L.innerHTML = vs.length ? vs.map((n, idx) =>
+    L.innerHTML = vs.length ? vs.map(n =>
       '<button class="qi'+(n.id===curId?' on':'')+(ST.read[n.id]?' read':'')+'" data-id="'+esc(n.id)+'" style="--c:'+(topicObj(n.topic).color||'var(--accent)')+'">' +
-      '<span class="qn">'+(idx+1)+'</span><span class="qt">'+esc(n.title)+'</span></button>'
+      '<span class="qn">'+(listAll.indexOf(n)+1)+'</span><span class="qt">'+esc(n.title)+'</span></button>'
     ).join('') : '<p style="font-size:.84rem;color:var(--ink-2);padding:8px">Không tìm thấy mục nào khớp.</p>';
   }
 
@@ -470,7 +480,7 @@ function viewNotes(v, args){
       '<button class="btn sm" id="nx"'+(idx===listAll.length-1?' disabled':'')+'>Mục sau →</button></div></article>';
 
     $('#cov', M).onchange = e => { cover = e.target.checked; showNote(false); };
-    const ao = $('#allOn', M); if(ao) ao.onclick = () => $$('.cz', M).forEach((c,i) => setTimeout(() => c.classList.add('on'), REDUCED?0:i*20));
+    const ao = $('#allOn', M); if(ao) ao.onclick = () => $$('.cz', M).forEach((c,i) => setTimeout(() => { c.classList.add('on'); c.setAttribute('aria-pressed','true'); c.setAttribute('aria-label','Từ khóa đã hiện: '+c.textContent); }, REDUCED?0:i*20));
     $('#nbPrint', M).onclick = () => global.print();
     $('#pv', M).onclick = () => go(idx - 1);
     $('#nx', M).onclick = () => go(idx + 1);
@@ -497,7 +507,7 @@ function viewNotes(v, args){
   }
 
   const onKey = e => {
-    if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if(isTypingTarget(e.target) || e.target.closest('.cz')) return;
     const idx = listAll.findIndex(n => n.id === curId);
     if(e.key === 'ArrowRight' && idx < listAll.length - 1) go(idx + 1);
     else if(e.key === 'ArrowLeft' && idx > 0) go(idx - 1);
@@ -516,6 +526,7 @@ function viewCards(v){
 
   const mSel = $('#cMode', v), tSel = $('#cTopic', v), wChk = $('#cWrong', v);
   mSel.value = ST.cards.mode || 'smart';
+  if(ST.cards.topic && [...tSel.options].some(o => o.value === ST.cards.topic)) tSel.value = ST.cards.topic;
 
   function build(){
     let qs = items.filter(it => (tSel.value === 'all' || it.topic === tSel.value) && (!wrongOnly || ST.wrong[it.id] || boxOf(it.id) <= 1));
@@ -545,17 +556,21 @@ function viewCards(v){
     const backHTML = '<div class="bcard"><span class="qtab">ĐÁP ÁN</span><div class="qtitle" style="font-size:.98rem;color:var(--ink-2)">'+esc(it.front)+'</div><div class="rich">'+renderBlocks(it.blocks, 'cz')+'</div><p style="margin-top:auto;padding-top:14px;font-size:.76rem;color:var(--ink-2);text-align:center">Bấm vào vùng trống để lật lại</p></div>';
     S.innerHTML = '<div class="fc-stage"><div class="fc" id="fc" tabindex="0" role="button" aria-label="Thẻ nhớ">'+frontHTML+'</div></div>' +
       '<div class="grade" id="grade" hidden><button class="btn g0" data-g="0">🔴 Quên<small>về hộp 0</small></button><button class="btn g1" data-g="1">🟡 Nhớ mờ<small>giữ mức</small></button><button class="btn g2" data-g="2">🟢 Thuộc làu<small>lên hộp</small></button></div>' +
-      '<div class="row" style="margin-top:12px"><button class="btn sm" id="cPrev"'+(pos===0?' disabled':'')+'>← Trước</button><span class="spacer"></span><button class="btn sm ghost" id="cSkip">Bỏ qua →</button></div>' +
+      '<div class="row" style="margin-top:12px"><button class="btn sm" id="cPrev"'+(pos===0?' disabled':'')+'>← Trước</button><button class="btn sm ghost" id="cShowCz" hidden>👁 Hiện từ khóa</button><span class="spacer"></span><button class="btn sm ghost" id="cSkip">Bỏ qua →</button></div>' +
       '<p class="kbd"><b>Space</b> lật · <b>1</b> Quên · <b>2</b> Nhớ mờ · <b>3</b> Thuộc làu</p>';
 
-    const fc = $('#fc', S);
+    const fc = $('#fc', S), showCz = $('#cShowCz', S);
     const doFlip = () => {
       sfx('flip');
       flipped = !flipped;
       fc.innerHTML = flipped ? backHTML : frontHTML;
       $('#grade', S).hidden = !flipped;
+      if(showCz) showCz.hidden = !flipped || !$('.cz', fc);
     };
     fc.onclick = e => { if(!e.target.closest('.cz,button')) doFlip(); };
+    if(showCz) showCz.onclick = () => {
+      $$('.cz', fc).forEach((c,i) => setTimeout(() => { c.classList.add('on'); c.setAttribute('aria-pressed','true'); c.setAttribute('aria-label','Từ khóa đã hiện: '+c.textContent); }, REDUCED?0:i*25));
+    };
     $('#grade', S).onclick = e => {
       const g = e.target.closest('[data-g]'); if(!g) return;
       const k = +g.dataset.g;
@@ -569,10 +584,10 @@ function viewCards(v){
   }
 
   mSel.onchange = () => { ST.cards.mode = mSel.value; save(); build(); };
-  tSel.onchange = build;
+  tSel.onchange = () => { ST.cards.topic = tSel.value; save(); build(); };
   wChk.onchange = () => { wrongOnly = wChk.checked; build(); };
   const onKey = e => {
-    if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    if(isTypingTarget(e.target) || e.target.closest('.cz')) return;
     if(e.key === ' '){ e.preventDefault(); const fc = $('#fc', v); if(fc) fc.click(); }
     else if(flipped && /^[123]$/.test(e.key)){ const b = $('[data-g="'+(+e.key-1)+'"]', v); if(b) b.click(); }
   };
@@ -585,8 +600,8 @@ function viewCards(v){
 function viewMCQ(v){
   const all = (D.mcq||[]).filter(matchBranch);
   if(!all.length){ v.innerHTML = '<div class="empty">Chưa có câu trắc nghiệm.</div>'; return; }
-  let deck = [], pos = 0, okCnt = 0, answered = false, wrongOnly = false;
-  v.innerHTML = '<div class="toolbar"><select class="sel" id="qOrd"><option value="seq">🔢 Theo thứ tự</option><option value="smart">🧠 Ôn thông minh (hộp thấp/sai trước)</option><option value="rand">🔀 Xáo trộn</option></select><select class="sel" id="qTop"><option value="all">Tất cả bài ('+all.length+')</option>'+filterTopics().map(t => '<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join('')+'</select><label class="switch"><input type="checkbox" id="qWrong"> Chỉ ôn câu sai</label></div><div class="meta"><span id="qInfo">Trắc nghiệm</span><span class="hl" id="qPos"></span></div><div class="prog" style="margin-bottom:14px"><i id="qBar"></i></div><div id="qStage"></div>';
+  let deck = [], pos = 0, answers = {}, answered = false, wrongOnly = false;
+  v.innerHTML = '<div class="toolbar"><select class="sel" id="qOrd" aria-label="Thứ tự câu hỏi"><option value="seq">🔢 Theo thứ tự</option><option value="smart">🧠 Ôn thông minh (hộp thấp/sai trước)</option><option value="rand">🔀 Xáo trộn</option></select><select class="sel" id="qTop" aria-label="Lọc theo bài"><option value="all">Tất cả bài ('+all.length+')</option>'+filterTopics().map(t => '<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join('')+'</select><label class="switch"><input type="checkbox" id="qWrong"> Chỉ ôn câu sai</label></div><div class="meta"><span id="qInfo">Trắc nghiệm</span><span class="hl" id="qPos"></span></div><div class="prog" style="margin-bottom:14px"><i id="qBar"></i></div><div id="qStage"></div>';
 
   const oSel = $('#qOrd', v), tSel = $('#qTop', v), wChk = $('#qWrong', v);
 
@@ -594,11 +609,10 @@ function viewMCQ(v){
     let list = all.filter(q => (tSel.value === 'all' || q.topic === tSel.value) && (!wrongOnly || ST.wrong[q.id]));
     if(oSel.value === 'rand') list = shuffle(list);
     else if(oSel.value === 'smart') list = list.slice().sort((a,b) => (ST.wrong[b.id]?1:0)-(ST.wrong[a.id]?1:0) || boxOf(a.id)-boxOf(b.id));
-    deck = list; pos = 0; okCnt = 0; render();
+    deck = list; pos = 0; answers = {}; render();
   }
 
   function render(){
-    answered = false;
     const S = $('#qStage', v);
     $('#qPos', v).textContent = deck.length ? (Math.min(pos+1, deck.length) + '/' + deck.length) : '0/0';
     $('#qBar', v).style.width = deck.length ? (pos / deck.length * 100) + '%' : '0%';
@@ -608,6 +622,7 @@ function viewMCQ(v){
     }
     if(pos >= deck.length){
       $('#qBar', v).style.width = '100%';
+      const okCnt = deck.filter(x => answers[x.id] === x.ans).length;
       const pct = Math.round(okCnt / deck.length * 100);
       if(typeof CFG.onMcqFinish === 'function') CFG.onMcqFinish(deck, okCnt, ST, D);
       S.innerHTML = '<div class="bcard result"><h2>Hoàn thành lượt luyện!</h2><div class="big">'+okCnt+'/'+deck.length+'</div><p class="line">Đạt '+pct+'% chính xác</p><button class="btn blue" id="qAgain">↻ Luyện lại</button></div>';
@@ -616,15 +631,18 @@ function viewMCQ(v){
       return;
     }
     const q = deck[pos], tp = topicObj(q.topic), K = ['A','B','C','D'];
+    const prevPick = answers[q.id];
+    answered = prevPick != null;
     S.innerHTML = '<div class="bcard"><span class="qtab">CÂU <em>'+(pos+1)+'</em>/'+deck.length+' · Hộp '+boxOf(q.id)+'</span>' +
       '<div class="eyebrow" style="margin-top:18px">'+esc(tp.name)+srcTagHTML(q.src)+'</div>' +
       '<div class="qtitle">'+esc(q.q)+'</div>' +
       (q.fig ? '<div class="fig-box">'+q.fig+'</div>' : '') +
       '<div class="opts" id="qOpts">' + q.opts.map((o,i) => {
         const txt = String(o).replace(/^[A-D]\.\s*/, '');
-        return '<button class="opt" data-i="'+i+'"><span class="k">'+K[i]+'</span><span>'+esc(txt)+'</span></button>';
+        const cls = answered ? (i===q.ans?' right':(i===prevPick?' wrong':'')) : '';
+        return '<button class="opt'+cls+'" data-i="'+i+'"'+(answered?' disabled':'')+'><span class="k">'+K[i]+'</span><span>'+esc(txt)+'</span></button>';
       }).join('') + '</div>' +
-      '<div id="qFb" aria-live="polite"></div>' +
+      '<div id="qFb" aria-live="polite">'+(answered ? '<div class="why-box '+(prevPick===q.ans?'ok':'no')+'"><b>'+(prevPick===q.ans?'✓ Chính xác!':'✕ Chưa đúng — Đáp án là '+K[q.ans])+'</b><br>'+esc(q.why||'')+'</div>' : '')+'</div>' +
       '<div class="row" style="margin-top:14px"><button class="btn sm" id="qPrev"'+(pos===0?' disabled':'')+'>← Câu trước</button><span class="spacer"></span><button class="btn blue" id="qNext"'+(answered?'':' style="display:none"')+'>Câu tiếp →</button></div>' +
       '<p class="kbd">Phím <b>1</b>–<b>4</b> để chọn A–D · <b>Enter</b> hoặc <b>→</b> sang câu tiếp</p></div>';
 
@@ -637,12 +655,12 @@ function viewMCQ(v){
 
     function pick(i){
       answered = true;
+      answers[q.id] = i;
       const btns = $$('.opt', S);
       btns.forEach(x => x.disabled = true);
       const right = i === q.ans;
       btns[q.ans].classList.add('right');
       if(right){
-        okCnt++;
         ST.mcqRight[q.id] = 1;
         setBox(q.id, boxOf(q.id) < 2 ? 2 : boxOf(q.id) + 1);
         addXP(10, btns[i]);
@@ -662,7 +680,7 @@ function viewMCQ(v){
   oSel.onchange = build; tSel.onchange = build;
   wChk.onchange = () => { wrongOnly = wChk.checked; build(); };
   const onKey = e => {
-    if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    if(isTypingTarget(e.target)) return;
     if(!answered && /^[1-4]$/.test(e.key)){ const b = $$('.opt', v)[+e.key-1]; if(b) b.click(); }
     else if(answered && (e.key === 'Enter' || e.key === 'ArrowRight')){ const n = $('#qNext', v); if(n) n.click(); }
   };
@@ -675,13 +693,13 @@ function viewMCQ(v){
 function viewTF(v){
   const all = (D.tf||[]).filter(matchBranch);
   if(!all.length){ v.innerHTML = '<div class="empty">Chưa có câu Đúng/Sai cho phần này.</div>'; return; }
-  let deck = [], pos = 0, wrongOnly = false;
+  let deck = [], pos = 0, wrongOnly = false, tfRes = {};
   v.innerHTML = '<div class="toolbar"><label class="switch"><input type="checkbox" id="tfW"> Chỉ ôn câu từng làm sai</label><span class="spacer"></span><span class="hud" id="tfPos"></span></div><div id="tfStage"></div>';
   const wChk = $('#tfW', v);
 
   function build(){
     deck = all.filter(q => !wrongOnly || ST.wrong[q.id]);
-    pos = 0; render();
+    pos = 0; tfRes = {}; render();
   }
 
   function render(){
@@ -692,27 +710,34 @@ function viewTF(v){
       S.innerHTML = '<div class="bcard result"><h2>Xong phần Đúng/Sai!</h2><div class="big">'+deck.length+'</div><p class="line">câu đã hoàn thành</p><button class="btn blue" id="tfAgain">↻ Làm lại</button></div>';
       $('#tfAgain', S).onclick = build; confetti(); sfx('win'); return;
     }
-    const q = deck[pos], tp = topicObj(q.topic), picks = [null,null,null,null], letters = ['a','b','c','d'];
-    let checked = false;
+    const q = deck[pos], tp = topicObj(q.topic), letters = ['a','b','c','d'];
+    const saved = tfRes[q.id];
+    const picks = saved ? saved.picks.slice() : [null,null,null,null];
+    let checked = !!saved;
 
     S.innerHTML = '<div class="bcard"><span class="qtab">ĐÚNG / SAI · CÂU <em>'+(pos+1)+'</em>/'+deck.length+'</span>' +
       '<div class="eyebrow" style="margin-top:18px">'+esc(tp.name)+'</div>' +
       '<div class="qtitle" style="font-size:1.02rem">'+esc(q.stem)+'</div>' +
       (q.fig ? '<div class="fig-box">'+q.fig+'</div>' : '') +
-      '<div class="tf-list">' + q.items.map((it,i) =>
-        '<div class="tf-item" data-idx="'+i+'"><div class="tf-row"><div class="tf-txt"><b>'+letters[i]+')</b> '+esc(it.t)+'</div>' +
-        '<div class="tf-btns"><button class="tf-btn" data-v="true">Đúng</button><button class="tf-btn" data-v="false">Sai</button></div></div><div class="tf-why" hidden></div></div>'
-      ).join('') + '</div>' +
-      '<div id="tfFb" aria-live="polite"></div>' +
-      '<div class="row" style="margin-top:16px"><button class="btn sm" id="tfPrev"'+(pos===0?' disabled':'')+'>← Trước</button><span class="spacer"></span><button class="btn blue" id="tfChk">✔ Kiểm tra</button><button class="btn gold" id="tfNext" style="display:none">Câu tiếp →</button></div></div>';
+      '<div class="tf-list">' + q.items.map((it,i) => {
+        const want = it.ans, got = picks[i], good = checked && got === want;
+        const itemCls = checked ? (good ? ' ok' : ' no') : '';
+        return '<div class="tf-item'+itemCls+'" data-idx="'+i+'"><div class="tf-row"><div class="tf-txt"><b>'+letters[i]+')</b> '+esc(it.t)+'</div>' +
+          '<div class="tf-btns">' +
+          '<button class="tf-btn'+(got===true?' on':'')+(checked&&want===true?' right':'')+(checked&&got===true&&!good?' wrong':'')+'" data-v="true"'+(checked?' disabled':'')+'>Đúng</button>' +
+          '<button class="tf-btn'+(got===false?' on':'')+(checked&&want===false?' right':'')+(checked&&got===false&&!good?' wrong':'')+'" data-v="false"'+(checked?' disabled':'')+'>Sai</button>' +
+          '</div></div><div class="tf-why"'+(checked?'':' hidden')+'>'+(checked?'<b>'+(want?'ĐÚNG':'SAI')+':</b> '+esc(it.why||''):'')+'</div></div>';
+      }).join('') + '</div>' +
+      '<div id="tfFb" aria-live="polite">'+(checked?'<div class="why-box '+(saved.ok===4?'ok':'no')+'" style="margin-top:12px"><b>Đúng '+saved.ok+'/4 ý</b></div>':'')+'</div>' +
+      '<div class="row" style="margin-top:16px"><button class="btn sm" id="tfPrev"'+(pos===0?' disabled':'')+'>← Trước</button><span class="spacer"></span><button class="btn blue" id="tfChk"'+(checked?' style="display:none"':'')+'>✔ Kiểm tra</button><button class="btn gold" id="tfNext"'+(checked?'':' style="display:none"')+'>Câu tiếp →</button></div></div>';
 
-    S.addEventListener('click', e => {
+    S.onclick = e => {
       const b = e.target.closest('.tf-btn');
       if(!b || checked) return;
       const item = b.closest('.tf-item'), i = +item.dataset.idx;
       picks[i] = b.dataset.v === 'true';
       $$('.tf-btn', item).forEach(x => x.classList.toggle('on', x === b));
-    });
+    };
 
     $('#tfPrev', S).onclick = () => { if(pos > 0){ pos--; render(); } };
     $('#tfNext', S).onclick = () => { pos++; render(); };
@@ -735,6 +760,7 @@ function viewTF(v){
         w.hidden = false;
         w.innerHTML = '<b>'+(want?'ĐÚNG':'SAI')+':</b> ' + esc(q.items[i].why || '');
       });
+      tfRes[q.id] = { picks: picks.slice(), ok };
       const xp = ok * 5 + (ok === 4 ? 10 : 0);
       if(ok === 4){
         setBox(q.id, boxOf(q.id) < 2 ? 2 : boxOf(q.id) + 1);
@@ -762,50 +788,64 @@ function parseShortInput(raw){
 function viewShort(v){
   const all = (D.short||[]).filter(matchBranch);
   if(!all.length){ v.innerHTML = '<div class="empty">Phần này không có câu trả lời ngắn.</div>'; return; }
-  let pos = 0, okCnt = 0;
+  let deck = all.slice(), pos = 0, shRes = {}, wrongOnly = false;
+  v.innerHTML = '<div class="toolbar"><label class="switch"><input type="checkbox" id="shW"> Chỉ ôn câu sai</label><span class="spacer"></span><span class="hud" id="shPos"></span></div><div id="shStage"></div>';
+  const wChk = $('#shW', v);
+
+  function build(){
+    deck = all.filter(q => !wrongOnly || ST.wrong[q.id]);
+    pos = 0; shRes = {}; render();
+  }
 
   function render(){
-    if(pos >= all.length){
-      v.innerHTML = '<div class="bcard result"><h2>Hoàn thành Trả lời ngắn!</h2><div class="big">'+okCnt+'/'+all.length+'</div><p class="line">câu tính chính xác</p><button class="btn blue" id="shAg">↻ Luyện lại</button></div>';
-      $('#shAg', v).onclick = () => { pos = 0; okCnt = 0; render(); };
-      if(okCnt === all.length){ award('short4'); confetti(); sfx('win'); }
+    const S = $('#shStage', v);
+    $('#shPos', v).textContent = deck.length ? (Math.min(pos+1, deck.length)+'/'+deck.length) : '0/0';
+    if(!deck.length){ S.innerHTML = '<div class="empty">Tuyệt vời! Bạn không còn câu trả lời ngắn nào bị sai.</div>'; return; }
+    if(pos >= deck.length){
+      const okCnt = deck.filter(x => shRes[x.id] && shRes[x.id].right).length;
+      S.innerHTML = '<div class="bcard result"><h2>Hoàn thành Trả lời ngắn!</h2><div class="big">'+okCnt+'/'+deck.length+'</div><p class="line">câu tính chính xác</p><button class="btn blue" id="shAg">↻ Luyện lại</button></div>';
+      $('#shAg', S).onclick = build;
+      if(all.every(x => shRes[x.id] && shRes[x.id].right)){ award('short4'); confetti(); sfx('win'); }
       return;
     }
-    const q = all[pos], tp = topicObj(q.topic), r = q.round != null ? q.round : 1;
-    let done = false;
-    v.innerHTML = '<div class="bcard"><span class="qtab">TRẢ LỜI NGẮN · CÂU <em>'+(pos+1)+'</em>/'+all.length+'</span>' +
+    const q = deck[pos], tp = topicObj(q.topic), r = q.round != null ? q.round : 1;
+    const saved = shRes[q.id];
+    let done = !!saved;
+    const disp = q.ans.toFixed(r).replace('.', ',');
+    S.innerHTML = '<div class="bcard"><span class="qtab">TRẢ LỜI NGẮN · CÂU <em>'+(pos+1)+'</em>/'+deck.length+'</span>' +
       '<div class="eyebrow" style="margin-top:18px">'+esc(tp.name)+'</div>' +
       '<div class="qtitle">'+esc(q.q)+'</div>' +
-      '<div class="short-row"><input class="short-inp" id="shIn" type="text" inputmode="decimal" placeholder="Nhập số (vd: 165,9)" aria-label="Đáp án số"><span class="short-unit">'+esc(q.unit||'')+'</span><button class="btn blue" id="shChk">✔ Kiểm tra</button></div>' +
+      '<div class="short-row"><input class="short-inp" id="shIn" type="text" inputmode="decimal" value="'+esc(saved?saved.raw:'')+'"'+(done?' disabled':'')+' placeholder="Nhập số (vd: 165,9)" aria-label="Đáp án số"><span class="short-unit">'+esc(q.unit||'')+'</span><button class="btn blue" id="shChk"'+(done?' disabled':'')+'>✔ Kiểm tra</button></div>' +
       '<p style="font-size:.78rem;color:var(--ink-2);margin-top:6px">Chấp nhận cả dấu phẩy (165,9) và dấu chấm (165.9); tự bỏ qua đơn vị và khoảng trắng.</p>' +
-      '<div id="shFb" aria-live="polite"></div>' +
-      '<div class="row" style="margin-top:14px"><button class="btn sm" id="shPrev"'+(pos===0?' disabled':'')+'>← Trước</button><span class="spacer"></span><button class="btn gold" id="shNext" style="display:none">Câu tiếp →</button></div></div>';
+      '<div id="shFb" aria-live="polite">'+(done?'<div class="why-box '+(saved.right?'ok':'no')+'"><b>'+(saved.right?'✓ Chính xác!':'✕ Chưa khớp — Đáp số đúng: '+disp+' '+(q.unit||''))+'</b>'+(q.steps&&q.steps.length?'<ul style="margin:6px 0 0 18px">'+q.steps.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>':'')+'</div>':'')+'</div>' +
+      '<div class="row" style="margin-top:14px"><button class="btn sm" id="shPrev"'+(pos===0?' disabled':'')+'>← Trước</button><span class="spacer"></span><button class="btn gold" id="shNext" style="display:'+(done?'inline-flex':'none')+'">Câu tiếp →</button></div></div>';
 
-    const inp = $('#shIn', v), chk = $('#shChk', v);
+    const inp = $('#shIn', S), chk = $('#shChk', S);
     const check = () => {
       if(done) return;
       const val = parseShortInput(inp.value);
       if(Number.isNaN(val)){ toast('🔢', 'Hãy nhập một giá trị số hợp lệ.'); return; }
-      done = true;
+      done = true; inp.disabled = true; chk.disabled = true;
       const scale = Math.pow(10, r);
       const gotInt = Math.round(val * scale);
       const wantInt = Math.round(q.ans * scale);
       const tolInt = Math.round((q.tol || 0) * scale);
       const right = Math.abs(gotInt - wantInt) <= tolInt;
-      if(right){ okCnt++; setBox(q.id, boxOf(q.id) < 2 ? 2 : boxOf(q.id) + 1); addXP(15, chk); flash('g'); sfx('ok'); }
+      shRes[q.id] = { raw: inp.value, right };
+      if(right){ setBox(q.id, boxOf(q.id) < 2 ? 2 : boxOf(q.id) + 1); addXP(15, chk); flash('g'); sfx('ok'); }
       else { markWrong(q.id); flash('r'); sfx('bad'); }
-      const disp = q.ans.toFixed(r).replace('.', ',');
-      $('#shFb', v).innerHTML = '<div class="why-box '+(right?'ok':'no')+'"><b>'+(right?'✓ Chính xác! (+15 XP)':'✕ Chưa khớp — Đáp số đúng: '+disp+' '+(q.unit||''))+'</b>' +
+      $('#shFb', S).innerHTML = '<div class="why-box '+(right?'ok':'no')+'"><b>'+(right?'✓ Chính xác! (+15 XP)':'✕ Chưa khớp — Đáp số đúng: '+disp+' '+(q.unit||''))+'</b>' +
         (q.steps && q.steps.length ? '<ul style="margin:6px 0 0 18px">'+q.steps.map(s => '<li>'+esc(s)+'</li>').join('')+'</ul>' : '')+'</div>';
-      $('#shNext', v).style.display = 'inline-flex';
-      if(pos === all.length - 1 && okCnt === all.length) award('short4');
+      $('#shNext', S).style.display = 'inline-flex';
+      if(all.every(x => shRes[x.id] && shRes[x.id].right)) award('short4');
     };
     chk.onclick = check;
     inp.onkeydown = e => { if(e.key === 'Enter'){ if(!done) check(); else { pos++; render(); } } };
-    $('#shPrev', v).onclick = () => { if(pos > 0){ pos--; render(); } };
-    $('#shNext', v).onclick = () => { pos++; render(); };
+    $('#shPrev', S).onclick = () => { if(pos > 0){ pos--; render(); } };
+    $('#shNext', S).onclick = () => { pos++; render(); };
   }
-  render();
+  wChk.onchange = () => { wrongOnly = wChk.checked; build(); };
+  build();
 }
 
 /* ================== TỰ LUẬN & CHẤM Ý ================== */
@@ -832,15 +872,20 @@ function viewEssay(v, args){
   const listAll = (D.essays||[]).filter(matchBranch);
   if(!listAll.length){ v.innerHTML = '<div class="empty">Không có câu tự luận cho phân môn này.</div>'; return; }
   let curId = args[0] && listAll.some(q => q.id === args[0]) ? args[0] : listAll[0].id;
-  let timer = 0, left = 0, tt = 0;
+  let timer = 0, left = 0, tt = 0, essayXpGiven = {};
 
   v.innerHTML = '<div class="toolbar"><select class="sel" id="eQ" aria-label="Chọn câu tự luận">' +
     listAll.map((q,i) => '<option value="'+esc(q.id)+'">Câu '+(i+1)+': '+esc(q.short || q.q.slice(0,55))+'</option>').join('') +
-    '</select><button class="btn sm gold" id="eDraw">🎲 Bốc ngẫu nhiên</button><select class="sel" id="eTime"><option value="0">⏱ Không hẹn giờ</option><option value="300">5 phút</option><option value="600" selected>10 phút</option><option value="900">15 phút</option></select></div><div id="eBody"></div>';
+    '</select><button class="btn sm gold" id="eDraw">🎲 Bốc ngẫu nhiên</button><select class="sel" id="eTime" aria-label="Hẹn giờ làm bài"><option value="0">⏱ Không hẹn giờ</option><option value="300">5 phút</option><option value="600" selected>10 phút</option><option value="900">15 phút</option></select></div><div id="eBody"></div>';
 
   const sel = $('#eQ', v), body = $('#eBody', v), tSel = $('#eTime', v);
   sel.value = curId;
   sel.onchange = () => { curId = sel.value; load(); };
+  tSel.onchange = () => {
+    clearInterval(tt); timer = 0; left = +tSel.value;
+    const el = $('#eTmr', body);
+    if(el){ el.textContent = left ? fmtTime(left) : '∞'; el.classList.remove('warn'); }
+  };
   $('#eDraw', v).onclick = () => {
     const pick = listAll[Math.floor(Math.random()*listAll.length)];
     curId = pick.id; sel.value = curId; load(); sfx('ok');
@@ -890,11 +935,12 @@ function viewEssay(v, args){
       if(pct >= 80) setBox(q.id, Math.max(boxOf(q.id), 3));
       else if(pct >= 50) setBox(q.id, Math.max(boxOf(q.id), 2));
       const xp = hit * 2;
-      addXP(xp, e.currentTarget);
+      const gainXp = Math.max(0, xp - (essayXpGiven[q.id] || 0));
+      if(gainXp > 0){ essayXpGiven[q.id] = xp; addXP(gainXp, e.currentTarget); }
       saveNow();
       const sc = pct >= 80 ? 'var(--ok)' : pct >= 50 ? 'var(--fpt-orange)' : 'var(--bad)';
       $('#eRes', body).innerHTML = '<div class="bcard"><div class="score-ring" style="--sc:'+sc+';background:conic-gradient('+sc+' '+pct+'%,var(--line) 0)"><b>'+pct+'%</b></div>' +
-        '<p style="text-align:center;font-weight:800;margin-top:8px">Đạt '+hit+'/'+res.length+' ý (+'+xp+' XP)</p>' +
+        '<p style="text-align:center;font-weight:800;margin-top:8px">Đạt '+hit+'/'+res.length+' ý'+(gainXp>0?' (+'+gainXp+' XP)':'')+'</p>' +
         '<div class="ideas">'+res.map(r => '<div class="idea '+(r.hit?'hit':'miss')+'"><span class="ck">'+(r.hit?'✓':'✕')+'</span><span>'+esc(r.t)+'</span></div>').join('')+'</div>' +
         '<div style="margin-top:14px;padding:10px;background:var(--surface-2);border-radius:var(--r-sm)"><label style="font-size:.84rem;font-weight:800;display:block">Tự chấm thêm theo thang đề (0 – 1,0 điểm): <span id="selfVal">0,75</span> đ</label><input type="range" id="selfRng" min="0" max="1" step="0.25" value="'+(pct>=80?'0.75':'0.5')+'" style="width:100%"></div>' +
         '<h4 style="margin-top:14px;color:var(--accent-txt,var(--accent))">Bài mẫu đối chiếu</h4><div class="rich">'+renderBlocks(q.model||[], 'hl')+'</div></div>';
@@ -911,7 +957,7 @@ function viewEssay(v, args){
 /* ================== MINIGAME PICKER + GAMES ================== */
 function picker(v, title, sub, sets, bestFn, onPick){
   v.innerHTML = '<div class="sec-h"><h2>'+title+'</h2><span class="line"></span><small>'+sub+'</small></div><div class="gpick">' +
-    '<button class="gopt" data-i="r" style="background:var(--ink);color:var(--bg);box-shadow:4px 4px 0 var(--gold)"><b>🎲 Chơi ngẫu nhiên</b><span style="opacity:.8">Chọn một bộ bất kỳ</span></button>' +
+    '<button class="gopt rand" data-i="r"><b>🎲 Chơi ngẫu nhiên</b><span>Chọn một bộ bất kỳ</span></button>' +
     sets.map((s,i) => '<button class="gopt" data-i="'+i+'"><span class="stars">'+bestFn(s)+'</span><b>'+esc(s.title)+'</b><span>'+(s.hint?esc(s.hint):'Luyện phản xạ')+'</span></button>').join('') + '</div>';
   v.querySelector('.gpick').onclick = e => {
     const b = e.target.closest('.gopt'); if(!b) return;
@@ -943,9 +989,10 @@ function viewSort(v){
       '<div class="pool" id="pool">'+items.map(it => '<button class="chip" data-id="'+it.i+'">'+esc(it.t)+'</button>').join('')+'</div>' +
       '<div class="buckets">'+set.buckets.map((b,k) => '<div class="bucket" data-b="'+k+'" style="--c:'+C[k%4]+'" role="button" tabindex="0"><h4>'+esc(b)+'<small id="bc'+k+'">0</small></h4><div class="bin"></div></div>').join('')+'</div>';
 
+    let resT = 0;
     const tick = setInterval(() => { const e = $('#sT', v); if(e) e.textContent = fmtTime((Date.now()-t0)/1000); }, 500);
-    registerCleanup(() => clearInterval(tick));
-    $('#sBack', v).onclick = () => { clearInterval(tick); menu(); };
+    registerCleanup(() => { clearInterval(tick); clearTimeout(resT); });
+    $('#sBack', v).onclick = () => { clearInterval(tick); clearTimeout(resT); menu(); };
     const pool = $('#pool', v), bks = $$('.bucket', v);
     const armed = on => bks.forEach(b => b.classList.toggle('armed', on));
 
@@ -962,7 +1009,7 @@ function viewSort(v){
           ST.best.sort[set.id] = Math.max(ST.best.sort[set.id]||0, stars);
           if(miss === 0){ award('sortperfect'); addXP(30, bks[bi]); } else addXP(10, bks[bi]);
           saveNow();
-          setTimeout(() => {
+          resT = setTimeout(() => {
             v.innerHTML = resultCard({ title: miss===0?'Hoàn hảo! (+30 XP)':'Hoàn thành!', stars, big: fmtTime(secs), line: set.items.length+' ý · '+miss+' lần sai' });
             wireRes(v, () => play(si), () => play((si+1)%sets.length), menu);
             confetti(); sfx('win');
@@ -1041,14 +1088,8 @@ function viewOrder(v){
       if(u){ const p = +u.dataset.up; if(p > 0){ [ord[p-1],ord[p]] = [ord[p],ord[p-1]]; paint(); sfx('tick'); } }
       if(d){ const p = +d.dataset.dn; if(p < ord.length-1){ [ord[p+1],ord[p]] = [ord[p],ord[p+1]]; paint(); sfx('tick'); } }
     };
-    let dr = null;
-    ol.addEventListener('pointerdown', e => {
-      const it = e.target.closest('.oitem');
-      if(!it || e.target.closest('button') || e.button > 0) return;
-      dr = { it, sy:e.clientY, idx: $$('.oitem', ol).indexOf(it) };
-      it.setPointerCapture(e.pointerId); it.classList.add('dragging');
-    });
-    ol.addEventListener('pointermove', e => {
+    let dr = null, resT = 0;
+    const onMove = e => {
       if(!dr) return;
       const dy = e.clientY - dr.sy; dr.it.style.transform = 'translateY('+dy+'px) scale(1.02)';
       const els = $$('.oitem', ol), r = dr.it.getBoundingClientRect(), mid = r.top + r.height/2;
@@ -1057,14 +1098,31 @@ function viewOrder(v){
         const v0 = ord.splice(dr.idx, 1)[0]; ord.splice(target, 0, v0);
         const keepTop = dr.it.getBoundingClientRect().top;
         paint();
-        const nit = $$('.oitem', ol)[target]; nit.classList.add('dragging'); nit.setPointerCapture(e.pointerId);
+        const nit = $$('.oitem', ol)[target]; nit.classList.add('dragging');
+        try{ nit.setPointerCapture(e.pointerId); }catch(_){}
         const off = keepTop - nit.getBoundingClientRect().top;
         dr = { it:nit, sy:e.clientY - off, idx:target }; nit.style.transform = 'translateY('+off+'px) scale(1.02)'; sfx('tick');
       }
-    });
+    };
     const up = () => { if(!dr) return; dr.it.style.transform = ''; dr.it.classList.remove('dragging'); dr = null; };
-    ol.addEventListener('pointerup', up); ol.addEventListener('pointercancel', up);
-    $('#oBack', v).onclick = menu;
+    const cleanDrag = () => {
+      clearTimeout(resT);
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', up);
+    };
+    registerCleanup(cleanDrag);
+    ol.addEventListener('pointerdown', e => {
+      const it = e.target.closest('.oitem');
+      if(!it || e.target.closest('button') || e.button > 0) return;
+      dr = { it, sy:e.clientY, idx: $$('.oitem', ol).indexOf(it) };
+      try{ it.setPointerCapture(e.pointerId); }catch(_){}
+      it.classList.add('dragging');
+    });
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', up);
+    $('#oBack', v).onclick = () => { cleanDrag(); menu(); };
     $('#oChk', v).onclick = e => {
       tries++; $('#oT', v).textContent = tries;
       const els = $$('.oitem', ol); let ok = 0;
@@ -1077,7 +1135,8 @@ function viewOrder(v){
         if(typeof CFG.onOrderComplete === 'function') CFG.onOrderComplete(set, tries, ST, D);
         addXP(tries === 1 ? 30 : 12, e.currentTarget);
         saveNow();
-        setTimeout(() => {
+        resT = setTimeout(() => {
+          cleanDrag();
           v.innerHTML = resultCard({ title: tries===1?'Hoàn hảo ngay lần đầu! (+30 XP)':'Đúng trình tự!', stars, big: tries+' lượt', line: esc(set.title) });
           wireRes(v, () => play(si), () => play((si+1)%sets.length), menu);
           confetti();
@@ -1095,40 +1154,47 @@ function viewMatch(v){
   function play(si){
     const set = sets[si];
     const cards = shuffle(set.pairs.flatMap((p,i) => [{ p:i, t:p[0], term:true }, { p:i, t:p[1], term:false }]));
-    let open = [], moves = 0, found = 0, lock = false, t0 = 0;
+    let open = [], moves = 0, found = 0, lock = false, t0 = 0, timers = [];
     v.innerHTML = '<div class="ghud"><div><div class="gtitle">'+esc(set.title)+'</div><div class="gsub">Tìm '+set.pairs.length+' cặp</div></div><span class="spacer"></span><span class="hud">⏱ <span id="mT">00:00</span></span><span class="hud">🔄 <span id="mM">0</span> lượt</span><span class="hud">💎 <span id="mF">0</span>/'+set.pairs.length+'</span><button class="btn sm" id="mBack">☰</button></div>' +
-      '<div class="mgrid" id="mg">'+cards.map((c,i) => '<button class="mc" data-k="'+i+'"><span class="mc-in"><span class="mc-f">?</span><span class="mc-b'+(c.term?' term':'')+'">'+esc(c.t)+'</span></span></button>').join('')+'</div>';
+      '<div class="mgrid" id="mg">'+cards.map((c,i) => '<button class="mc" data-k="'+i+'" aria-label="Thẻ úp số '+(i+1)+'"><span class="mc-in" aria-hidden="true"><span class="mc-f">?</span><span class="mc-b'+(c.term?' term':'')+'">'+esc(c.t)+'</span></span></button>').join('')+'</div>';
     const tick = setInterval(() => { if(t0){ const e = $('#mT', v); if(e) e.textContent = fmtTime((Date.now()-t0)/1000); } }, 500);
-    registerCleanup(() => clearInterval(tick));
-    $('#mBack', v).onclick = () => { clearInterval(tick); menu(); };
+    const clearAll = () => { clearInterval(tick); timers.forEach(clearTimeout); timers = []; };
+    registerCleanup(clearAll);
+    $('#mBack', v).onclick = () => { clearAll(); menu(); };
     $('#mg', v).onclick = e => {
       const b = e.target.closest('.mc'); if(!b || lock || b.classList.contains('up') || b.classList.contains('done')) return;
       if(!t0) t0 = Date.now();
-      b.classList.add('up'); sfx('flip'); open.push(b);
+      const cardData = cards[+b.dataset.k];
+      b.classList.add('up'); b.setAttribute('aria-label', cardData.t); sfx('flip'); open.push(b);
       if(open.length === 2){
         moves++; $('#mM', v).textContent = moves; lock = true;
         const [a, c] = open, A = cards[+a.dataset.k], C = cards[+c.dataset.k];
         if(A.p === C.p && A.term !== C.term){
-          setTimeout(() => {
+          timers.push(setTimeout(() => {
             a.classList.add('done'); c.classList.add('done'); found++; $('#mF', v).textContent = found;
             sfx('ok'); open = []; lock = false;
             if(found === set.pairs.length){
-              clearInterval(tick);
+              clearAll();
               const n = set.pairs.length, stars = moves <= n+2 ? 3 : moves <= n*2 ? 2 : 1;
               if(!ST.best.match[set.id] || moves < ST.best.match[set.id]) ST.best.match[set.id] = moves;
               if(moves <= n+2) award('memory');
               addXP(stars === 3 ? 30 : 12, c);
               saveNow();
-              setTimeout(() => {
+              timers.push(setTimeout(() => {
                 v.innerHTML = resultCard({ title: stars===3?'Trí nhớ siêu đẳng! (+30 XP)':'Tìm đủ cặp!', stars, big: moves+' lượt', line: 'Tối thiểu '+n+' lượt' });
                 wireRes(v, () => play(si), () => play((si+1)%sets.length), menu);
                 confetti(); sfx('win');
-              }, 450);
+              }, 450));
             }
-          }, 350);
+          }, 350));
         } else {
-          setTimeout(() => { a.classList.add('miss'); c.classList.add('miss'); sfx('bad'); }, 350);
-          setTimeout(() => { a.classList.remove('up','miss'); c.classList.remove('up','miss'); open = []; lock = false; }, 1000);
+          timers.push(setTimeout(() => { a.classList.add('miss'); c.classList.add('miss'); sfx('bad'); }, 350));
+          timers.push(setTimeout(() => {
+            a.classList.remove('up','miss'); c.classList.remove('up','miss');
+            a.setAttribute('aria-label', 'Thẻ úp số '+(+a.dataset.k+1));
+            c.setAttribute('aria-label', 'Thẻ úp số '+(+c.dataset.k+1));
+            open = []; lock = false;
+          }, 1000));
         }
       }
     };
@@ -1206,7 +1272,7 @@ function viewSpeed(v){
     $('#spGo', v).onclick = start;
   }
   function start(){
-    const pool = shuffle(poolSrc); let qi = 0, score = 0, lives = 3, streak = 0, maxStreak = 0, right = 0, total = 0, left = DUR, busy = false, ended = false;
+    const pool = shuffle(poolSrc); let qi = 0, score = 0, lives = 3, streak = 0, maxStreak = 0, right = 0, total = 0, left = DUR, busy = false, ended = false, stepT = 0;
     const wrongs = [];
     v.innerHTML = '<div class="spd"><div class="spd-top"><div class="tring" id="tr"><b id="tl">60</b></div><div><div class="hearts" id="hs">❤️❤️❤️</div><span class="combo" id="cb">×1</span></div><div class="score-big"><b id="sc">0</b><span>điểm</span></div></div><div class="prog"><i id="pb" style="width:0"></i></div><div class="bcard" id="qc" style="margin-top:16px"></div></div>';
     const tick = setInterval(() => {
@@ -1218,12 +1284,14 @@ function viewSpeed(v){
     }, 100);
     const mult = () => Math.min(4, 1 + Math.floor(streak/3));
     function show(){
+      if(ended) return;
       if(qi >= pool.length) qi = 0;
       const q = pool[qi];
       const opts = shuffle(q.opts.map((t,i) => ({ t:String(t).replace(/^[A-D]\.\s*/,''), ok: i === (q.a != null ? q.a : q.ans) })));
       q._opts = opts;
-      $('#qc', v).innerHTML = '<span class="qtab">TỐC ĐỘ</span><div class="qtitle">'+esc(q.q)+'</div><div class="opts">'+opts.map((o,i) => '<button class="opt" data-i="'+i+'"><span class="k">'+(i+1)+'</span><span>'+esc(o.t)+'</span></button>').join('')+'</div>';
-      $('#pb', v).style.width = Math.min(100, total / pool.length * 100) + '%';
+      const qc = $('#qc', v); if(!qc) return;
+      qc.innerHTML = '<span class="qtab">TỐC ĐỘ</span><div class="qtitle">'+esc(q.q)+'</div><div class="opts">'+opts.map((o,i) => '<button class="opt" data-i="'+i+'"><span class="k">'+(i+1)+'</span><span>'+esc(o.t)+'</span></button>').join('')+'</div>';
+      const pb = $('#pb', v); if(pb) pb.style.width = Math.min(100, total / pool.length * 100) + '%';
       busy = false;
     }
     function ans(i){
@@ -1244,12 +1312,12 @@ function viewSpeed(v){
         $('#hs', v).innerHTML = '❤️'.repeat(Math.max(0,lives)) + '🖤'.repeat(Math.max(0,3-lives));
       }
       $('#sc', v).textContent = score;
-      setTimeout(() => { if(lives <= 0) end(); else { qi++; show(); } }, opts[i].ok ? 360 : 900);
+      stepT = setTimeout(() => { if(ended) return; if(lives <= 0) end(); else { qi++; show(); } }, opts[i].ok ? 360 : 900);
     }
     $('#qc', v).onclick = e => { const b = e.target.closest('.opt'); if(b) ans(+b.dataset.i); };
-    const onKey = e => { if(/^[1-4]$/.test(e.key)){ const b = $$('.opt', v)[+e.key-1]; if(b) ans(+e.key-1); } };
+    const onKey = e => { if(!isTypingTarget(e.target) && /^[1-4]$/.test(e.key)){ const b = $$('.opt', v)[+e.key-1]; if(b) ans(+e.key-1); } };
     addEventListener('keydown', onKey);
-    const stop = () => { clearInterval(tick); removeEventListener('keydown', onKey); };
+    const stop = () => { clearInterval(tick); clearTimeout(stepT); removeEventListener('keydown', onKey); };
     registerCleanup(stop);
     function end(){
       if(ended) return; ended = true; stop();
@@ -1313,10 +1381,10 @@ function viewExam(v){
             '<div class="tf-list">'+it.q.items.map((st,ii) => '<div class="tf-item" data-ii="'+ii+'"><div class="tf-row"><div class="tf-txt"><b>'+L[ii]+')</b> '+esc(st.t)+'</div><div class="tf-btns"><button class="tf-btn" data-ex-tf="'+key+'" data-ii="'+ii+'" data-v="true">Đúng</button><button class="tf-btn" data-ex-tf="'+key+'" data-ii="'+ii+'" data-v="false">Sai</button></div></div><div class="tf-why" hidden></div></div>').join('')+'</div></div>';
         } else if(it.type === 'short'){
           html += '<div class="bcard exam-q" data-k="'+key+'"><span class="qtab">TRẢ LỜI NGẮN</span><div class="qtitle">'+esc(it.q.q)+'</div>' +
-            '<div class="short-row"><input class="short-inp" data-ex-short="'+key+'" type="text" inputmode="decimal" placeholder="Nhập số"><span class="short-unit">'+esc(it.q.unit||'')+'</span></div><div class="ex-fb" hidden></div></div>';
+            '<div class="short-row"><input class="short-inp" id="exS_'+si+'_'+qi+'" data-ex-short="'+key+'" type="text" inputmode="decimal" placeholder="Nhập số" aria-label="Đáp án trả lời ngắn"><span class="short-unit">'+esc(it.q.unit||'')+'</span></div><div class="ex-fb" hidden></div></div>';
         } else if(it.type === 'essay'){
           html += '<div class="bcard exam-q" data-k="'+key+'"><span class="qtab">TỰ LUẬN ('+it.pts.toFixed(2).replace('.',',')+' đ ước lượng)</span><div class="qtitle">'+esc(it.q.q)+'</div>' +
-            '<textarea data-ex-essay="'+key+'" style="width:100%;min-height:130px;margin-top:10px;border:2px solid var(--ink);padding:10px;background:var(--surface)" placeholder="Viết ý trả lời của bạn…"></textarea>' +
+            '<textarea id="exE_'+si+'_'+qi+'" data-ex-essay="'+key+'" style="width:100%;min-height:130px;margin-top:10px;border:2px solid var(--ink);padding:10px;background:var(--surface)" placeholder="Viết ý trả lời của bạn…" aria-label="Bài làm tự luận"></textarea>' +
             '<div class="ex-fb" hidden></div></div>';
         }
       });
@@ -1327,7 +1395,7 @@ function viewExam(v){
     const tt = setInterval(() => {
       left--; const el = $('#exTmr', v);
       if(el){ el.textContent = fmtTime(left); el.classList.toggle('warn', left <= 120); }
-      if(left <= 0) submit();
+      if(left <= 0) submit(true);
     }, 1000);
     registerCleanup(() => clearInterval(tt));
 
@@ -1346,10 +1414,16 @@ function viewExam(v){
         $$('.tf-btn', row).forEach(x => x.classList.toggle('on', x === tf));
       }
     };
-    $('#exSub', v).onclick = submit;
+    $('#exSub', v).onclick = () => submit(false);
 
-    function submit(){
-      if(submitted) return; submitted = true; clearInterval(tt);
+    function submit(auto){
+      if(submitted) return;
+      if(!auto){
+        const hasAny = Object.keys(ans.mcq).length || Object.keys(ans.tf).length || $$('[data-ex-short],[data-ex-essay]', v).some(el => el.value.trim());
+        if(!hasAny && !confirm('Bạn chưa trả lời câu nào. Vẫn muốn nộp bài?')) return;
+      }
+      submitted = true; clearInterval(tt);
+      const sb = $('#exSub', v); if(sb){ sb.disabled = true; sb.textContent = '✓ Đã nộp bài'; }
       let tnScore = 0, tnMax = 0, tlEst = 0, tlMax = 0;
       ex.sections.forEach((sec, si) => {
         sec.items.forEach((it, qi) => {
@@ -1387,7 +1461,9 @@ function viewExam(v){
             const est = Math.round(ratio * it.pts * 4) / 4;
             tlEst += est;
             const fb = $('.ex-fb', box); fb.hidden = false;
-            fb.innerHTML = '<div class="why-box"><b>Tự luận (ước lượng): '+hit+'/'+res.length+' ý → '+est.toFixed(2).replace('.',',')+'/'+it.pts.toFixed(2).replace('.',',')+' đ</b><div class="rich" style="margin-top:8px">'+renderBlocks(it.q.model||[],'hl')+'</div></div>';
+            fb.innerHTML = '<div class="why-box"><b>Tự luận (ước lượng): '+hit+'/'+res.length+' ý → '+est.toFixed(2).replace('.',',')+'/'+it.pts.toFixed(2).replace('.',',')+' đ</b>' +
+              '<div class="ideas" style="margin:8px 0">'+res.map(r => '<div class="idea '+(r.hit?'hit':'miss')+'"><span class="ck">'+(r.hit?'✓':'✕')+'</span><span>'+esc(r.t)+'</span></div>').join('')+'</div>' +
+              '<div class="rich" style="margin-top:8px">'+renderBlocks(it.q.model||[],'hl')+'</div></div>';
           }
         });
       });
@@ -1424,12 +1500,15 @@ const BUILTIN_VIEWS = {
 };
 
 function paintModebar(cur){
-  $('#modebar').innerHTML = CFG.modes.map(m =>
+  const bar = $('#modebar');
+  bar.innerHTML = CFG.modes.map(m =>
     '<a class="mtab'+(m.id===cur?' on':'')+'" href="#/'+m.id+'"'+(m.id===cur?' aria-current="page"':'')+'><span class="ic" aria-hidden="true">'+m.ic+'</span>'+esc(m.name)+'</a>'
   ).join('');
-  const on = $('.mtab.on');
-  if(on && on.scrollIntoView) on.scrollIntoView({ block:'nearest', inline:'center', behavior:'auto' });
+  const on = $('.mtab.on', bar);
+  if(on) bar.scrollLeft = Math.max(0, on.offsetLeft - bar.clientWidth/2 + on.offsetWidth/2);
 }
+
+const safeDec = s => { try{ return decodeURIComponent(s); }catch(e){ return s; } };
 
 function route(){
   runCleanups();
@@ -1442,7 +1521,7 @@ function route(){
   v.className = 'view';
   app.appendChild(v);
   const fn = PLUGINS[id] || BUILTIN_VIEWS[id] || viewOverview;
-  fn(v, parts.slice(1).map(decodeURIComponent));
+  fn(v, parts.slice(1).map(safeDec));
   const mObj = CFG.modes.find(m => m.id === id);
   document.title = (mObj ? mObj.name : 'Tổng quan') + ' · ' + CFG.title + ' — THCS FPT';
 }
@@ -1518,10 +1597,16 @@ function start(cfg){
   $('#sndBtn').onclick = () => { ST.sound = !ST.sound; saveNow(); paintSnd(); sfx('ok'); };
   paintSnd();
 
+  let updateBranchUI = () => {};
   // Branch switcher
   if(CFG.branches){
-    const updateBranchUI = () => {
-      $$('#branchSeg button').forEach(b => b.classList.toggle('on', b.dataset.b === ST.branch));
+    updateBranchUI = () => {
+      $$('#branchSeg button').forEach(b => {
+        const on = b.dataset.b === ST.branch;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      document.body.dataset.branch = ST.branch || 'all';
       const bObj = CFG.branches.find(b => b.id === ST.branch);
       if(bObj && bObj.theme) setTheme(bObj.theme);
       const bn = $('#branchNote'); if(bn) bn.textContent = bObj && bObj.note ? bObj.note : '';
@@ -1533,10 +1618,28 @@ function start(cfg){
     };
   }
 
+  // Global delegated Cloze (.cz) click & Enter/Space reveal for Notes & Flashcards
+  if(!global._hubCzWired){
+    global._hubCzWired = true;
+    document.addEventListener('click', e => {
+      const cz = e.target.closest('.cz');
+      if(cz){ e.stopPropagation(); toggleCloze(cz); }
+    });
+    document.addEventListener('keydown', e => {
+      const cz = e.target.closest && e.target.closest('.cz');
+      if(cz && (e.key === 'Enter' || e.key === ' ')){
+        e.preventDefault(); e.stopPropagation(); toggleCloze(cz);
+      }
+    });
+  }
+
   $('#resetProgBtn').onclick = () => {
     if(!confirm('Xóa toàn bộ tiến độ và XP của môn ' + CFG.title + '?')) return;
-    try{ localStorage.removeItem(KEY); }catch(e){}
-    loadST(); refreshStats(); route(); toast('🔄', 'Đã đặt lại tiến độ.');
+    try{
+      localStorage.removeItem(KEY);
+      Object.keys(localStorage).forEach(k => { if(k.startsWith(KEY + ':draft:')) localStorage.removeItem(k); });
+    }catch(e){}
+    loadST(); updateBranchUI(); refreshStats(); route(); toast('🔄', 'Đã đặt lại tiến độ.');
   };
 
   addEventListener('hashchange', route);

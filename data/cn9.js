@@ -48,8 +48,8 @@ const FIG_C22 = `<svg viewBox="0 0 380 200" width="380" height="200" xmlns="http
   <!-- Cầu chì -->
   <line x1="108" y1="38" x2="108" y2="164" stroke="#E11B22" stroke-width="2"/><rect x="101" y="76" width="14" height="28" fill="#fff" stroke="#10243A" stroke-width="2"/>
   <!-- CT 2 cực + CT 3 cực -->
-  <line x1="108" y1="122" x2="132" y2="122" stroke="#E11B22" stroke-width="2"/><circle cx="144" cy="122" r="12" fill="#fff" stroke="#10243A" stroke-width="1.8"/><line x1="138" y1="122" x2="152" y2="115" stroke="#10243A" stroke-width="2"/>
-  <line x1="108" y1="164" x2="132" y2="164" stroke="#E11B22" stroke-width="2"/><circle cx="144" cy="164" r="12" fill="#fff" stroke="#10243A" stroke-width="1.8"/><line x1="138" y1="164" x2="152" y2="157" stroke="#10243A" stroke-width="2"/>
+  <line x1="108" y1="122" x2="132" y2="122" stroke="#E11B22" stroke-width="2"/><circle cx="144" cy="122" r="12" fill="#fff" stroke="#10243A" stroke-width="1.8"/><circle cx="137" cy="122" r="2.2" fill="#10243A"/><circle cx="152" cy="122" r="2.2" fill="none" stroke="#10243A" stroke-width="1.6"/><line x1="137" y1="122" x2="151" y2="115" stroke="#10243A" stroke-width="2"/>
+  <line x1="108" y1="164" x2="132" y2="164" stroke="#E11B22" stroke-width="2"/><circle cx="144" cy="164" r="12" fill="#fff" stroke="#10243A" stroke-width="1.8"/><circle cx="136" cy="164" r="2.2" fill="#10243A"/><circle cx="151" cy="157" r="2.1" fill="none" stroke="#10243A" stroke-width="1.5"/><circle cx="151" cy="171" r="2.1" fill="none" stroke="#10243A" stroke-width="1.5"/><line x1="136" y1="164" x2="151" y2="157" stroke="#10243A" stroke-width="2"/>
   <!-- 2 bóng đèn -->
   <line x1="156" y1="122" x2="215" y2="122" stroke="#E11B22" stroke-width="2"/><line x1="215" y1="122" x2="215" y2="74" stroke="#E11B22" stroke-width="2"/>
   <line x1="156" y1="160" x2="318" y2="160" stroke="#E11B22" stroke-width="2"/><line x1="318" y1="160" x2="318" y2="74" stroke="#E11B22" stroke-width="2"/>
@@ -149,7 +149,7 @@ window.CN9 = {
         { h:'2. Thiết bị lấy điện & Thông số kĩ thuật' },
         { ul: [
           '[[Thiết bị lấy điện]]: gồm [[ổ cắm điện]] (cố định trên tường/bảng điện) và [[phích cắm điện]] (nối với đồ dùng điện).',
-          '[[Thông số kĩ thuật]] (ví dụ `6 A – 250 V`): chỉ [[dòng điện định mức 6 A]] và [[điện áp định mức 250 V]]. Khi lựa chọn cần bảo đảm thông số thiết bị lớn hơn dòng điện làm việc thực tế.'
+          '[[Thông số kĩ thuật]] (ví dụ 6 A – 250 V): chỉ [[dòng điện định mức 6 A]] và [[điện áp định mức 250 V]]. Khi lựa chọn cần bảo đảm thông số thiết bị lớn hơn dòng điện làm việc thực tế.'
         ] }
       ]
     },
@@ -191,7 +191,7 @@ window.CN9 = {
       title:'Bài 4: Vật liệu, thiết bị và dụng cụ lắp đặt',
       blocks: [
         { ul: [
-          '[[Tiết diện dây dẫn điện]]: chọn dựa theo [[cường độ dòng điện tiêu thụ]] ($I = P : U$ với $U = 220\\text{ V}$).',
+          '[[Tiết diện dây dẫn điện]]: chọn dựa theo [[cường độ dòng điện tiêu thụ]] (I = P : U với U = 220 V).',
           '[[Băng dính cách điện]]: dùng để bọc cách điện các mối nối dây dẫn.',
           '[[Ống luồn dây PVC]]: bảo vệ dây dẫn; ở khu vực ẩm và nhiệt độ cao (bếp, phòng tắm) ưu tiên vật liệu [[chịu nhiệt, chống ẩm tốt, độ bền cơ học cao]] và nguồn gốc rõ ràng.',
           '[[Kìm tuốt dây]]: dụng cụ đúng kĩ thuật để bóc lớp vỏ cách điện mà không làm xước hay đứt lõi đồng.',

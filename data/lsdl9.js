@@ -4,36 +4,36 @@
    Câu hỏi và phương án chép nguyên văn từ PDF; bài mẫu tự luận từ DOCX + PDF.
    ===================================================================== */
 (function(){
-const FIG_H63 = `<svg viewBox="0 0 640 235" width="640" height="235" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hình 6.3. Quá trình ra đời của ba tổ chức cộng sản">
-  <rect x="0" y="0" width="640" height="235" rx="10" fill="#fff"/>
-  <rect x="18" y="14" width="188" height="72" rx="8" fill="#FFF3E0" stroke="#C0392B" stroke-width="2"/>
-  <text x="112" y="33" text-anchor="middle" font-size="11.5" font-weight="700" fill="#10243A">Các đại biểu của Hội Việt Nam</text>
-  <text x="112" y="48" text-anchor="middle" font-size="11.5" font-weight="700" fill="#10243A">Cách mạng Thanh niên ở Bắc Kì</text>
-  <text x="112" y="63" text-anchor="middle" font-size="11.5" font-weight="700" fill="#10243A">họp tại Hà Nội tuyên bố thành lập</text>
-  <text x="112" y="78" text-anchor="middle" font-size="11.5" font-weight="800" fill="#C0392B">Đông Dương Cộng sản đảng.</text>
+const FIG_H63 = `<svg viewBox="0 0 680 245" width="680" height="245" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hình 6.3. Quá trình ra đời của ba tổ chức cộng sản">
+  <rect x="0" y="0" width="680" height="245" rx="10" fill="#fff"/>
+  <rect x="12" y="14" width="212" height="74" rx="8" fill="#FFF3E0" stroke="#C0392B" stroke-width="2"/>
+  <text x="118" y="33" text-anchor="middle" font-size="10.8" font-weight="700" fill="#10243A">Các đại biểu của Hội Việt Nam</text>
+  <text x="118" y="48" text-anchor="middle" font-size="10.8" font-weight="700" fill="#10243A">Cách mạng Thanh niên ở Bắc Kì</text>
+  <text x="118" y="63" text-anchor="middle" font-size="10.8" font-weight="700" fill="#10243A">họp tại Hà Nội tuyên bố thành lập</text>
+  <text x="118" y="79" text-anchor="middle" font-size="11" font-weight="800" fill="#C0392B">Đông Dương Cộng sản đảng.</text>
 
-  <rect x="216" y="130" width="212" height="76" rx="8" fill="#FFF3E0" stroke="#C0392B" stroke-width="2"/>
-  <text x="322" y="149" text-anchor="middle" font-size="11.5" font-weight="700" fill="#10243A">Các cán bộ tiên tiến của Hội Việt Nam</text>
-  <text x="322" y="164" text-anchor="middle" font-size="11.5" font-weight="700" fill="#10243A">Cách mạng Thanh niên tại Tổng bộ</text>
-  <text x="322" y="179" text-anchor="middle" font-size="11.5" font-weight="700" fill="#10243A">và Kì bộ Nam Kì quyết định thành lập</text>
-  <text x="322" y="194" text-anchor="middle" font-size="11.5" font-weight="800" fill="#C0392B">An Nam Cộng sản đảng.</text>
+  <rect x="220" y="132" width="240" height="78" rx="8" fill="#FFF3E0" stroke="#C0392B" stroke-width="2"/>
+  <text x="340" y="151" text-anchor="middle" font-size="10.8" font-weight="700" fill="#10243A">Các cán bộ tiên tiến của Hội Việt Nam</text>
+  <text x="340" y="166" text-anchor="middle" font-size="10.8" font-weight="700" fill="#10243A">Cách mạng Thanh niên tại Tổng bộ</text>
+  <text x="340" y="181" text-anchor="middle" font-size="10.8" font-weight="700" fill="#10243A">và Kì bộ Nam Kì quyết định thành lập</text>
+  <text x="340" y="197" text-anchor="middle" font-size="11" font-weight="800" fill="#C0392B">An Nam Cộng sản đảng.</text>
 
-  <rect x="424" y="14" width="198" height="72" rx="8" fill="#FFF3E0" stroke="#C0392B" stroke-width="2"/>
-  <text x="523" y="33" text-anchor="middle" font-size="11.5" font-weight="700" fill="#10243A">Những đảng viên cấp tiến trong</text>
-  <text x="523" y="48" text-anchor="middle" font-size="11.5" font-weight="700" fill="#10243A">Tân Việt Cách mạng đảng đã họp ở</text>
-  <text x="523" y="63" text-anchor="middle" font-size="11.5" font-weight="700" fill="#10243A">Sài Gòn và thành lập</text>
-  <text x="523" y="78" text-anchor="middle" font-size="11.5" font-weight="800" fill="#C0392B">Đông Dương Cộng sản liên đoàn.</text>
+  <rect x="454" y="14" width="214" height="74" rx="8" fill="#FFF3E0" stroke="#C0392B" stroke-width="2"/>
+  <text x="561" y="33" text-anchor="middle" font-size="10.8" font-weight="700" fill="#10243A">Những đảng viên cấp tiến trong</text>
+  <text x="561" y="48" text-anchor="middle" font-size="10.8" font-weight="700" fill="#10243A">Tân Việt Cách mạng đảng đã họp ở</text>
+  <text x="561" y="63" text-anchor="middle" font-size="10.8" font-weight="700" fill="#10243A">Sài Gòn và thành lập</text>
+  <text x="561" y="79" text-anchor="middle" font-size="11" font-weight="800" fill="#C0392B">Đông Dương Cộng sản liên đoàn.</text>
 
-  <line x1="20" y1="108" x2="608" y2="108" stroke="#008DDE" stroke-width="6"/>
-  <polygon points="604,98 626,108 604,118" fill="#008DDE"/>
-  <line x1="112" y1="86" x2="112" y2="122" stroke="#D35400" stroke-width="2"/>
-  <line x1="322" y1="96" x2="322" y2="130" stroke="#D35400" stroke-width="2"/>
-  <line x1="523" y1="86" x2="523" y2="122" stroke="#D35400" stroke-width="2"/>
+  <line x1="16" y1="110" x2="646" y2="110" stroke="#008DDE" stroke-width="6"/>
+  <polygon points="642,100 666,110 642,120" fill="#008DDE"/>
+  <line x1="118" y1="88" x2="118" y2="122" stroke="#D35400" stroke-width="2"/>
+  <line x1="340" y1="98" x2="340" y2="132" stroke="#D35400" stroke-width="2"/>
+  <line x1="561" y1="88" x2="561" y2="122" stroke="#D35400" stroke-width="2"/>
 
-  <rect x="74" y="116" width="76" height="22" rx="4" fill="#E67E22"/><text x="112" y="131" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">6 – 1929</text>
-  <rect x="284" y="84" width="76" height="22" rx="4" fill="#E67E22"/><text x="322" y="99" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">8 – 1929</text>
-  <rect x="485" y="116" width="76" height="22" rx="4" fill="#E67E22"/><text x="523" y="131" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">9 – 1929</text>
-  <text x="320" y="226" text-anchor="middle" font-size="12" font-weight="800" fill="#10243A">Hình 6.3. Quá trình ra đời của ba tổ chức cộng sản</text>
+  <rect x="80" y="118" width="76" height="22" rx="4" fill="#E67E22"/><text x="118" y="133" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">6 – 1929</text>
+  <rect x="302" y="86" width="76" height="22" rx="4" fill="#E67E22"/><text x="340" y="101" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">8 – 1929</text>
+  <rect x="523" y="118" width="76" height="22" rx="4" fill="#E67E22"/><text x="561" y="133" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">9 – 1929</text>
+  <text x="340" y="234" text-anchor="middle" font-size="12" font-weight="800" fill="#10243A">Hình 6.3. Quá trình ra đời của ba tổ chức cộng sản</text>
 </svg>`;
 
 const FIG_DIA_C3 = `<svg viewBox="0 0 560 148" width="560" height="148" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bảng sản lượng khai thác một số khoáng sản 2010–2024">
@@ -711,7 +711,7 @@ window.LSDL9 = {
       hint: '4 ý theo Bài 6 mục 2b (sự kiện trọng đại, kết hợp 3 yếu tố, chấm dứt khủng hoảng, bộ phận khăng khít).',
       ideas: [
         { k: 'Sự kiện chính trị trọng đại, bước ngoặt lịch sử', alts: 'trong dai|buoc ngoat lich su' },
-        { k: 'Kết hợp chủ nghĩa Mác – Lê-nin với phong trào công nhân và phong trào yêu nước', alts: 'mac' },
+        { k: 'Kết hợp chủ nghĩa Mác – Lê-nin với phong trào công nhân và phong trào yêu nước', alts: 'chu nghia mac|mac - le-nin|mac le-nin|mac lenin|mac-lenin' },
         { k: 'Chấm dứt khủng hoảng về đường lối cứu nước và giai cấp lãnh đạo', alts: 'khung hoang' },
         { k: 'Bộ phận khăng khít của cách mạng thế giới; bước chuẩn bị tất yếu đầu tiên', alts: 'khang khit|chuan bi tat yeu' }
       ],
@@ -748,7 +748,7 @@ window.LSDL9 = {
       ideas: [
         { k: 'Phá tan xiềng xích Pháp và Nhật, chấm dứt chế độ quân chủ', alts: 'xieng xich|quan chu' },
         { k: 'Mở ra kỉ nguyên độc lập, tự do dưới chế độ dân chủ cộng hoà', alts: 'doc lap|dan chu cong hoa|ki nguyen' },
-        { k: 'Cổ vũ các dân tộc thuộc địa, đặc biệt là Cam-pu-chia và Lào', alts: 'thuoc dia|cam-pu-chia|lao' }
+        { k: 'Cổ vũ các dân tộc thuộc địa, đặc biệt là Cam-pu-chia và Lào', alts: 'thuoc dia|cam-pu-chia|campuchia|nuoc lao|va lao|hai nuoc' }
       ],
       model: [
         { ul: [
@@ -823,7 +823,7 @@ window.LSDL9 = {
       q: 'Câu 2. Chứng minh các nhân tố kinh tế - xã hội có vai trò quan trọng đối với sự phát triển và phân bố công nghiệp ở nước ta.',
       hint: 'Dân cư & lao động (100,3 triệu người 2024), chính sách, thị trường, KHCN–vốn–CSVC kĩ thuật, hạn chế.',
       ideas: [
-        { k: 'Dân cư và lao động (100,3 triệu người 2024; trình độ nâng lên; làng nghề tay nghề cao)', alts: 'dan cu|lao dong|100,3' },
+        { k: 'Dân cư và lao động (100,3 triệu người 2024; trình độ nâng lên; làng nghề tay nghề cao)', alts: 'dan cu|lao dong|100,3|100.3' },
         { k: 'Chính sách (phân bố không gian, chuyển dịch cơ cấu, ngành ưu tiên, môi trường đầu tư)', alts: 'chinh sach' },
         { k: 'Thị trường trong nước và quốc tế mở rộng, hiệp định thương mại tự do', alts: 'thi truong|hiep dinh' },
         { k: 'KHCN, vốn, cơ sở vật chất kĩ thuật (tự động hóa, nano, vật liệu mới, sinh học)', alts: 'khoa hoc cong nghe|khcn|von|co so vat chat' },
@@ -863,8 +863,8 @@ window.LSDL9 = {
       q: 'Câu 4. Cho bảng số liệu Giá trị xuất khẩu hàng hóa Việt Nam 2000–2024 (14,5 / 72,2 / 282,6 / 405,9 tỉ USD). a) Nhận xét sự thay đổi. b) Phân tích một số xu hướng phát triển mới của ngành thương mại nước ta.',
       hint: 'a) Tăng liên tục +391,4 tỉ (~28 lần); từng giai đoạn +57,7 / +210,4 / +123,3. b) TMĐT chủ đạo, đa dạng phương thức, cải thiện môi trường KD, xuất khẩu chế biến sâu, đa dạng thị trường.',
       ideas: [
-        { k: 'Tăng liên tục và nhanh (2000–2024 tăng 391,4 tỉ USD, gấp khoảng 28 lần)', alts: 'tang lien tuc|391,4|28 lan' },
-        { k: 'Giai đoạn 2000–2010 (+57,7), 2010–2020 (+210,4 mạnh nhất), 2020–2024 (+123,3)', alts: '57,7|210,4|123,3' },
+        { k: 'Tăng liên tục và nhanh (2000–2024 tăng 391,4 tỉ USD, gấp khoảng 28 lần)', alts: 'tang lien tuc|391,4|391.4|28 lan' },
+        { k: 'Giai đoạn 2000–2010 (+57,7), 2010–2020 (+210,4 mạnh nhất), 2020–2024 (+123,3)', alts: '57,7|57.7|210,4|210.4|123,3|123.3' },
         { k: 'Thương mại điện tử phát triển mạnh / thành hình thức chủ đạo', alts: 'thuong mai dien tu' },
         { k: 'Đa dạng phương thức kinh doanh, văn minh hiện đại, cải thiện môi trường kinh doanh', alts: 'da dang|hien dai|moi truong' },
         { k: 'Tăng xuất khẩu chế biến sâu, đa dạng hoá thị trường, nâng chất lượng nhân lực', alts: 'che bien sau|thi truong|nhan luc' }
@@ -891,8 +891,8 @@ window.LSDL9 = {
       hint: 'a) Tăng nhưng có biến động (+2,9; -1,3; +13,9); cao nhất 2024, thấp nhất 2000, gấp ~8,4 lần. b) Du lịch bền vững, chuyển đổi số, đa dạng sản phẩm, du lịch văn hoá, quốc tế & nội địa.',
       ideas: [
         { k: 'Nhìn chung tăng nhưng có biến động qua các năm', alts: 'bien dong' },
-        { k: '2000–2010 tăng 2,9 triệu; 2010–2020 giảm 1,3 triệu; 2020–2024 tăng nhanh 13,9 triệu', alts: '2,9|1,3|13,9' },
-        { k: 'Cao nhất năm 2024 (17,6 triệu), thấp nhất năm 2000 (2,1 triệu), gấp khoảng 8,4 lần', alts: '8,4|17,6|2,1' },
+        { k: '2000–2010 tăng 2,9 triệu; 2010–2020 giảm 1,3 triệu; 2020–2024 tăng nhanh 13,9 triệu', alts: '2,9|2.9|1,3|1.3|13,9|13.9' },
+        { k: 'Cao nhất năm 2024 (17,6 triệu), thấp nhất năm 2000 (2,1 triệu), gấp khoảng 8,4 lần', alts: '8,4|8.4|17,6|17.6|2,1|2.1' },
         { k: 'Phát triển du lịch bền vững, tăng trưởng xanh, ngành kinh tế mũi nhọn', alts: 'ben vung|mui nhon|tang truong xanh' },
         { k: 'Tăng cường chuyển đổi số, đa dạng hoá sản phẩm, chú trọng du lịch văn hoá, quốc tế & nội địa', alts: 'chuyen doi so|da dang|van hoa|noi dia' }
       ],
