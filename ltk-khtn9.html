@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Khoa học tự nhiên 9 — THCS Lý Thường Kiệt</title>
+<meta name="description" content="Ôn tập Cuối kì I KHTN 9 (THCS Lý Thường Kiệt): 3 phân môn Vật lí (Bài 1–10 · 3,0đ), Hóa học (Bài 22–29 · 4,5đ), Sinh học (Bài 36–41 · 2,5đ) kèm phòng thí nghiệm quang học, hóa hữu cơ và di truyền.">
+<meta name="theme-color" content="#0B7285">
+<link rel="icon" href="assets/img/favicon.svg">
+<link rel="stylesheet" href="thcs9/hub.css">
+<style>
+  html[data-theme="dark"] body{--accent-txt:#5FE3E8}
+  html[data-theme="dark"] body[data-branch="ly"]{--accent-txt:#6AC8FF}
+  html[data-theme="dark"] body[data-branch="hoa"]{--accent-txt:#FFA66B}
+  html[data-theme="dark"] body[data-branch="sinh"]{--accent-txt:#5FE394}
+  @media (prefers-color-scheme:dark){
+    html:not([data-theme="light"]) body{--accent-txt:#5FE3E8}
+    html:not([data-theme="light"]) body[data-branch="ly"]{--accent-txt:#6AC8FF}
+    html:not([data-theme="light"]) body[data-branch="hoa"]{--accent-txt:#FFA66B}
+    html:not([data-theme="light"]) body[data-branch="sinh"]{--accent-txt:#5FE394}
+  }
+  .lab-grid{display:grid;gap:16px}
+  @media(min-width:900px){.lab-grid{grid-template-columns:1.25fr 1fr;align-items:start}}
+  .ctrl-row{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin:10px 0}
+  .ctrl-box{background:var(--surface-2);border:1.5px solid var(--line);border-radius:var(--r-sm);padding:8px 10px}
+  .ctrl-box label{display:flex;justify-content:space-between;font-size:.8rem;font-weight:800;margin-bottom:4px}
+  .ctrl-box input[type=range]{width:100%}
+  .chem-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+  .react-btn{border:2px solid var(--ink);background:var(--surface);border-radius:var(--r-md);padding:10px 12px;text-align:left;transition:transform .15s,background .15s}
+  .react-btn:hover{transform:translateY(-2px);background:var(--surface-2)}
+  .react-btn.yes{border-color:var(--ok);background:var(--ok-bg)}
+  .react-btn.no{border-color:var(--bad);background:var(--bad-bg)}
+  .codon-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .codon-pill{border:2px solid var(--ink);border-radius:8px;padding:5px 9px;font-family:ui-monospace,monospace;font-weight:800;font-size:.82rem;background:var(--surface-2);text-align:center}
+  .codon-pill small{display:block;font-family:var(--font);font-size:.7rem;color:var(--ink-2);font-weight:700}
+  .codon-pill.start{background:#E4F2E9;border-color:#1E9E5A;color:#157842}
+  .codon-pill.stop{background:#FBE3E7;border-color:#C82333;color:#A1251B}
+  .stage-box{display:grid;gap:12px;grid-template-columns:1fr 1fr;padding:18px;border-radius:var(--r-md);border:2.5px solid var(--ink);transition:background .3s}
+  .shirt-card{border:2.5px solid var(--ink);border-radius:var(--r-md);padding:16px;text-align:center;color:#fff;transition:background .3s,color .3s}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="data/ltk-khtn9.js"></script>
+<script src="thcs9/hub.js"></script>
+<script>
+(function(){
+'use strict';
+const { $, $$, esc } = HubEngine.utils;
+const { award, addXP } = HubEngine.state;
+const { toast, flash, sfx } = HubEngine.fx;
+
+const SVG_ATOM = `<svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g stroke="#fff" fill="none" stroke-width="1.6"><ellipse cx="610" cy="160" rx="135" ry="48" transform="rotate(-24 610 160)"/><ellipse cx="610" cy="160" rx="135" ry="48" transform="rotate(36 610 160)"/><ellipse cx="610" cy="160" rx="135" ry="48" transform="rotate(96 610 160)"/><circle cx="610" cy="160" r="14" fill="#fff"/></g></svg>`;
+const SVG_WAVE = `<svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g stroke="#fff" fill="none" stroke-width="1.8"><path d="M0 160 Q120 40 240 160 T480 160 T720 160 T960 160"/><line x1="0" y1="160" x2="800" y2="160" stroke-dasharray="6 5"/><circle cx="620" cy="160" r="45"/><circle cx="620" cy="160" r="85"/></g></svg>`;
+const SVG_BENZ = `<svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g stroke="#fff" fill="none" stroke-width="1.7"><polygon points="610,75 675,112 675,188 610,225 545,188 545,112"/><circle cx="610" cy="150" r="40"/><line x1="675" y1="112" x2="740" y2="75"/><line x1="545" y1="188" x2="480" y2="225"/></g></svg>`;
+const SVG_DNA = `<svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g stroke="#fff" fill="none" stroke-width="1.8"><path d="M520 20 C 660 80, 520 140, 660 200 C 520 260, 660 300, 560 320"/><path d="M660 20 C 520 80, 660 140, 520 200 C 660 260, 520 300, 620 320"/><line x1="550" y1="50" x2="630" y2="50"/><line x1="545" y1="110" x2="635" y2="110"/><line x1="545" y1="170" x2="635" y2="170"/><line x1="550" y1="230" x2="630" y2="230"/></g></svg>`;
+
+const THEMES = {
+  all:  { accent:'#0B7285', accent2:'#2B8A3E', accentInk:'#ffffff', accentTxt:'#095B6B', heroBg:'linear-gradient(120deg,#085463 0%,#0B7285 52%,#2B8A3E 135%)', heroSvg: SVG_ATOM },
+  ly:   { accent:'#0651A0', accent2:'#008DDE', accentInk:'#ffffff', accentTxt:'#054385', heroBg:'linear-gradient(120deg,#043A75 0%,#0651A0 55%,#008DDE 135%)', heroSvg: SVG_WAVE },
+  hoa:  { accent:'#D35400', accent2:'#C0392B', accentInk:'#ffffff', accentTxt:'#A84100', heroBg:'linear-gradient(120deg,#8C3300 0%,#D35400 55%,#C0392B 135%)', heroSvg: SVG_BENZ },
+  sinh: { accent:'#2B8A3E', accent2:'#1E9E5A', accentInk:'#ffffff', accentTxt:'#1E6B2E', heroBg:'linear-gradient(120deg,#1B5E29 0%,#2B8A3E 55%,#12B886 135%)', heroSvg: SVG_DNA }
+};
+
+/* ================== PLUGIN 1: PHÒNG THÍ NGHIỆM QUANG HỌC (VẬT LÍ) ================== */
+HubEngine.registerPlugin('quang-hoc', function(v){
+  let tab = 'lens'; // lens | color
+  let lensType = 'conv'; // conv | div | fig2
+  let f = 10, d = 30, h = 2;
+  let stageLight = 'blue'; // white | blue | red | green
+
+  function rayOpticsSVG(){
+    const W = 580, H = 260, ox = 290, oy = 140;
+    if(lensType === 'fig2'){
+      // Câu 4 Hình 2: Ảnh A'B' ảo cùng chiều lớn hơn vật AB (h'=2h), kính đặt bên phải AB
+      // A'(130,140), B'(130,56) [h'=84]; A(200,140), B(200,98) [h=42]
+      // => Đường B'B cắt trục chính tại O(270,140); BI(200,98)->(270,98); B'I cắt trục chính tại F'(410,140); F đối xứng ở (130,140)
+      return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Phép vẽ Hình 2 xác định quang tâm O và tiêu điểm F">
+        <rect width="${W}" height="${H}" rx="10" fill="#fff"/>
+        <line x1="20" y1="${oy}" x2="${W-20}" y2="${oy}" stroke="#10243A" stroke-width="1.8"/>
+        <line x1="130" y1="${oy}" x2="130" y2="56" stroke="#008DDE" stroke-width="2.6" stroke-dasharray="5 3"/><polygon points="130,49 125,59 135,59" fill="#008DDE"/>
+        <text x="130" y="${oy+18}" text-anchor="middle" font-size="12" font-weight="800" fill="#008DDE">A'</text><text x="130" y="44" text-anchor="middle" font-size="12" font-weight="800" fill="#008DDE">B'</text>
+        <line x1="200" y1="${oy}" x2="200" y2="98" stroke="#C0392B" stroke-width="2.6"/><polygon points="200,92 195,102 205,102" fill="#C0392B"/>
+        <text x="200" y="${oy+18}" text-anchor="middle" font-size="12" font-weight="800" fill="#C0392B">A</text><text x="200" y="86" text-anchor="middle" font-size="12" font-weight="800" fill="#C0392B">B</text>
+        <!-- Thấu kính hội tụ tại O=270 -->
+        <line x1="270" y1="30" x2="270" y2="230" stroke="#10243A" stroke-width="2.4"/>
+        <polyline points="262,38 270,29 278,38" fill="none" stroke="#10243A" stroke-width="2"/>
+        <polyline points="262,222 270,231 278,222" fill="none" stroke="#10243A" stroke-width="2"/>
+        <text x="280" y="${oy+18}" font-size="12" font-weight="800" fill="#10243A">O</text>
+        <!-- Tia 1: B'B kéo dài qua O(270,140) -->
+        <line x1="130" y1="56" x2="200" y2="98" stroke="#E67E22" stroke-width="1.6" stroke-dasharray="4 3"/>
+        <line x1="200" y1="98" x2="340" y2="182" stroke="#E67E22" stroke-width="2.2"/>
+        <!-- Tia 2: BI // Δ (200,98)->(270,98), tia ló I(270,98)->F'(410,140)->(480,161) -->
+        <line x1="200" y1="98" x2="270" y2="98" stroke="#1E9E5A" stroke-width="2.2"/><text x="278" y="94" font-size="11.5" font-weight="800" fill="#1E9E5A">I</text>
+        <line x1="130" y1="56" x2="270" y2="98" stroke="#1E9E5A" stroke-width="1.6" stroke-dasharray="4 3"/>
+        <line x1="270" y1="98" x2="480" y2="161" stroke="#1E9E5A" stroke-width="2.2"/>
+        <circle cx="410" cy="${oy}" r="3.5" fill="#1E9E5A"/><text x="410" y="${oy+18}" text-anchor="middle" font-size="12" font-weight="800" fill="#1E9E5A">F'</text>
+        <circle cx="130" cy="${oy}" r="3.5" fill="#1E9E5A"/><text x="115" y="${oy+18}" text-anchor="end" font-size="11.5" font-weight="800" fill="#1E9E5A">F</text>
+        <text x="290" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#10243A">Hình 2 (Câu 4b): Nối B'B → O · Kẻ BI // Δ → nối B'I → F' · Lấy F đối xứng F' qua O</text>
+      </svg>`;
+    }
+
+    const isInf = lensType === 'conv' && Math.abs(d - f) < 0.2;
+    let dAbs = 0, isReal = false, hRatio = 1;
+    if(lensType === 'conv'){
+      if(!isInf){
+        const dSigned = (f * d) / (d - f);
+        isReal = dSigned > 0;
+        dAbs = Math.abs(dSigned);
+        hRatio = dAbs / d;
+      }
+    } else {
+      dAbs = (f * d) / (f + d);
+      isReal = false;
+      hRatio = dAbs / d;
+    }
+
+    const maxExtent = Math.max(d, f, isInf ? 40 : dAbs, 30);
+    const sc = Math.min(4.8, 235 / maxExtent);
+    const hVis = Math.max(22, Math.min(52, h * 15));
+    const hImgVis = isInf ? 0 : Math.min(105, hVis * hRatio);
+    const ax = ox - d * sc;
+    const fxL = ox - f * sc, fxR = ox + f * sc;
+    const ix = isReal ? (ox + dAbs * sc) : (ox - dAbs * sc);
+    const iy = isReal ? (oy + hImgVis) : (oy - hImgVis);
+
+    return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ tia sáng qua thấu kính">
+      <rect width="${W}" height="${H}" rx="10" fill="#fff"/>
+      <line x1="16" y1="${oy}" x2="${W-16}" y2="${oy}" stroke="#10243A" stroke-width="1.8"/>
+      <!-- Kính -->
+      <line x1="${ox}" y1="22" x2="${ox}" y2="${H-18}" stroke="#10243A" stroke-width="2.4"/>
+      ${lensType==='conv'
+        ? `<polyline points="${ox-8},30 ${ox},21 ${ox+8},30" fill="none" stroke="#10243A" stroke-width="2"/><polyline points="${ox-8},${H-26} ${ox},${H-17} ${ox+8},${H-26}" fill="none" stroke="#10243A" stroke-width="2"/>`
+        : `<polyline points="${ox-8},16 ${ox},24 ${ox+8},16" fill="none" stroke="#10243A" stroke-width="2"/><polyline points="${ox-8},${H-12} ${ox},${H-20} ${ox+8},${H-12}" fill="none" stroke="#10243A" stroke-width="2"/>`
+      }
+      <text x="${ox+8}" y="${oy+16}" font-size="12" font-weight="800" fill="#10243A">O</text>
+      <circle cx="${fxL}" cy="${oy}" r="3.2" fill="#10243A"/><text x="${fxL}" y="${oy+17}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#10243A">F</text>
+      <circle cx="${fxR}" cy="${oy}" r="3.2" fill="#10243A"/><text x="${fxR}" y="${oy+17}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#10243A">F'</text>
+
+      <!-- Vật AB -->
+      <line x1="${ax}" y1="${oy}" x2="${ax}" y2="${oy-hVis}" stroke="#C0392B" stroke-width="2.6"/>
+      <polygon points="${ax},${oy-hVis-5} ${ax-4.5},${oy-hVis+5} ${ax+4.5},${oy-hVis+5}" fill="#C0392B"/>
+      <text x="${ax}" y="${oy+16}" text-anchor="middle" font-size="12" font-weight="800" fill="#C0392B">A</text>
+      <text x="${ax}" y="${oy-hVis-9}" text-anchor="middle" font-size="12" font-weight="800" fill="#C0392B">B</text>
+
+      <!-- Tia 1 (B -> O) -->
+      <line x1="${ax}" y1="${oy-hVis}" x2="${ox}" y2="${oy}" stroke="#E67E22" stroke-width="2"/>
+      ${!isInf && isReal
+        ? `<line x1="${ox}" y1="${oy}" x2="${ix}" y2="${iy}" stroke="#E67E22" stroke-width="2"/>`
+        : (!isInf ? `<line x1="${ix}" y1="${iy}" x2="${ax}" y2="${oy-hVis}" stroke="#E67E22" stroke-width="1.5" stroke-dasharray="4 3"/><line x1="${ox}" y1="${oy}" x2="${ox+130}" y2="${oy + 130*(hVis/(d*sc))}" stroke="#E67E22" stroke-width="2"/>` : `<line x1="${ox}" y1="${oy}" x2="${ox+140}" y2="${oy + 140*(hVis/(d*sc))}" stroke="#E67E22" stroke-width="2"/>`)
+      }
+
+      <!-- Tia 2 (B -> I // trục chính) -->
+      <line x1="${ax}" y1="${oy-hVis}" x2="${ox}" y2="${oy-hVis}" stroke="#008DDE" stroke-width="2"/>
+      <text x="${ox+7}" y="${oy-hVis-5}" font-size="11.5" font-weight="800" fill="#008DDE">I</text>
+      ${lensType==='conv'
+        ? (isReal
+            ? `<line x1="${ox}" y1="${oy-hVis}" x2="${ix}" y2="${iy}" stroke="#008DDE" stroke-width="2"/>`
+            : `<line x1="${ox}" y1="${oy-hVis}" x2="${fxR+60}" y2="${(oy-hVis) + (fxR+60-ox)*(hVis/(f*sc))}" stroke="#008DDE" stroke-width="2"/>` +
+              (!isInf ? `<line x1="${ix}" y1="${iy}" x2="${ox}" y2="${oy-hVis}" stroke="#008DDE" stroke-width="1.5" stroke-dasharray="4 3"/>` : ''))
+        : `<line x1="${fxL}" y1="${oy}" x2="${ox}" y2="${oy-hVis}" stroke="#008DDE" stroke-width="1.5" stroke-dasharray="4 3"/><line x1="${ox}" y1="${oy-hVis}" x2="${ox+150}" y2="${(oy-hVis) - 150*(hVis/(f*sc))}" stroke="#008DDE" stroke-width="2"/>`
+      }
+
+      <!-- Ảnh A'B' -->
+      ${!isInf ? `
+        <line x1="${ix}" y1="${oy}" x2="${ix}" y2="${iy}" stroke="#1E9E5A" stroke-width="2.6" ${isReal?'':'stroke-dasharray="5 3"'}/>
+        <polygon points="${ix},${isReal?iy+5:iy-5} ${ix-4.5},${isReal?iy-5:iy+5} ${ix+4.5},${isReal?iy-5:iy+5}" fill="#1E9E5A"/>
+        <text x="${ix}" y="${isReal?oy-8:oy+17}" text-anchor="middle" font-size="12" font-weight="800" fill="#1E9E5A">A'</text>
+        <text x="${ix}" y="${isReal?iy+18:iy-9}" text-anchor="middle" font-size="12" font-weight="800" fill="#1E9E5A">B'</text>
+      ` : `<text x="${W/2}" y="26" text-anchor="middle" font-size="12.5" font-weight="800" fill="#C0392B">Vật đặt tại F (d = f) → chùm tia ló song song, ảnh ở vô cực</text>`}
+    </svg>`;
+  }
+
+  function render(){
+    if(tab === 'color'){ renderColorTab(); return; }
+    const isInf = lensType === 'conv' && Math.abs(d - f) < 0.2;
+    let dOut = '∞', hOut = '∞', prop = 'Ảnh ở vô cực';
+    if(lensType === 'fig2'){
+      prop = 'Ảnh ảo, cùng chiều, lớn hơn vật → Thấu kính hội tụ đặt bên phải vật AB.';
+      dOut = '2 × d (lớn hơn vật)'; hOut = 'Lớn hơn vật';
+    } else if(lensType === 'conv' && !isInf){
+      const dSig = (f*d)/(d-f), dA = Math.abs(dSig), hA = h * dA / d;
+      dOut = dA.toFixed(2).replace('.',',').replace(/,00$/,'') + ' cm';
+      hOut = hA.toFixed(2).replace('.',',').replace(/,00$/,'') + ' cm';
+      prop = dSig > 0
+        ? ('Ảnh THẬT, ngược chiều, ' + (Math.abs(hA-h)<0.02?'bằng vật':(hA<h?'nhỏ hơn vật':'lớn hơn vật')))
+        : 'Ảnh ẢO, cùng chiều, lớn hơn vật (tính chất kính lúp)';
+    } else if(lensType === 'div'){
+      const dA = (f*d)/(f+d), hA = h * dA / d;
+      dOut = dA.toFixed(2).replace('.',',').replace(/,00$/,'') + ' cm';
+      hOut = hA.toFixed(2).replace('.',',').replace(/,00$/,'') + ' cm';
+      prop = 'Ảnh ẢO, cùng chiều, nhỏ hơn vật (nằm trong khoảng OF)';
+    }
+
+    v.innerHTML =
+      '<div class="toolbar">' +
+        '<div class="seg" id="lyTab"><button type="button" data-t="lens" class="on">🔬 Mô phỏng Thấu kính (Câu 1–4)</button><button type="button" data-t="color">🎨 Sân khấu Màu & Kính lúp (Câu 5–6)</button></div>' +
+        '<span class="spacer"></span>' +
+        '<button class="btn sm gold" data-pre="c1">Câu 1 (TKHT f=10, d=30)</button>' +
+        '<button class="btn sm gold" data-pre="c2">Câu 2 (TKPK f=20, d=30)</button>' +
+        '<button class="btn sm gold" data-pre="c3">Câu 3 (h’=h/3, f=20)</button>' +
+        '<button class="btn sm gold" data-pre="c4_1">Câu 4 H.1</button>' +
+        '<button class="btn sm gold" data-pre="c4_2">Câu 4 H.2</button>' +
+      '</div>' +
+      '<div class="lab-grid">' +
+        '<div><div class="bcard"><span class="qtab">ĐƯỜNG TRUYỀN 2 TIA ĐẶC BIỆT</span><div class="fig-box" style="margin-top:12px">'+rayOpticsSVG()+'</div></div></div>' +
+        '<div class="bcard"><span class="qtab">THÔNG SỐ & LỜI GIẢI HÌNH HỌC</span>' +
+          '<div class="seg" id="ltPick" style="margin-top:14px">' +
+            '<button type="button" data-lt="conv" class="'+(lensType==='conv'?'on':'')+'">Thấu kính hội tụ</button>' +
+            '<button type="button" data-lt="div" class="'+(lensType==='div'?'on':'')+'">Thấu kính phân kì</button>' +
+            '<button type="button" data-lt="fig2" class="'+(lensType==='fig2'?'on':'')+'">Giải Hình 2 (Tìm O, F)</button>' +
+          '</div>' +
+          (lensType!=='fig2' ? '<div class="ctrl-row">' +
+            '<div class="ctrl-box"><label>Tiêu cự f <span>'+f+' cm</span></label><input type="range" id="rF" min="5" max="35" step="5" value="'+f+'"></div>' +
+            '<div class="ctrl-box"><label>Vị trí vật d <span>'+d+' cm</span></label><input type="range" id="rD" min="5" max="90" step="5" value="'+d+'"></div>' +
+            '<div class="ctrl-box"><label>Chiều cao AB <span>'+h+' cm</span></label><input type="range" id="rH" min="1" max="6" step="1" value="'+h+'"></div>' +
+          '</div>' : '') +
+          '<div class="note" style="margin-top:10px"><b>Đặc điểm ảnh:</b> '+esc(prop)+'</div>' +
+          '<div class="kv" style="margin-top:10px"><div><b>Khoảng cách d’</b><span>'+esc(dOut)+'</span></div><div><b>Độ cao h’</b><span>'+esc(hOut)+'</span></div></div>' +
+        '</div>' +
+      '</div>';
+
+    $('#lyTab', v).onclick = e => { const b = e.target.closest('[data-t]'); if(b){ tab = b.dataset.t; render(); } };
+    $('#ltPick', v).onclick = e => { const b = e.target.closest('[data-lt]'); if(b){ lensType = b.dataset.lt; sfx('tick'); render(); } };
+    $$('[data-pre]', v).forEach(b => b.onclick = () => {
+      const p = b.dataset.pre;
+      if(p==='c1'){ lensType='conv'; f=10; d=30; h=2; }
+      else if(p==='c2'){ lensType='div'; f=20; d=30; h=2; }
+      else if(p==='c3'){ lensType='conv'; f=20; d=80; h=3; }
+      else if(p==='c4_1'){ lensType='div'; f=20; d=40; h=2; }
+      else if(p==='c4_2'){ lensType='fig2'; }
+      sfx('ok'); render();
+    });
+    const rF=$('#rF',v), rD=$('#rD',v), rH=$('#rH',v);
+    if(rF) rF.oninput = () => { f=+rF.value; render(); };
+    if(rD) rD.oninput = () => { d=+rD.value; render(); };
+    if(rH) rH.oninput = () => { h=+rH.value; render(); };
+  }
+
+  function renderColorTab(){
+    const cfg = {
+      white:{ label:'Ánh sáng trắng (đủ mọi màu)', bg:'#F5F7FA', whiteSee:{ t:'MÀU TRẮNG', c:'#10243A', bg:'#FFFFFF', why:'Tán xạ hầu hết các ánh sáng màu có trong ánh sáng trắng.' }, redSee:{ t:'MÀU ĐỎ', c:'#fff', bg:'#C0392B', why:'Tán xạ ánh sáng đỏ có trong ánh sáng trắng, hấp thụ các màu còn lại.' } },
+      blue: { label:'Ánh sáng đơn sắc XANH LAM (Câu 5a)', bg:'#0B3C78', whiteSee:{ t:'MÀU XANH LAM', c:'#fff', bg:'#0066CC', why:'Áo trắng tán xạ tốt hầu hết ánh sáng màu chiếu tới (bao gồm ánh sáng xanh lam).' }, redSee:{ t:'MÀU ĐEN', c:'#fff', bg:'#111418', why:'Áo đỏ chỉ tán xạ màu đỏ và hấp thụ hoàn toàn ánh sáng xanh lam → không có ánh sáng tới mắt.' } },
+      red:  { label:'Ánh sáng đơn sắc ĐỎ', bg:'#6E1212', whiteSee:{ t:'MÀU ĐỎ', c:'#fff', bg:'#C0392B', why:'Áo trắng tán xạ tốt tia màu đỏ.' }, redSee:{ t:'MÀU ĐỎ', c:'#fff', bg:'#C0392B', why:'Áo đỏ tán xạ mạnh tia màu đỏ.' } },
+      green:{ label:'Ánh sáng đơn sắc LỤC', bg:'#11542C', whiteSee:{ t:'MÀU LỤC', c:'#fff', bg:'#1E9E5A', why:'Áo trắng tán xạ tốt tia màu lục.' }, redSee:{ t:'MÀU ĐEN', c:'#fff', bg:'#111418', why:'Áo đỏ hấp thụ hoàn toàn tia màu lục.' } }
+    }[stageLight];
+
+    v.innerHTML =
+      '<div class="toolbar"><div class="seg" id="lyTab"><button type="button" data-t="lens">🔬 Mô phỏng Thấu kính (Câu 1–4)</button><button type="button" data-t="color" class="on">🎨 Sân khấu Màu & Kính lúp (Câu 5–6)</button></div></div>' +
+      '<div class="bcard"><span class="qtab">THÍ NGHIỆM SÂN KHẤU (CÂU 5 ĐỀ CƯƠNG)</span>' +
+        '<div class="seg" id="clPick" style="margin:12px 0">' +
+          '<button type="button" data-c="white" class="'+(stageLight==='white'?'on':'')+'">☀️ Ánh sáng trắng</button>' +
+          '<button type="button" data-c="blue" class="'+(stageLight==='blue'?'on':'')+'">🔵 Đèn xanh lam (Câu 5a)</button>' +
+          '<button type="button" data-c="red" class="'+(stageLight==='red'?'on':'')+'">🔴 Đèn đỏ</button>' +
+          '<button type="button" data-c="green" class="'+(stageLight==='green'?'on':'')+'">🟢 Đèn lục</button>' +
+        '</div>' +
+        '<p style="margin-bottom:10px;font-weight:700">Nguồn sáng đang bật: '+esc(cfg.label)+'</p>' +
+        '<div class="stage-box" style="background:'+cfg.bg+'">' +
+          '<div class="shirt-card" style="background:'+cfg.whiteSee.bg+';color:'+cfg.whiteSee.c+'"><b>👕 Học sinh mặc ÁO TRẮNG</b><div style="font-size:1.3rem;font-weight:900;margin:8px 0">Thấy: '+esc(cfg.whiteSee.t)+'</div><small>'+esc(cfg.whiteSee.why)+'</small></div>' +
+          '<div class="shirt-card" style="background:'+cfg.redSee.bg+';color:'+cfg.redSee.c+'"><b>👕 Học sinh mặc ÁO ĐỎ</b><div style="font-size:1.3rem;font-weight:900;margin:8px 0">Thấy: '+esc(cfg.redSee.t)+'</div><small>'+esc(cfg.redSee.why)+'</small></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="bcard" style="margin-top:14px"><span class="qtab">KÍNH LÚP (CÂU 6 ĐỀ CƯƠNG)</span><p style="margin-top:10px">Kính lúp là <b>thấu kính hội tụ tiêu cự ngắn</b> (f &lt; 25 cm), có số bội giác <b>G = 25 / f</b>. Muốn quan sát rõ vật nhỏ, đặt vật <b>trong khoảng tiêu cự (d &lt; f)</b> để tạo <b>ảnh ảo cùng chiều, lớn hơn vật</b>.</p></div>';
+
+    $('#lyTab', v).onclick = e => { const b = e.target.closest('[data-t]'); if(b){ tab = b.dataset.t; render(); } };
+    $('#clPick', v).onclick = e => { const b = e.target.closest('[data-c]'); if(b){ stageLight = b.dataset.c; sfx('ok'); render(); } };
+  }
+  render();
+});
+
+/* ================== PLUGIN 2: PHÒNG HÓA HỌC (ĐỘ CỒN · CTCT · PHƯƠNG TRÌNH) ================== */
+HubEngine.registerPlugin('hoa-huu-co', function(v){
+  let vol = 500, deg = 5, c14Done = {};
+  const C14_ITEMS = [
+    { chem:'K', react:true, eq:'2CH₃COOH + 2K → 2CH₃COOK + H₂↑', note:'Kim loại hoạt động mạnh đẩy H₂ sủi bọt khí!' },
+    { chem:'KOH', react:true, eq:'CH₃COOH + KOH → CH₃COOK + H₂O', note:'Phản ứng trung hòa với base tạo muối và nước.' },
+    { chem:'ZnO', react:true, eq:'2CH₃COOH + ZnO → (CH₃COO)₂Zn + H₂O', note:'Acid tác dụng với oxide base hòa tan ZnO.' },
+    { chem:'NaCl', react:false, eq:'Không phản ứng', note:'Không tạo kết tủa, chất khí hay chất điện li yếu hơn!' },
+    { chem:'MgCO₃', react:true, eq:'2CH₃COOH + MgCO₃ → (CH₃COO)₂Mg + H₂O + CO₂↑', note:'Phản ứng muối carbonate giải phóng khí CO₂ sủi bọt!' },
+    { chem:'Ag', react:false, eq:'Không phản ứng', note:'Bạc (Ag) đứng sau H trong dãy hoạt động hóa học nên không đẩy được H₂.' },
+    { chem:'C₂H₅OH', react:true, eq:'CH₃COOH + C₂H₅OH ⇌ CH₃COOC₂H₅ + H₂O (H₂SO₄ đặc, t°)', note:'Phản ứng ester hóa tạo mùi thơm ethyl acetate.' }
+  ];
+
+  const CTCT_CARDS = [
+    { title:'a) C₄H₁₀ — 2 đồng phân (Butane & Isobutane)', svg:`<svg viewBox="0 0 320 90" width="300"><text x="160" y="24" text-anchor="middle" font-family="monospace" font-size="13" font-weight="700" fill="#10243A">CH₃ – CH₂ – CH₂ – CH₃  (Mạch thẳng)</text><text x="160" y="54" text-anchor="middle" font-family="monospace" font-size="13" font-weight="700" fill="#D35400">CH₃ – CH(CH₃) – CH₃    (Mạch nhánh)</text><text x="160" y="78" text-anchor="middle" font-size="11" fill="#3D5872">Carbon luôn có hóa trị IV</text></svg>` },
+    { title:'b) C₂H₅Cl (Chloroethane)', svg:`<svg viewBox="0 0 320 80" width="300"><text x="160" y="38" text-anchor="middle" font-family="monospace" font-size="14" font-weight="800" fill="#10243A">CH₃ – CH₂ – Cl</text><text x="160" y="65" text-anchor="middle" font-size="11" fill="#3D5872">Chlorine hóa trị I thay thế 1 H của ethane</text></svg>` },
+    { title:'c) C₃H₆ — Mạch vòng (Cyclopropane)', svg:`<svg viewBox="0 0 320 100" width="300"><line x1="160" y1="22" x2="112" y2="76" stroke="#10243A" stroke-width="2.2"/><line x1="160" y1="22" x2="208" y2="76" stroke="#10243A" stroke-width="2.2"/><line x1="112" y1="76" x2="208" y2="76" stroke="#10243A" stroke-width="2.2"/><rect x="138" y="8" width="44" height="20" rx="4" fill="#FFF3E0"/><text x="160" y="22" text-anchor="middle" font-family="monospace" font-size="12" font-weight="800">CH₂</text><rect x="88" y="68" width="44" height="20" rx="4" fill="#FFF3E0"/><text x="110" y="82" text-anchor="middle" font-family="monospace" font-size="12" font-weight="800">CH₂</text><rect x="188" y="68" width="44" height="20" rx="4" fill="#FFF3E0"/><text x="210" y="82" text-anchor="middle" font-family="monospace" font-size="12" font-weight="800">CH₂</text></svg>` },
+    { title:'d) C₂H₆O — 2 đồng phân khác nhóm chức', svg:`<svg viewBox="0 0 320 90" width="300"><text x="160" y="26" text-anchor="middle" font-family="monospace" font-size="13" font-weight="800" fill="#0651A0">CH₃ – CH₂ – OH  (Ethylic alcohol)</text><text x="160" y="54" text-anchor="middle" font-family="monospace" font-size="13" font-weight="800" fill="#7A4FD8">CH₃ – O – CH₃   (Dimethyl ether)</text><text x="160" y="78" text-anchor="middle" font-size="11" fill="#3D5872">Oxygen hóa trị II; nhóm –OH quyết định tính rượu</text></svg>` },
+    { title:'e) CH₅N (Methylamine)', svg:`<svg viewBox="0 0 320 80" width="300"><text x="160" y="38" text-anchor="middle" font-family="monospace" font-size="14" font-weight="800" fill="#10243A">CH₃ – NH₂</text><text x="160" y="65" text-anchor="middle" font-size="11" fill="#3D5872">Carbon hóa trị IV · Nitrogen hóa trị III · H hóa trị I</text></svg>` }
+  ];
+
+  function render(){
+    const vAlc = vol * deg / 100;
+    const mAlc = vAlc * 0.789;
+    v.innerHTML =
+      '<div class="bcard"><span class="qtab">1. MÁY TÍNH ĐỘ CỒN &amp; BÀI TOÁN UỐNG RƯỢU BIA (CÂU 11–12)</span>' +
+        '<div class="row" style="margin-top:12px"><button class="btn sm gold" id="alcC11">Câu 11: Bia 500 mL, 5°</button><button class="btn sm gold" id="alcC12">Câu 12: Strongbow 450 mL, 4,5°</button></div>' +
+        '<div class="ctrl-row">' +
+          '<div class="ctrl-box"><label>Thể tích V_dd (mL) <span>'+vol+' mL</span></label><input type="range" id="alcV" min="50" max="1000" step="50" value="'+vol+'"></div>' +
+          '<div class="ctrl-box"><label>Độ cồn (°) <span>'+String(deg).replace('.',',')+'°</span></label><input type="range" id="alcD" min="1" max="45" step="0.5" value="'+deg+'"></div>' +
+        '</div>' +
+        '<div class="kv"><div><b>Thể tích C₂H₅OH nguyên chất</b><span>V = ('+vol+' × '+String(deg).replace('.',',')+') / 100 = <b>'+vAlc.toFixed(2).replace('.',',')+' mL</b></span></div>' +
+        '<div><b>Khối lượng C₂H₅OH (D = 0,789 g/mL)</b><span>m = '+vAlc.toFixed(2).replace('.',',')+' × 0,789 = <b>'+mAlc.toFixed(3).replace('.',',')+' g</b></span></div></div>' +
+      '</div>' +
+      '<div class="bcard" style="margin-top:14px"><span class="qtab">2. THỬ PHẢN ỨNG CỦA ACETIC ACID CH₃COOH (CÂU 14)</span>' +
+        '<p style="margin:12px 0 8px;font-size:.9rem">Bấm vào từng chất dưới đây để kiểm tra chất nào <b>tác dụng được</b> với CH₃COOH:</p>' +
+        '<div class="chem-grid" id="c14G">' + C14_ITEMS.map((it, i) => {
+          const seen = c14Done[i];
+          const cls = seen ? (it.react ? 'yes' : 'no') : '';
+          return '<button type="button" class="react-btn '+cls+'" data-i="'+i+'"><b>'+esc(it.chem)+'</b>' +
+            (seen ? '<div style="margin-top:5px;font-size:.82rem"><b>'+esc(it.eq)+'</b><br><span style="color:var(--ink-2)">'+esc(it.note)+'</span></div>' : '<div style="margin-top:4px;font-size:.78rem;color:var(--ink-2)">Bấm để thử cho vào CH₃COOH…</div>') +
+          '</button>';
+        }).join('') + '</div>' +
+      '</div>' +
+      '<div class="sec-h"><h2>3. Thư viện Công thức cấu tạo (Câu 10 a–e)</h2><span class="line"></span></div>' +
+      '<div class="chem-grid">' + CTCT_CARDS.map(c => '<div class="bcard"><b>'+esc(c.title)+'</b><div class="fig-box" style="margin-top:8px">'+c.svg+'</div></div>').join('') + '</div>';
+
+    $('#alcC11', v).onclick = () => { vol=500; deg=5; sfx('ok'); render(); };
+    $('#alcC12', v).onclick = () => { vol=450; deg=4.5; sfx('ok'); render(); };
+    $('#alcV', v).oninput = e => { vol=+e.target.value; render(); };
+    $('#alcD', v).oninput = e => { deg=+e.target.value; render(); };
+    $('#c14G', v).onclick = e => {
+      const b = e.target.closest('.react-btn'); if(!b) return;
+      const i = +b.dataset.i; c14Done[i] = true;
+      sfx(C14_ITEMS[i].react ? 'ok' : 'bad');
+      if(Object.keys(c14Done).length === C14_ITEMS.length) award('chem_lab');
+      render();
+    };
+  }
+  render();
+});
+
+/* ================== PLUGIN 3: PHÒNG DI TRUYỀN DNA → mRNA → PROTEIN (SINH HỌC) ================== */
+HubEngine.registerPlugin('di-truyen', function(v){
+  const AA_TBL = {
+    AUG:'Met (Mở đầu)', UUU:'Phe', UUC:'Phe', UUA:'Leu', UUG:'Leu', CUU:'Leu', CUC:'Leu', CUA:'Leu', CUG:'Leu',
+    AUU:'Ile', AUC:'Ile', AUA:'Ile', GUU:'Val', GUC:'Val', GUA:'Val', GUG:'Val',
+    UCU:'Ser', UCC:'Ser', UCA:'Ser', UCG:'Ser', AGU:'Ser', AGC:'Ser',
+    CCU:'Pro', CCC:'Pro', CCA:'Pro', CCG:'Pro', ACU:'Thr', ACC:'Thr', ACA:'Thr', ACG:'Thr',
+    GCU:'Ala', GCC:'Ala', GCA:'Ala', GCG:'Ala', UAU:'Tyr', UAC:'Tyr',
+    CAU:'His', CAC:'His', CAA:'Gln', CAG:'Gln', AAU:'Asn', AAC:'Asn', AAA:'Lys', AAG:'Lys',
+    GAU:'Asp', GAC:'Asp', GAA:'Glu', GAG:'Glu', UGU:'Cys', UGC:'Cys', UGG:'Trp',
+    CGU:'Arg', CGC:'Arg', CGA:'Arg', CGG:'Arg', AGA:'Arg', AGG:'Arg',
+    GGU:'Gly', GGC:'Gly', GGA:'Gly', GGG:'Gly', UAA:'STOP', UAG:'STOP', UGA:'STOP'
+  };
+  let tpl = 'TACATGTTCCAAGCTATT', mutNote = 'Chưa đột biến (mạch khuôn gốc)';
+  const COMP = { A:'T', T:'A', G:'C', C:'G' };
+  const TR   = { A:'U', T:'A', G:'C', C:'G' };
+
+  function render(){
+    const clean = tpl.toUpperCase().replace(/[^ATGC]/g,'').slice(0,24) || 'TACATGTTCCAAGCTATT';
+    const dna2 = clean.split('').map(c => COMP[c]).join('');
+    const mrna = clean.split('').map(c => TR[c]).join('');
+    const codons = mrna.match(/.{1,3}/g) || [];
+    v.innerHTML =
+      '<div class="bcard"><span class="qtab">MÔ PHỎNG PHIÊN MÃ · DỊCH MÃ &amp; ĐỘT BIẾN GENE</span>' +
+        '<div class="row" style="margin-top:14px">' +
+          '<input class="nb-search" id="dnaIn" style="max-width:300px;font-family:ui-monospace,monospace;font-weight:800;margin:0" value="'+esc(clean)+'" placeholder="Nhập mạch khuôn 3’→5’ (A,T,G,C)">' +
+          '<button class="btn sm gold" id="mutSub">🔁 Thay thế 1 nu</button>' +
+          '<button class="btn sm red" id="mutDel">✂️ Mất 1 nu (Dịch khung)</button>' +
+          '<button class="btn sm blue" id="mutIns">➕ Thêm 1 nu (Dịch khung)</button>' +
+          '<button class="btn sm ghost" id="mutReset">↺ Mạch gốc</button>' +
+        '</div>' +
+        '<p style="margin-top:8px;font-size:.86rem;color:var(--ink-2)"><b>Trạng thái:</b> '+esc(mutNote)+'</p>' +
+        '<div class="kv" style="margin-top:10px">' +
+          '<div><b>Mạch khuôn DNA (3’ → 5’)</b><span style="font-family:ui-monospace,monospace;letter-spacing:1.2px">'+esc(clean)+'</span></div>' +
+          '<div><b>Mạch bổ sung DNA (5’ → 3’)</b><span style="font-family:ui-monospace,monospace;letter-spacing:1.2px">'+esc(dna2)+'</span></div>' +
+          '<div><b>Phân tử mRNA (5’ → 3’ qua phiên mã)</b><span style="font-family:ui-monospace,monospace;letter-spacing:1.2px;color:var(--accent-txt,var(--accent))">'+esc(mrna)+'</span></div>' +
+        '</div>' +
+        '<div style="margin-top:12px"><b>Các mã bộ ba (Codon) &amp; Chuỗi amino acid (Dịch mã):</b>' +
+          '<div class="codon-row">' + codons.map(cd => {
+            const aa = cd.length < 3 ? 'Thiếu bộ ba' : (AA_TBL[cd] || '?');
+            const cls = cd==='AUG' ? 'start' : (aa==='STOP' ? 'stop' : '');
+            return '<div class="codon-pill '+cls+'">'+esc(cd)+'<small>'+esc(aa)+'</small></div>';
+          }).join('') + '</div>' +
+        '</div>' +
+      '</div>';
+
+    $('#dnaIn', v).onchange = e => { tpl = e.target.value; mutNote='Mạch tự nhập'; render(); };
+    $('#mutReset', v).onclick = () => { tpl = 'TACATGTTCCAAGCTATT'; mutNote='Mạch khuôn gốc'; sfx('tick'); render(); };
+    $('#mutSub', v).onclick = () => {
+      if(clean.length > 4){
+        const alt = { A:'G', T:'C', G:'A', C:'T' }[clean[4]];
+        tpl = clean.slice(0,4) + alt + clean.slice(5);
+        mutNote = 'Đột biến THAY THẾ 1 cặp nu tại vị trí 5 ('+clean[4]+' → '+alt+')';
+        sfx('ok'); render();
+      }
+    };
+    $('#mutDel', v).onclick = () => {
+      if(clean.length > 6){
+        tpl = clean.slice(0,4) + clean.slice(5);
+        mutNote = 'Đột biến MẤT 1 cặp nu tại vị trí 5 → làm dịch khung đọc toàn bộ các codon phía sau!';
+        sfx('bad'); render();
+      }
+    };
+    $('#mutIns', v).onclick = () => {
+      tpl = clean.slice(0,4) + 'G' + clean.slice(4);
+      mutNote = 'Đột biến THÊM 1 cặp nu (G) tại vị trí 5 → làm dịch khung đọc toàn bộ các codon phía sau!';
+      sfx('bad'); render();
+    };
+  }
+  render();
+});
+
+const D = window.LTK_KHTN9;
+HubEngine.start({
+  code: 'KHTN9',
+  school: 'THCS Lý Thường Kiệt',
+  title: 'Khoa học tự nhiên 9',
+  lead: 'Ôn tập Cuối kì I (THCS Lý Thường Kiệt) đủ 3 phân môn: Vật lí (Bài 1–10 · 3,0đ), Hóa học (Bài 22–29 · 4,5đ), Sinh học (Bài 36–41 · 2,5đ) kèm phòng mô phỏng quang học, độ cồn và DNA → Protein.',
+  storageKey: 'fpt-ontap:ltk-khtn9:v1',
+  theme: THEMES.all,
+  levels: ['Tân binh Lab','Thí nghiệm viên','Nhà khoa học','Chuyên gia KHTN','Viện sĩ'],
+  heroCta: [
+    { label:'🔬 Lab Thấu kính (Câu 1–5)', href:'#/quang-hoc' },
+    { label:'📝 Thi thử chuẩn 3–4,5–2,5', href:'#/thi-thu' }
+  ],
+  examNotice: {
+    title: 'Ma trận & Điểm số từng phân môn KHTN 9 — THCS Lý Thường Kiệt',
+    body: 'I. Vật lí (Bài 1–10 · 3,0đ: TN 4 câu 1,0đ + TL 2 câu 2,0đ) · II. Hóa học (Bài 22–Phần I Bài 29 · 4,5đ: TN 6 câu 1,5đ + TL 3 câu 3,0đ) · III. Sinh học (Bài 36–41 · 2,5đ: TN 6 câu 1,5đ + TL 1 câu 1,0đ).'
+  },
+  branches: [
+    { id:'all',  name:'Tất cả (Lí + Hóa + Sinh)', theme: THEMES.all, note:'Hiển thị toàn bộ 3 phân môn KHTN 9 (10,0 điểm)' },
+    { id:'ly',   name:'I. Vật lí (Bài 1–10 · 3,0đ)', theme: THEMES.ly, note:'Đang lọc Phân môn Vật lí (9 mục lí thuyết + 6 bài tập thấu kính/màu sắc)' },
+    { id:'hoa',  name:'II. Hóa học (Bài 22–29 · 4,5đ)', theme: THEMES.hoa, note:'Đang lọc Phân môn Hóa học (Câu 1–9 TN + Câu 10–14 CTCT, Độ cồn, Acetic acid)' },
+    { id:'sinh', name:'III. Sinh học (Bài 36–41 · 2,5đ)', theme: THEMES.sinh, note:'Đang lọc Phân môn Sinh học (Gene, DNA, RNA, Phiên mã – Dịch mã, Đột biến gene)' }
+  ],
+  data: D,
+  modes: [
+    { id:'tong-quan', ic:'🏠', name:'Tổng quan' },
+    { id:'so-tay', ic:'📖', name:'Sổ tay', c:'#0B7285', d:'Tóm tắt trọn vẹn lí thuyết 3 phân môn đúng từng gạch đầu dòng đề cương.' },
+    { id:'quang-hoc', ic:'🔭', name:'Lab Vật lí', c:'#0651A0', d:'Dựng ảnh thấu kính Câu 1–4 tương tác SVG & Sân khấu màu sắc Câu 5–6.', tag:'LAB' },
+    { id:'hoa-huu-co', ic:'🧪', name:'Lab Hóa học', c:'#D35400', d:'Thư viện CTCT Câu 10, Máy tính Độ cồn Câu 11–12 & Thử phản ứng CH₃COOH.', tag:'LAB' },
+    { id:'di-truyen', ic:'🧬', name:'Lab Sinh học', c:'#2B8A3E', d:'Mô phỏng Phiên mã DNA → mRNA → Protein & 3 dạng đột biến gene.', tag:'LAB' },
+    { id:'trac-nghiem', ic:'✅', name:'Trắc nghiệm', c:'#008DDE', d:'26 câu (8 Lí + 10 Hóa có nguyên văn Câu 1–9 đề cương + 8 Sinh).' },
+    { id:'dung-sai', ic:'⚖️', name:'Đúng/Sai', c:'#7A4FD8', d:'6 câu Đúng/Sai 4 ý phủ cả Vật lí (Hình 1 & 2), Hóa học và Sinh học.' },
+    { id:'tra-loi-ngan', ic:'🔢', name:'Tính toán', c:'#0B7285', d:'6 bài tập tính số liệu chuẩn xác (d’, h’, 19,725 g bia, 20,25 mL Strongbow…).' },
+    { id:'tu-luan', ic:'✍️', name:'Tự luận', c:'#C0392B', d:'Đủ 10 câu Tự luận đề cương (Câu 1–6 Lí + Câu 10–14 Hóa + 2 bài Sinh).' },
+    { id:'phan-loai', ic:'🧩', name:'Phân loại', c:'#F37124', d:'4 bộ kéo thả: Thấu kính, Chất tác dụng CH₃COOH, Hợp chất hữu cơ & 3 loại RNA.' },
+    { id:'sap-xep', ic:'🔢', name:'Sắp xếp', c:'#2E86C1', d:'Quy trình vẽ Hình 2 tìm O–F, các bước tính độ cồn & chuỗi DNA → Tính trạng.' },
+    { id:'lat-the', ic:'🔗', name:'Lật thẻ', c:'#E11B22', d:'Ghép công thức, phản ứng hóa học và khái niệm di truyền học.' },
+    { id:'dien-khuyet', ic:'🎯', name:'Điền khuyết', c:'#B08D00', d:'Điền công thức & từ khóa cốt lõi Vật lí – Hóa học – Sinh học.' },
+    { id:'toc-do', ic:'⚡', name:'Tốc độ', c:'#D64545', d:'60 giây phản xạ nhanh cả 3 phân môn.' },
+    { id:'thi-thu', ic:'📝', name:'Thi thử 10đ', c:'#10243A', d:'Đề chuẩn tỉ lệ Vật lí 3,0đ + Hóa học 4,5đ + Sinh học 2,5đ (60 phút).', tag:'ĐỀ THI' }
+  ],
+  badges: [
+    { id:'first', i:'🚀', t:'Khởi động', d:'Đạt XP đầu tiên' },
+    { id:'reader', i:'📚', t:'Đọc đủ Sổ tay', d:'Đọc hết lí thuyết 3 phân môn' },
+    { id:'ly_mcq', i:'🔭', t:'Cao thủ Quang – Cơ', d:'Đúng hết 8 câu trắc nghiệm Vật lí' },
+    { id:'hoa_mcq', i:'⚗️', t:'Chuyên gia Hóa hữu cơ', d:'Đúng hết 10 câu trắc nghiệm Hóa học' },
+    { id:'sinh_mcq', i:'🧬', t:'Nhà Di truyền học', d:'Đúng hết 8 câu trắc nghiệm Sinh học' },
+    { id:'chem_lab', i:'🧪', t:'Thực nghiệm Hóa 14', d:'Thử hết 7 chất với CH₃COOH ở Lab Hóa' },
+    { id:'short4', i:'🧮', t:'Tính toán không trượt', d:'Đúng cả 6 bài tính toán Trả lời ngắn' },
+    { id:'tf4', i:'⚖️', t:'Đúng sai rạch ròi', d:'Đạt 4/4 ý trong một câu Đúng/Sai' },
+    { id:'writer', i:'🖋️', t:'Trình bày chuẩn mẫu', d:'Bài tự luận đạt ≥ 90% ý' },
+    { id:'exam9', i:'🏆', t:'Thủ khoa KHTN 9', d:'Thi thử đạt ≥ 9,0 điểm' },
+    { id:'combo10', i:'💥', t:'Combo x10', d:'10 câu đúng liên tiếp ở Tốc độ' },
+    { id:'master', i:'👑', t:'Bá chủ KHTN 9', d:'Hoàn thành mọi mục hộp 4' }
+  ],
+  onMcqAnswer: function(q, right, st, data){
+    if(!right) return;
+    if(data.mcq.filter(x=>x.branch==='ly').every(x=>st.mcqRight[x.id])) award('ly_mcq');
+    if(data.mcq.filter(x=>x.branch==='hoa').every(x=>st.mcqRight[x.id])) award('hoa_mcq');
+    if(data.mcq.filter(x=>x.branch==='sinh').every(x=>st.mcqRight[x.id])) award('sinh_mcq');
+  },
+  examDesc: '60 phút · Ma trận chuẩn đề cương THCS Lý Thường Kiệt: I. Vật lí 3,0đ (4 TN 1,0đ + 2 TL 2,0đ) · II. Hóa học 4,5đ (6 TN 1,5đ + 3 TL 3,0đ) · III. Sinh học 2,5đ (6 TN 1,5đ + 1 TL 1,0đ).',
+  buildExam: function(data){
+    const { shuffle: shuf } = HubEngine.utils;
+    return {
+      title: 'Đề thi thử Cuối kì I — Khoa học tự nhiên 9 (THCS Lý Thường Kiệt)',
+      subtitle: 'Tổng 10,0 điểm · Vật lí 3,0đ · Hóa học 4,5đ · Sinh học 2,5đ',
+      minutes: 60,
+      sections: [
+        { title:'I. Vật lí — Phần 1: Trắc nghiệm (4 câu · 1,0đ)', ptsLabel:'1,00 điểm (0,25 đ/câu)', items: shuf(data.mcq.filter(x=>x.branch==='ly')).slice(0,4).map(q=>({ type:'mcq', q, pts:0.25 })) },
+        { title:'I. Vật lí — Phần 2: Tự luận (2 câu · 2,0đ)', ptsLabel:'2,00 điểm (1,00 đ/câu)', items: shuf(data.essays.filter(x=>x.branch==='ly')).slice(0,2).map(q=>({ type:'essay', q, pts:1.0 })) },
+        { title:'II. Hóa học — Phần 1: Trắc nghiệm (6 câu · 1,5đ)', ptsLabel:'1,50 điểm (0,25 đ/câu)', items: shuf(data.mcq.filter(x=>x.branch==='hoa')).slice(0,6).map(q=>({ type:'mcq', q, pts:0.25 })) },
+        { title:'II. Hóa học — Phần 2: Tự luận (3 câu · 3,0đ)', ptsLabel:'3,00 điểm (1,00 đ/câu)', items: shuf(data.essays.filter(x=>x.branch==='hoa')).slice(0,3).map(q=>({ type:'essay', q, pts:1.0 })) },
+        { title:'III. Sinh học — Phần 1: Trắc nghiệm (6 câu · 1,5đ)', ptsLabel:'1,50 điểm (0,25 đ/câu)', items: shuf(data.mcq.filter(x=>x.branch==='sinh')).slice(0,6).map(q=>({ type:'mcq', q, pts:0.25 })) },
+        { title:'III. Sinh học — Phần 2: Tự luận (1 câu · 1,0đ)', ptsLabel:'1,00 điểm', items: shuf(data.essays.filter(x=>x.branch==='sinh')).slice(0,1).map(q=>({ type:'essay', q, pts:1.0 })) }
+      ]
+    };
+  }
+});
+})();
+</script>
+</body>
+</html>

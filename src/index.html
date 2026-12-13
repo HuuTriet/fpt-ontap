@@ -1071,6 +1071,12 @@ html.lenis, html.lenis body { height: auto; }
   <symbol id="ic-laptop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
     <rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 18h20"/>
   </symbol>
+  <symbol id="ic-flask" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 3h6M10 3v5.5L5.2 17a2.2 2.2 0 0 0 1.9 3.3h9.8A2.2 2.2 0 0 0 18.8 17L14 8.5V3M7.5 15h9"/>
+  </symbol>
+  <symbol id="ic-lang" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 5h8M8 3v2M5 11c2.5-1.5 4.2-3.5 5-6M6.5 8c.9 1.3 2 2.4 3.5 3.2M13 19l4-10 4 10M14.3 16h5.4"/>
+  </symbol>
 </svg>
 
 <a href="#pfGrid" class="skip">Bỏ qua tới danh sách môn</a>
@@ -2596,7 +2602,9 @@ const SCHOOLS = [
   { key:'DTU', badge:'DTU', name:'Đại học Duy Tân',
     sub:'Duy Tan University — Đà Nẵng' },
   { key:'THCSFPT', badge:'THCS', name:'THCS FPT',
-    sub:'Trường Tiểu học, THCS & THPT FPT — Khối 9 · Ôn tập cuối kì I' }
+    sub:'Trường Tiểu học, THCS & THPT FPT — Khối 9 · Ôn tập cuối kì I' },
+  { key:'THCSLTK', badge:'THCS', name:'THCS Lý Thường Kiệt',
+    sub:'Trường THCS Lý Thường Kiệt — Khối 9 · Ôn tập cuối kì I' }
 ];
 /* Ngăn cấp 2: KHỐI KIẾN THỨC theo khung chương trình đào tạo (đại cương → cơ sở → chuyên ngành). */
 const GROUPS = [
@@ -2661,7 +2669,19 @@ const SUBJECTS = [
   { code:'TIN9', name:'Tin học 9', fullName:'Tin học 9 — Balo học tập (THCS FPT)',
     school:'THCSFPT', group:'khoi9', link:'tinhoc9.html',
     description:'Ôn 5 nhánh kiến thức + xưởng vẽ sơ đồ tư duy "Balo học tập Tin học 9", tự chấm theo rubric 10 điểm.',
-    status:'available', accent:'#008DDE', emoji:'🎒', iconKey:'laptop', questionCount:5, gradient:['#008DDE','#53B848'] }
+    status:'available', accent:'#008DDE', emoji:'🎒', iconKey:'laptop', questionCount:5, gradient:['#008DDE','#53B848'] },
+  { code:'LSDL9-LTK', name:'Lịch sử và Địa lí 9', fullName:'Lịch sử và Địa lí 9 — Ôn tập cuối kì I (THCS Lý Thường Kiệt)',
+    school:'THCSLTK', group:'khoi9', link:'ltk-lsdl9.html',
+    description:'Sử Bài 4, 6–9 (CTTG II, ĐCSVN, Xô viết Nghệ – Tĩnh, Việt Minh, CMT8, Chiến tranh lạnh) · Địa Bài 10–13 (Dịch vụ, Thương mại – Du lịch, TDMNPB, Kinh tế biển ĐBSH) + Dòng thời gian, Bản đồ & Thi thử.',
+    status:'available', accent:'#B83227', emoji:'🏛️', iconKey:'history', questionCount:50, gradient:['#B83227','#1E9E5A'] },
+  { code:'KHTN9', name:'Khoa học tự nhiên 9', fullName:'Khoa học tự nhiên 9 — Ôn tập cuối kì I (THCS Lý Thường Kiệt)',
+    school:'THCSLTK', group:'khoi9', link:'ltk-khtn9.html',
+    description:'Đủ 3 phân môn: Vật lí (Bài 1–10 · 3,0đ, vẽ thấu kính & màu sắc), Hóa học (Bài 22–29 · 4,5đ, CTCT, độ cồn, axit axetic), Sinh học (Bài 36–41 · 2,5đ, DNA–RNA–Protein, đột biến) + Lab tương tác.',
+    status:'available', accent:'#0B7285', emoji:'🔬', iconKey:'flask', questionCount:48, gradient:['#0B7285','#2B8A3E'] },
+  { code:'TA9', name:'Tiếng Anh 9', fullName:'Tiếng Anh 9 — Ôn tập cuối kì I (THCS Lý Thường Kiệt)',
+    school:'THCSLTK', group:'khoi9', link:'ltk-ta9.html',
+    description:'Global Success Units 1–5 · Ngữ pháp trọng tâm & đủ 90 bài luyện tập: 10 Phát âm/Trọng âm, 35 Trắc nghiệm, 10 Chia động từ, 10 Từ loại, 16 Viết lại câu, 4 Sắp xếp & 5 Viết câu gợi ý.',
+    status:'available', accent:'#3B5BDB', emoji:'📘', iconKey:'lang', questionCount:90, gradient:['#3B5BDB','#008DDE'] }
 ];
 
 let currentView='portal';
@@ -2670,7 +2690,7 @@ const loadedData=new Set();
 const pfNorm=s=>(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
 function pfHexToRgb(hex){let h=hex.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return{r:(n>>16)&255,g:(n>>8)&255,b:n&255};}
 function pfTextOn(hex){const{r,g,b}=pfHexToRgb(hex);return (0.299*r+0.587*g+0.114*b)/255>0.6?'var(--ink)':'#ffffff';}
-const ICON_KEYS=new Set(['law','net','stats','project','db','history','plug','laptop']);
+const ICON_KEYS=new Set(['law','net','stats','project','db','history','plug','laptop','flask','lang']);
 /* Bảo vệ icon (mục 7.3/10): loại key nào KHÔNG có <symbol id="ic-…"> thật trong DOM
    -> pfCard sẽ fallback emoji thay vì render <use> rỗng (không content). */
 (function(){

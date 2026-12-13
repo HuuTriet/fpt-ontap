@@ -1523,7 +1523,8 @@ function route(){
   const fn = PLUGINS[id] || BUILTIN_VIEWS[id] || viewOverview;
   fn(v, parts.slice(1).map(safeDec));
   const mObj = CFG.modes.find(m => m.id === id);
-  document.title = (mObj ? mObj.name : 'Tổng quan') + ' · ' + CFG.title + ' — THCS FPT';
+  const schName = CFG.school || 'THCS FPT';
+  document.title = (mObj ? mObj.name : 'Tổng quan') + ' · ' + CFG.title + ' — ' + schName;
 }
 
 function start(cfg){
@@ -1549,7 +1550,7 @@ function start(cfg){
     '</div></header>' +
     '<section class="hero" aria-labelledby="heroH"><div class="hero-grid" aria-hidden="true"></div><div class="hero-svg-bg" id="heroSvgBg" aria-hidden="true"></div>' +
       '<div class="wrap hero-in"><div>' +
-        '<div class="crumbs"><a href="index.html">← Về trang chọn môn</a><span class="pill">THCS FPT · Khối 9 · Cuối kì I</span></div>' +
+        '<div class="crumbs"><a href="index.html">← Về trang chọn môn</a><span class="pill">'+esc(CFG.crumbPill || ((CFG.school || 'THCS FPT') + ' · Khối 9 · Cuối kì I'))+'</span></div>' +
         '<h1 id="heroH">'+esc(CFG.title)+'</h1>' +
         '<p class="lead">'+esc(CFG.lead||'')+'</p>' +
         (CFG.heroCta ? '<div class="hero-cta">'+CFG.heroCta.map((c,i) => '<a class="btn-hero '+(i===0?'primary':'ghost')+'" href="'+c.href+'">'+esc(c.label)+'</a>').join('')+'</div>' : '') +
@@ -1569,10 +1570,10 @@ function start(cfg){
     '<nav class="modebar" aria-label="Chế độ học"><div class="wrap modebar-in" id="modebar"></div></nav>' +
     '<main class="wrap" id="app" tabindex="-1"></main>' +
     '<footer class="foot"><div class="wrap foot-in">' +
-      '<div><h4>THCS FPT · '+esc(CFG.title)+'</h4><p>Ôn tập Cuối kì I · Khối 9 · Năm học 2026–2027. Giao diện 100% tiếng Việt, lưu tiến độ ngay trên trình duyệt của bạn.</p></div>' +
+      '<div><h4>'+esc(CFG.school || 'THCS FPT')+' · '+esc(CFG.title)+'</h4><p>Ôn tập Cuối kì I · Khối 9 · Năm học 2026–2027. Giao diện 100% tiếng Việt, lưu tiến độ ngay trên trình duyệt của bạn.</p></div>' +
       '<div><h4>Điều hướng</h4><ul><li><a href="#/tong-quan">Tổng quan</a></li><li><a href="#/so-tay">Sổ tay kiến thức</a></li><li><a href="index.html">Về trang chọn môn</a></li></ul></div>' +
       '<div><h4>Cài đặt</h4><ul><li><button type="button" id="resetProgBtn" style="color:#FFB4BC;font-weight:700">Đặt lại tiến độ môn này</button></li></ul></div>' +
-    '</div><div class="foot-bot">★ FPT Ôn Tập · THCS FPT Khối 9 · <a href="index.html">Trang chủ</a></div></footer>' +
+    '</div><div class="foot-bot">★ FPT Ôn Tập · '+esc(CFG.school || 'THCS FPT')+' Khối 9 · <a href="index.html">Trang chủ</a></div></footer>' +
     '<div class="toast" id="toast" role="status" aria-live="polite"><span class="ti" id="toastI">🏅</span><span id="toastT"></span></div>' +
     '<canvas id="confetti" aria-hidden="true"></canvas><div class="flash" id="flash" aria-hidden="true"></div>';
 

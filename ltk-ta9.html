@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Tiếng Anh 9 — THCS Lý Thường Kiệt</title>
+<meta name="description" content="Ôn tập Cuối kì I môn Tiếng Anh 9 (THCS Lý Thường Kiệt): Global Success Units 1–5, 6 chủ điểm Ngữ pháp và đủ 90 mục luyện tập C. Practice (Phát âm, Trọng âm, 35 Trắc nghiệm, 10 Chia động từ, 10 Từ loại, 16 Viết lại câu, 4 Sắp xếp, 5 Đặt câu theo gợi ý).">
+<meta name="theme-color" content="#3B5BDB">
+<link rel="icon" href="assets/img/favicon.svg">
+<link rel="stylesheet" href="thcs9/hub.css">
+<style>
+  html[data-theme="dark"] body{--accent-txt:#91A7FF}
+  html[data-theme="dark"] body[data-branch="pron"]{--accent-txt:#C09BFF}
+  html[data-theme="dark"] body[data-branch="mcq"]{--accent-txt:#6AC8FF}
+  html[data-theme="dark"] body[data-branch="form"]{--accent-txt:#5FE394}
+  html[data-theme="dark"] body[data-branch="write"]{--accent-txt:#FFA66B}
+  @media (prefers-color-scheme:dark){
+    html:not([data-theme="light"]) body{--accent-txt:#91A7FF}
+    html:not([data-theme="light"]) body[data-branch="pron"]{--accent-txt:#C09BFF}
+    html:not([data-theme="light"]) body[data-branch="mcq"]{--accent-txt:#6AC8FF}
+    html:not([data-theme="light"]) body[data-branch="form"]{--accent-txt:#5FE394}
+    html:not([data-theme="light"]) body[data-branch="write"]{--accent-txt:#FFA66B}
+  }
+  .ta-row{border:2px solid var(--line);background:var(--surface);border-radius:var(--r-md);padding:14px 16px;margin-bottom:12px}
+  .ta-row.ok{border-color:var(--ok);background:var(--ok-bg)}
+  .ta-row.no{border-color:var(--bad);background:var(--bad-bg)}
+  .ta-inp{width:100%;max-width:520px;border:2px solid var(--ink);border-radius:var(--r-sm);padding:8px 11px;font-weight:700;background:var(--surface);margin-top:8px}
+  .ta-inp-sm{width:220px;max-width:100%;display:inline-block;margin-right:8px}
+  .ta-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .ta-chip{border:2px solid var(--ink);border-radius:var(--r-pill);padding:5px 11px;font-weight:700;font-size:.86rem;background:var(--surface-2)}
+  .ta-chip:hover{background:var(--note-bg)}
+  .ta-chip.used{opacity:.35;pointer-events:none}
+  .ta-built{min-height:42px;padding:8px 10px;border:2px dashed var(--ink-2);border-radius:var(--r-sm);background:var(--surface-2);display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+  .pron-word u{text-decoration:underline;text-decoration-thickness:2.5px;text-underline-offset:3px;color:var(--accent-txt,var(--accent));font-weight:900}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="data/ltk-ta9.js"></script>
+<script src="thcs9/hub.js"></script>
+<script>
+(function(){
+'use strict';
+const { $, $$, esc, shuffle } = HubEngine.utils;
+const { getST, addXP, award } = HubEngine.state;
+const { toast, flash, confetti, sfx } = HubEngine.fx;
+
+const SVG_BOOK = `<svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g stroke="#fff" fill="none" stroke-width="1.8"><path d="M470 70 C 540 55, 595 75, 620 95 L620 255 C 595 235, 540 215, 470 230 Z"/><path d="M770 70 C 700 55, 645 75, 620 95 L620 255 C 645 235, 700 215, 770 230 Z"/><line x1="495" y1="115" x2="590" y2="115"/><line x1="495" y1="145" x2="590" y2="145"/><line x1="650" y1="115" x2="745" y2="115"/><line x1="650" y1="145" x2="745" y2="145"/></g></svg>`;
+
+const THEMES = {
+  all:   { accent:'#3B5BDB', accent2:'#008DDE', accentInk:'#ffffff', accentTxt:'#2B44B0', heroBg:'linear-gradient(120deg,#253994 0%,#3B5BDB 55%,#008DDE 135%)', heroSvg: SVG_BOOK },
+  pron:  { accent:'#7A4FD8', accent2:'#3B5BDB', accentInk:'#ffffff', accentTxt:'#5E35B8', heroBg:'linear-gradient(120deg,#4E2D9C 0%,#7A4FD8 55%,#3B5BDB 135%)', heroSvg: SVG_BOOK },
+  mcq:   { accent:'#008DDE', accent2:'#0651A0', accentInk:'#ffffff', accentTxt:'#0067A3', heroBg:'linear-gradient(120deg,#054A8F 0%,#008DDE 60%,#3B5BDB 135%)', heroSvg: SVG_BOOK },
+  form:  { accent:'#1E9E5A', accent2:'#0B7285', accentInk:'#ffffff', accentTxt:'#157842', heroBg:'linear-gradient(120deg,#126B3B 0%,#1E9E5A 60%,#0B7285 135%)', heroSvg: SVG_BOOK },
+  write: { accent:'#D35400', accent2:'#C0392B', accentInk:'#ffffff', accentTxt:'#A84100', heroBg:'linear-gradient(120deg,#943B00 0%,#D35400 58%,#C0392B 135%)', heroSvg: SVG_BOOK }
+};
+
+const normEn = s => String(s||'').replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/\s+/g,' ').replace(/\s*([,?.!])/g,'$1').replace(/\.$/,'').trim().toLowerCase();
+
+/* ================== PLUGIN: BÀN LUYỆN ĐỀ CƯƠNG C.III – C.VII (45 CÂU TỰ LUẬN) ================== */
+HubEngine.registerPlugin('luyen-bai-tap', function(v){
+  const PR = window.LTK_TA9.practice;
+  const br = getST().branch;
+  let sec = br === 'form' ? 'verbs' : (br === 'write' ? 'rewrites' : 'verbs');
+  const state = { verbs:{}, wordforms:{}, rewrites:{}, rearrange:{}, cues:{} };
+
+  function render(){
+    v.innerHTML =
+      '<div class="toolbar">' +
+        '<div class="seg" id="taSec">' +
+          '<button type="button" data-s="verbs" class="'+(sec==='verbs'?'on':'')+'">III. Verb Tense (10)</button>' +
+          '<button type="button" data-s="wordforms" class="'+(sec==='wordforms'?'on':'')+'">IV. Word Form (10)</button>' +
+          '<button type="button" data-s="rewrites" class="'+(sec==='rewrites'?'on':'')+'">V. Rewrite (16)</button>' +
+          '<button type="button" data-s="rearrange" class="'+(sec==='rearrange'?'on':'')+'">VI. Rearrange (4)</button>' +
+          '<button type="button" data-s="cues" class="'+(sec==='cues'?'on':'')+'">VII. Cue Writing (5)</button>' +
+        '</div>' +
+        '<span class="spacer"></span>' +
+        '<button class="btn sm gold" id="taRevealAll">👁 Hiện đáp án mục này</button>' +
+      '</div><div id="taStage"></div>';
+
+    $('#taSec', v).onclick = e => { const b = e.target.closest('[data-s]'); if(b){ sec = b.dataset.s; sfx('tick'); render(); } };
+    const stage = $('#taStage', v);
+
+    if(sec === 'verbs') renderVerbs(stage);
+    else if(sec === 'wordforms') renderWordforms(stage);
+    else if(sec === 'rewrites') renderRewrites(stage);
+    else if(sec === 'rearrange') renderRearrange(stage);
+    else renderCues(stage);
+
+    $('#taRevealAll', v).onclick = () => {
+      if(sec === 'verbs') PR.verbs.forEach(q => { state.verbs[q.id] = { vals: q.ans.map(a=>a[0]), ok:true }; });
+      else if(sec === 'wordforms') PR.wordforms.forEach(q => { state.wordforms[q.id] = { val: q.ans[0], ok:true }; });
+      else if(sec === 'rewrites') PR.rewrites.forEach(q => { state.rewrites[q.id] = { val: q.ans[0], ok:true }; });
+      else if(sec === 'cues') PR.cues.forEach(q => { state.cues[q.id] = { val: q.ans[0], ok:true }; });
+      else PR.rearrange.forEach(q => { state.rearrange[q.id] = { done:true, built: q.display }; });
+      sfx('ok'); render();
+    };
+  }
+
+  function renderVerbs(host){
+    host.innerHTML = PR.verbs.map((q, i) => {
+      const sv = state.verbs[q.id];
+      const inputs = Array.from({length:q.blanks}, (_,bi) =>
+        '<input class="ta-inp ta-inp-sm" data-vi="'+i+'" data-bi="'+bi+'" placeholder="Chỗ trống '+(bi+1)+'" value="'+esc(sv?sv.vals[bi]:'')+'">'
+      ).join('');
+      return '<div class="ta-row '+(sv?(sv.ok?'ok':'no'):'')+'">' +
+        '<div><b>'+esc(q.q)+'</b></div>' +
+        '<div style="margin-top:6px">'+inputs+'<button class="btn sm blue" data-vchk="'+i+'">✔ Kiểm tra</button></div>' +
+        '<div style="font-size:.82rem;color:var(--ink-2);margin-top:6px">💡 '+esc(q.hint)+'</div>' +
+        (sv ? '<div style="margin-top:6px;font-size:.88rem"><b>Đáp án chuẩn:</b> '+esc(q.ans.map(a=>a[0]).join(' / '))+'</div>' : '') +
+      '</div>';
+    }).join('');
+    host.onclick = e => {
+      const b = e.target.closest('[data-vchk]'); if(!b) return;
+      const i = +b.dataset.vchk, q = PR.verbs[i];
+      const vals = Array.from({length:q.blanks}, (_,bi) => $('[data-vi="'+i+'"][data-bi="'+bi+'"]', host).value);
+      const ok = q.ans.every((acc, bi) => acc.some(a => normEn(a) === normEn(vals[bi])));
+      state.verbs[q.id] = { vals, ok };
+      if(ok){ addXP(5, b); flash('g'); sfx('ok'); } else { flash('r'); sfx('bad'); }
+      render();
+    };
+  }
+
+  function renderWordforms(host){
+    host.innerHTML = PR.wordforms.map((q, i) => {
+      const sv = state.wordforms[q.id];
+      return '<div class="ta-row '+(sv?(sv.ok?'ok':'no'):'')+'">' +
+        '<div><b>'+esc(q.q)+'</b></div>' +
+        '<div style="margin-top:6px"><input class="ta-inp ta-inp-sm" data-wi="'+i+'" placeholder="Nhập từ đúng..." value="'+esc(sv?sv.val:'')+'"><button class="btn sm blue" data-wchk="'+i+'">✔ Kiểm tra</button></div>' +
+        (sv ? '<div style="margin-top:6px;font-size:.88rem"><b>Đáp án:</b> '+esc(q.ans.join(' / '))+' — '+esc(q.why)+'</div>' : '') +
+      '</div>';
+    }).join('');
+    host.onclick = e => {
+      const b = e.target.closest('[data-wchk]'); if(!b) return;
+      const i = +b.dataset.wchk, q = PR.wordforms[i];
+      const val = $('[data-wi="'+i+'"]', host).value;
+      const ok = q.ans.some(a => normEn(a) === normEn(val));
+      state.wordforms[q.id] = { val, ok };
+      if(ok){ addXP(5, b); flash('g'); sfx('ok'); } else { flash('r'); sfx('bad'); }
+      render();
+    };
+  }
+
+  function renderRewrites(host){
+    host.innerHTML = PR.rewrites.map((q, i) => {
+      const sv = state.rewrites[q.id];
+      return '<div class="ta-row '+(sv?(sv.ok?'ok':'no'):'')+'">' +
+        '<div><b>'+esc(q.q)+'</b></div>' +
+        (q.prefix ? '<div style="margin-top:4px;font-weight:800;color:var(--accent-txt,var(--accent))">→ '+esc(q.prefix)+' …</div>' : '') +
+        '<div><input class="ta-inp" data-ri="'+i+'" placeholder="Gõ phần tiếp theo (hoặc cả câu hoàn chỉnh)..." value="'+esc(sv?sv.val:'')+'"> <button class="btn sm blue" data-rchk="'+i+'">✔ Kiểm tra</button></div>' +
+        (sv ? '<div style="margin-top:6px;font-size:.88rem"><b>Đáp án:</b> '+esc((q.prefix && !q.prefix.includes('…') && !normEn(q.ans[0]).startsWith(normEn(q.prefix)) ? q.prefix+' ' : '') + q.ans[0])+' <span style="color:var(--ink-2)">('+esc(q.why)+')</span></div>' : '') +
+      '</div>';
+    }).join('');
+    host.onclick = e => {
+      const b = e.target.closest('[data-rchk]'); if(!b) return;
+      const i = +b.dataset.rchk, q = PR.rewrites[i];
+      const val = $('[data-ri="'+i+'"]', host).value;
+      const fullAttempt = (q.prefix && !q.prefix.includes('…') && !normEn(val).startsWith(normEn(q.prefix))) ? (q.prefix+' '+val) : val;
+      const ok = q.ans.some(a => normEn(a) === normEn(val) || normEn(a) === normEn(fullAttempt));
+      state.rewrites[q.id] = { val, ok };
+      if(ok){ addXP(8, b); flash('g'); sfx('ok'); } else { flash('r'); sfx('bad'); }
+      render();
+    };
+  }
+
+  function renderRearrange(host){
+    host.innerHTML = PR.rearrange.map((q, i) => {
+      const sv = state.rearrange[q.id] || { picked:[], done:false };
+      const shufToks = q._shuf || (q._shuf = shuffle(q.tokens.map((t,ti)=>({t,ti}))));
+      const usedSet = new Set(sv.picked||[]);
+      const builtTxt = sv.built || (sv.picked||[]).map(ti=>q.tokens[ti]).join(' ');
+      return '<div class="ta-row '+(sv.done?(sv.ok!==false?'ok':'no'):'')+'">' +
+        '<div><b>Câu VI.'+(i+1)+':</b> Chạm lần lượt các mảnh từ để ghép câu hoàn chỉnh:</div>' +
+        '<div class="ta-chips" data-ra-pool="'+i+'">'+shufToks.map(x => '<button type="button" class="ta-chip'+(usedSet.has(x.ti)?' used':'')+'" data-ti="'+x.ti+'">'+esc(x.t)+'</button>').join('')+'</div>' +
+        '<div class="ta-built">'+(builtTxt ? '<b>'+esc(builtTxt)+'</b>' : '<span style="color:var(--ink-2);font-size:.86rem">Câu đang ghép sẽ hiện tại đây…</span>')+'</div>' +
+        '<div class="row" style="margin-top:8px"><button class="btn sm blue" data-rachk="'+i+'">✔ Kiểm tra</button><button class="btn sm ghost" data-raclr="'+i+'">↻ Xếp lại</button></div>' +
+        (sv.done ? '<div style="margin-top:6px;font-size:.88rem"><b>Đáp án:</b> '+esc(q.display)+'</div>' : '') +
+      '</div>';
+    }).join('');
+    host.onclick = e => {
+      const chip = e.target.closest('.ta-chip');
+      if(chip){
+        const pool = chip.closest('[data-ra-pool]'), i = +pool.dataset.raPool, q = PR.rearrange[i];
+        const sv = state.rearrange[q.id] || (state.rearrange[q.id] = { picked:[], done:false });
+        if(sv.done) return;
+        sv.picked.push(+chip.dataset.ti); sfx('tick'); render(); return;
+      }
+      const clr = e.target.closest('[data-raclr]');
+      if(clr){ const q = PR.rearrange[+clr.dataset.raclr]; state.rearrange[q.id] = { picked:[], done:false }; render(); return; }
+      const chk = e.target.closest('[data-rachk]');
+      if(chk){
+        const q = PR.rearrange[+chk.dataset.rachk], sv = state.rearrange[q.id] || { picked:[] };
+        const txt = sv.picked.map(ti=>q.tokens[ti]).join(' ');
+        const ok = normEn(txt) === normEn(q.ans);
+        state.rearrange[q.id] = { picked:sv.picked, done:true, ok, built:txt };
+        if(ok){ addXP(10, chk); flash('g'); sfx('ok'); } else { flash('r'); sfx('bad'); }
+        render();
+      }
+    };
+  }
+
+  function renderCues(host){
+    host.innerHTML = PR.cues.map((q, i) => {
+      const sv = state.cues[q.id];
+      return '<div class="ta-row '+(sv?(sv.ok?'ok':'no'):'')+'">' +
+        '<div><b>'+esc(q.prompt)+'</b></div>' +
+        '<div><input class="ta-inp" data-ci="'+i+'" placeholder="Viết câu hoàn chỉnh từ gợi ý trên..." value="'+esc(sv?sv.val:'')+'"> <button class="btn sm blue" data-cchk="'+i+'">✔ Kiểm tra</button></div>' +
+        (sv ? '<div style="margin-top:6px;font-size:.88rem"><b>Câu chuẩn:</b> '+esc(q.ans[0])+' <span style="color:var(--ink-2)">('+esc(q.why)+')</span></div>' : '') +
+      '</div>';
+    }).join('');
+    host.onclick = e => {
+      const b = e.target.closest('[data-cchk]'); if(!b) return;
+      const i = +b.dataset.cchk, q = PR.cues[i];
+      const val = $('[data-ci="'+i+'"]', host).value;
+      const n = normEn(val);
+      const ok = q.ans.some(a => normEn(a) === n) || q.keys.every(k => k.split('|').some(alt => n.includes(alt)));
+      state.cues[q.id] = { val, ok };
+      if(ok){ addXP(10, b); flash('g'); sfx('ok'); } else { flash('r'); sfx('bad'); }
+      render();
+    };
+  }
+  render();
+});
+
+const D = window.LTK_TA9;
+HubEngine.start({
+  code: 'TA9',
+  school: 'THCS Lý Thường Kiệt',
+  title: 'Tiếng Anh 9',
+  lead: 'Ôn tập Cuối kì I (THCS Lý Thường Kiệt): Từ vựng Units 1–5, 6 chuyên đề Ngữ pháp & đủ toàn bộ bài tập C. Practice (10 Phát âm/Trọng âm, 35 Trắc nghiệm, 10 Chia động từ, 10 Từ loại, 16 Viết lại câu, 4 Sắp xếp, 5 Viết câu gợi ý).',
+  storageKey: 'fpt-ontap:ltk-ta9:v1',
+  theme: THEMES.all,
+  levels: ['Starter','Mover','Flyer','Scholar','Valedictorian'],
+  heroCta: [
+    { label:'✍️ Bàn luyện III–VII (45 câu)', href:'#/luyen-bai-tap' },
+    { label:'✅ Luyện 45 câu Trắc nghiệm', href:'#/trac-nghiem' }
+  ],
+  modeBest: (id) => id === 'luyen-bai-tap' ? '45 câu (III–VII)' : null,
+  examNotice: {
+    title: 'Đầy đủ 100% Đề cương Tiếng Anh 9 — Units 1 đến 5',
+    body: 'Từ vựng Units 1–5 · Ngữ pháp (Wh- + to V, Phrasal verbs, So sánh kép, Modal ĐK loại 1, 6 Thì, Wish + Past simple) · Đủ toàn bộ mục C.I → C.VII có chấm tự động.'
+  },
+  branches: [
+    { id:'all',   name:'Tất cả (Grammar + I–VII)', theme: THEMES.all, note:'Hiển thị toàn bộ Sổ tay & 90 câu luyện tập' },
+    { id:'pron',  name:'I. Phát âm & Trọng âm', theme: THEMES.pron, note:'Đang lọc 10 câu Phát âm & Trọng âm' },
+    { id:'mcq',   name:'II. Trắc nghiệm (35 câu)', theme: THEMES.mcq, note:'Đang lọc 35 câu Multiple Choice Units 1–5' },
+    { id:'form',  name:'III–IV. Chia động từ & Từ loại', theme: THEMES.form, note:'Mở Bàn luyện III–VII để làm trực tiếp 20 câu Chia động từ & Word Form' },
+    { id:'write', name:'V–VII. Viết lại & Sắp xếp câu', theme: THEMES.write, note:'Mở Bàn luyện III–VII hoặc Tự luận để luyện 25 câu Viết câu' }
+  ],
+  data: D,
+  modes: [
+    { id:'tong-quan', ic:'🏠', name:'Tổng quan' },
+    { id:'so-tay', ic:'📖', name:'Sổ tay Units 1–5', c:'#3B5BDB', d:'Bảng Từ vựng Units 1–5, 6 Ngữ pháp cốt lõi & Mẹo giải III–VII.' },
+    { id:'luyen-bai-tap', ic:'✍️', name:'Bàn luyện III–VII', c:'#D35400', d:'Làm & chấm tự động trọn bộ 10 Verb, 10 Word Form, 16 Viết lại câu, 4 Sắp xếp, 5 Cues.', tag:'TRỌNG TÂM' },
+    { id:'trac-nghiem', ic:'✅', name:'Trắc nghiệm (45)', c:'#008DDE', d:'10 câu Phát âm/Trọng âm + 35 câu Multiple Choice nguyên văn từ đề cương.' },
+    { id:'tu-luan', ic:'📝', name:'Luyện viết chấm ý', c:'#1E9E5A', d:'Tổng hợp cụm câu viết lại, so sánh kép và Word Form có chấm ý & hẹn giờ.' },
+    { id:'phan-loai', ic:'🧩', name:'Phân loại', c:'#F37124', d:'3 bộ kéo thả: Phát âm -ed/th, Trọng âm 1–2–3, Dấu hiệu Thì HTHT ↔ QKTD.' },
+    { id:'sap-xep', ic:'🔢', name:'Sắp xếp câu', c:'#2E86C1', d:'Ghép đúng thứ tự 4 câu VI.1–VI.4 trong đề cương.' },
+    { id:'lat-the', ic:'🔗', name:'Lật thẻ', c:'#E11B22', d:'Tìm cặp Từ vựng ↔ Nghĩa, Word Form, Cụm đồng nghĩa viết lại câu.' },
+    { id:'dien-khuyet', ic:'🎯', name:'Điền khuyết', c:'#B08D00', d:'Điền nhanh giới từ, phrasal verb và dạng động từ dễ nhầm.' },
+    { id:'toc-do', ic:'⚡', name:'Tốc độ', c:'#D64545', d:'60 giây phản xạ nhanh Phát âm, Từ vựng & Ngữ pháp Tiếng Anh 9.' },
+    { id:'thi-thu', ic:'🎓', name:'Thi thử 45\'', c:'#10243A', d:'Đề kiểm tra kết hợp Phát âm (5) + Trắc nghiệm (15) + Viết câu (3 bài).', tag:'ĐỀ THI' }
+  ],
+  badges: [
+    { id:'first', i:'🚀', t:'First Step', d:'Đạt XP đầu tiên' },
+    { id:'reader', i:'📚', t:'Grammar Master', d:'Đọc đủ cả 3 bài Sổ tay' },
+    { id:'pron_ok', i:'🔊', t:'Pronunciation Pro', d:'Đúng đủ 10 câu Phát âm & Trọng âm' },
+    { id:'mcq_all', i:'✅', t:'Quiz Champion', d:'Đúng cả 35 câu Multiple Choice' },
+    { id:'writer', i:'🖋️', t:'Sharp Writer', d:'Bài luyện viết đạt ≥ 90% ý' },
+    { id:'order', i:'🔢', t:'Sentence Builder', d:'Xếp đúng tất cả 4 câu VI.1–4' },
+    { id:'sortperfect', i:'🧩', t:'Stress & Sound Ace', d:'Hoàn thành 1 bộ phân loại không sai' },
+    { id:'memory', i:'🧠', t:'Word Wizard', d:'Hoàn thành Lật thẻ ở mức 3 sao' },
+    { id:'exam9', i:'🏆', t:'Top of Class', d:'Thi thử đạt ≥ 9,0 điểm' },
+    { id:'combo10', i:'💥', t:'Combo x10', d:'10 câu đúng liên tiếp ở Tốc độ' },
+    { id:'master', i:'👑', t:'Master TA9', d:'Hoàn thành mọi mục hộp 4' }
+  ],
+  onMcqAnswer: function(q, right, st, data){
+    if(!right) return;
+    if(data.mcq.filter(x=>x.branch==='pron').every(x=>st.mcqRight[x.id])) award('pron_ok');
+    if(data.mcq.filter(x=>x.branch==='mcq').every(x=>st.mcqRight[x.id])) award('mcq_all');
+  },
+  examDesc: '45 phút · Gồm 5 câu Phát âm/Trọng âm (2,0 đ), 15 câu Trắc nghiệm Từ vựng – Ngữ pháp (6,0 đ) và 2 bài Viết lại câu – Word Form (2,0 đ ước lượng).',
+  buildExam: function(data){
+    const { shuffle: shuf } = HubEngine.utils;
+    return {
+      title: 'Đề thi thử Cuối kì I — Tiếng Anh 9 (THCS Lý Thường Kiệt)',
+      subtitle: '45 phút · Global Success Units 1–5',
+      minutes: 45,
+      sections: [
+        { title:'I. Pronunciation & Stress (5 câu · 2,0đ)', ptsLabel:'2,00 điểm (0,40 đ/câu)', items: shuf(data.mcq.filter(x=>x.branch==='pron')).slice(0,5).map(q=>({ type:'mcq', q, pts:0.4 })) },
+        { title:'II. Vocabulary & Grammar MCQ (15 câu · 6,0đ)', ptsLabel:'6,00 điểm (0,40 đ/câu)', items: shuf(data.mcq.filter(x=>x.branch==='mcq')).slice(0,15).map(q=>({ type:'mcq', q, pts:0.4 })) },
+        { title:'III. Writing & Word Form (2 bài · 2,0đ)', ptsLabel:'2,00 điểm (1,00 đ/bài)', items: shuf(data.essays).slice(0,2).map(q=>({ type:'essay', q, pts:1.0 })) }
+      ]
+    };
+  }
+});
+})();
+</script>
+</body>
+</html>
