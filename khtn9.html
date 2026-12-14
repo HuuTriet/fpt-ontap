@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Khoa học tự nhiên 9 — THCS FPT</title>
+<meta name="description" content="Ôn tập Cuối kì I KHTN 9 THCS FPT: Vật lí (Cơ năng, Công – Công suất, Khúc xạ), Hóa học (Acetic acid, Lipid, Glucose – Saccharose), Sinh học (DNA – RNA – Protein, Đột biến gene) & Đề mẫu 10 điểm.">
+<meta name="theme-color" content="#0B7285">
+<link rel="icon" href="assets/img/favicon.svg">
+<link rel="stylesheet" href="thcs9/hub.css">
+<style>
+  html[data-theme="dark"] body{--accent-txt:#5FE3E8}
+  html[data-theme="dark"] body[data-branch="ly"]{--accent-txt:#6AC8FF}
+  html[data-theme="dark"] body[data-branch="hoa"]{--accent-txt:#FFA66B}
+  html[data-theme="dark"] body[data-branch="sinh"]{--accent-txt:#5FE394}
+  @media (prefers-color-scheme:dark){
+    html:not([data-theme="light"]) body{--accent-txt:#5FE3E8}
+    html:not([data-theme="light"]) body[data-branch="ly"]{--accent-txt:#6AC8FF}
+    html:not([data-theme="light"]) body[data-branch="hoa"]{--accent-txt:#FFA66B}
+    html:not([data-theme="light"]) body[data-branch="sinh"]{--accent-txt:#5FE394}
+  }
+  .lab-grid{display:grid;gap:16px}
+  @media(min-width:900px){.lab-grid{grid-template-columns:1.2fr 1fr;align-items:start}}
+  .ctrl-row{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin:10px 0}
+  .ctrl-box{background:var(--surface-2);border:1.5px solid var(--line);border-radius:var(--r-sm);padding:8px 10px}
+  .ctrl-box label{display:flex;justify-content:space-between;font-size:.8rem;font-weight:800;margin-bottom:4px}
+  .ctrl-box input[type=range]{width:100%}
+  .chem-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+  .react-btn{border:2px solid var(--ink);background:var(--surface);border-radius:var(--r-md);padding:10px 12px;text-align:left;transition:transform .15s,background .15s}
+  .react-btn:hover{transform:translateY(-2px);background:var(--surface-2)}
+  .react-btn.yes{border-color:var(--ok);background:var(--ok-bg)}
+  .react-btn.no{border-color:var(--bad);background:var(--bad-bg)}
+  .codon-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .codon-pill{border:2px solid var(--ink);border-radius:8px;padding:5px 9px;font-family:ui-monospace,monospace;font-weight:800;font-size:.82rem;background:var(--surface-2);text-align:center}
+  .codon-pill small{display:block;font-family:var(--font);font-size:.7rem;color:var(--ink-2);font-weight:700}
+  .codon-pill.start{background:#E4F2E9;border-color:#1E9E5A;color:#157842}
+  .codon-pill.stop{background:#FBE3E7;border-color:#C82333;color:#A1251B}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="data/khtn9.js"></script>
+<script src="thcs9/hub.js"></script>
+<script>
+(function(){
+'use strict';
+const { $, $$, esc } = HubEngine.utils;
+const { award } = HubEngine.state;
+const { sfx } = HubEngine.fx;
+
+const SVG_ATOM = `<svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g stroke="#fff" fill="none" stroke-width="1.6"><ellipse cx="610" cy="160" rx="135" ry="48" transform="rotate(-24 610 160)"/><ellipse cx="610" cy="160" rx="135" ry="48" transform="rotate(36 610 160)"/><ellipse cx="610" cy="160" rx="135" ry="48" transform="rotate(96 610 160)"/><circle cx="610" cy="160" r="14" fill="#fff"/></g></svg>`;
+const SVG_RAY  = `<svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g stroke="#fff" fill="none" stroke-width="1.8"><line x1="420" y1="160" x2="780" y2="160"/><line x1="600" y1="30" x2="600" y2="290" stroke-dasharray="6 5"/><line x1="450" y1="50" x2="600" y2="160" stroke-width="2.4"/><line x1="600" y1="160" x2="695" y2="285" stroke-width="2.4"/></g></svg>`;
+const SVG_CHEM = `<svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g stroke="#fff" fill="none" stroke-width="1.7"><polygon points="610,75 675,112 675,188 610,225 545,188 545,112"/><circle cx="610" cy="150" r="38"/><line x1="675" y1="112" x2="735" y2="80"/><line x1="545" y1="188" x2="485" y2="220"/></g></svg>`;
+const SVG_DNA  = `<svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g stroke="#fff" fill="none" stroke-width="1.8"><path d="M520 20 C 660 80, 520 140, 660 200 C 520 260, 660 300, 560 320"/><path d="M660 20 C 520 80, 660 140, 520 200 C 660 260, 520 300, 620 320"/><line x1="550" y1="50" x2="630" y2="50"/><line x1="545" y1="110" x2="635" y2="110"/><line x1="545" y1="170" x2="635" y2="170"/><line x1="550" y1="230" x2="630" y2="230"/></g></svg>`;
+
+const THEMES = {
+  all:  { accent:'#0B7285', accent2:'#2B8A3E', accentInk:'#ffffff', accentTxt:'#095B6B', heroBg:'linear-gradient(120deg,#085463 0%,#0B7285 52%,#2B8A3E 135%)', heroSvg: SVG_ATOM },
+  ly:   { accent:'#0651A0', accent2:'#008DDE', accentInk:'#ffffff', accentTxt:'#054385', heroBg:'linear-gradient(120deg,#043A75 0%,#0651A0 55%,#008DDE 135%)', heroSvg: SVG_RAY },
+  hoa:  { accent:'#D35400', accent2:'#C0392B', accentInk:'#ffffff', accentTxt:'#A84100', heroBg:'linear-gradient(120deg,#8C3300 0%,#D35400 55%,#C0392B 135%)', heroSvg: SVG_CHEM },
+  sinh: { accent:'#2B8A3E', accent2:'#1E9E5A', accentInk:'#ffffff', accentTxt:'#1E6B2E', heroBg:'linear-gradient(120deg,#1B5E29 0%,#2B8A3E 55%,#12B886 135%)', heroSvg: SVG_DNA }
+};
+
+/* ================== PLUGIN 1: LAB VẬT LÍ (KHÚC XẠ ÁNH SÁNG & CÔNG – CÔNG SUẤT) ================== */
+HubEngine.registerPlugin('lab-ly', function(v){
+  const MED = [
+    { id:'air', name:'Không khí', n:1, lbl:'1', col:'#F8FBFF' },
+    { id:'water', name:'Nước', n:4/3, lbl:'4/3 ≈ 1,333', col:'#DFF2FF' },
+    { id:'glass', name:'Thủy tinh', n:1.5, lbl:'1,5', col:'#D4EAE4' },
+    { id:'diamond', name:'Kim cương', n:2.42, lbl:'2,42', col:'#EFE7FA' }
+  ];
+  let tab = 'qx', m1 = 'water', m2 = 'glass', degI = 34.23;
+  let forceN = 500, speed = 6, timeS = 240, distM = 1440;
+
+  function medObj(id){ return MED.find(x => x.id === id) || MED[0]; }
+
+  function render(){
+    if(tab === 'mech'){ renderMech(); return; }
+    const A = medObj(m1), B = medObj(m2);
+    const radI = degI * Math.PI / 180;
+    const sinR = (A.n / B.n) * Math.sin(radI);
+    const isTIR = sinR > 1;
+    const degR = isTIR ? NaN : Math.asin(Math.min(1, sinR)) * 180 / Math.PI;
+    const crit = A.n > B.n ? (Math.asin(B.n / A.n) * 180 / Math.PI) : null;
+    const radR = isTIR ? radI : (degR * Math.PI / 180);
+
+    const W = 540, H = 280, cx = 270, cy = 140, L = 120;
+    const sx = cx - L * Math.sin(radI), sy = cy - L * Math.cos(radI);
+    const rx = isTIR ? (cx + L * Math.sin(radI)) : (cx + L * Math.sin(radR));
+    const ry = isTIR ? (cy - L * Math.cos(radI)) : (cy + L * Math.cos(radR));
+
+    const svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mô phỏng định luật khúc xạ ánh sáng">
+      <rect width="${W}" height="${cy}" fill="${A.col}"/>
+      <rect x="0" y="${cy}" width="${W}" height="${H-cy}" fill="${B.col}"/>
+      <line x1="16" y1="${cy}" x2="${W-16}" y2="${cy}" stroke="#10243A" stroke-width="2"/>
+      <line x1="${cx}" y1="16" x2="${cx}" y2="${H-16}" stroke="#5A7690" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${cx}" y2="${cy}" stroke="#D35400" stroke-width="2.8"/>
+      <line x1="${cx}" y1="${cy}" x2="${rx.toFixed(1)}" y2="${ry.toFixed(1)}" stroke="${isTIR?'#C0392B':'#0651A0'}" stroke-width="2.8"/>
+      <circle cx="${cx}" cy="${cy}" r="4" fill="#10243A"/>
+      <text x="16" y="24" font-size="12" font-weight="800" fill="#10243A">Môi trường 1: ${esc(A.name)} (n₁ = ${esc(A.lbl)})</text>
+      <text x="16" y="${H-14}" font-size="12" font-weight="800" fill="#0651A0">Môi trường 2: ${esc(B.name)} (n₂ = ${esc(B.lbl)})</text>
+      <text x="${cx+8}" y="26" font-size="12" font-weight="800" fill="#5A7690">N</text>
+      <text x="${cx+8}" y="${H-14}" font-size="12" font-weight="800" fill="#5A7690">N'</text>
+      <text x="${sx.toFixed(1)}" y="${Math.max(24, sy-8).toFixed(1)}" font-size="12" font-weight="800" fill="#D35400">S (i=${degI.toFixed(2).replace('.',',')}°)</text>
+      <text x="${rx.toFixed(1)}" y="${(isTIR?Math.max(24,ry-8):Math.min(H-12,ry+15)).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" fill="${isTIR?'#C0392B':'#0651A0'}">${isTIR?'Phản xạ toàn phần!':'R (r='+degR.toFixed(2).replace('.',',')+'°)'}</text>
+    </svg>`;
+
+    v.innerHTML =
+      '<div class="toolbar">' +
+        '<div class="seg" id="lyTab"><button type="button" data-t="qx" class="on">🔆 Khúc xạ ánh sáng (Bài 5)</button><button type="button" data-t="mech">⚙️ Công – Công suất (Bài 3–4)</button></div>' +
+        '<span class="spacer"></span>' +
+        '<button class="btn sm gold" data-pre="dm18">Đề mẫu 18.1 (Nước→Thủy tinh r=30°)</button>' +
+        '<button class="btn sm gold" data-pre="ly3a">Lý Câu 3a (Thủy tinh→KK i=30°)</button>' +
+        '<button class="btn sm gold" data-pre="ly3b">Lý Câu 3b (Sát mặt phân cách)</button>' +
+        '<button class="btn sm gold" data-pre="ly4">Lý Câu 4 (KK→Nước i=30°)</button>' +
+      '</div>' +
+      '<div class="lab-grid">' +
+        '<div class="bcard"><span class="qtab">TIA SÁNG QUA MẶT PHÂN CÁCH</span><div class="fig-box" style="margin-top:12px">'+svg+'</div></div>' +
+        '<div class="bcard"><span class="qtab">ĐIỀU CHỈNH &amp; KẾT QUẢ TÍNH TOÁN</span>' +
+          '<div class="ctrl-row" style="margin-top:14px">' +
+            '<div class="ctrl-box"><label>Môi trường tới (1)</label><select id="selM1" style="width:100%;padding:5px;border:1.5px solid var(--ink)">'+MED.map(x=>'<option value="'+x.id+'"'+(x.id===m1?' selected':'')+'>'+esc(x.name)+' (n='+esc(x.lbl)+')</option>').join('')+'</select></div>' +
+            '<div class="ctrl-box"><label>Môi trường khúc xạ (2)</label><select id="selM2" style="width:100%;padding:5px;border:1.5px solid var(--ink)">'+MED.map(x=>'<option value="'+x.id+'"'+(x.id===m2?' selected':'')+'>'+esc(x.name)+' (n='+esc(x.lbl)+')</option>').join('')+'</select></div>' +
+          '</div>' +
+          '<div class="ctrl-box"><label>Góc tới i <span>'+degI.toFixed(2).replace('.',',')+'°</span></label><input type="range" id="rngI" min="0" max="85" step="0.5" value="'+degI+'"></div>' +
+          '<div class="kv" style="margin-top:10px">' +
+            '<div><b>Góc khúc xạ r</b><span>'+(isTIR?'Phản xạ toàn phần (không có tia khúc xạ)':degR.toFixed(2).replace('.',',')+'°')+'</span></div>' +
+            '<div><b>Tốc độ ánh sáng v₂ = c / n₂</b><span>'+(3/B.n).toFixed(2).replace('.',',')+' · 10⁸ m/s</span></div>' +
+            '<div><b>Chiết suất tỉ đối n₂₁ = n₂/n₁</b><span>'+(B.n/A.n).toFixed(3).replace('.',',')+(B.n>A.n?' (>1: lệch gần pháp tuyến)':' (<1: lệch xa pháp tuyến)')+'</span></div>' +
+            (crit != null ? '<div><b>Góc tới giới hạn (r = 90°)</b><span>i_gh = '+crit.toFixed(2).replace('.',',')+'°</span></div>' : '') +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    $('#lyTab', v).onclick = e => { const b = e.target.closest('[data-t]'); if(b){ tab = b.dataset.t; sfx('tick'); render(); } };
+    $('#selM1', v).onchange = e => { m1 = e.target.value; render(); };
+    $('#selM2', v).onchange = e => { m2 = e.target.value; render(); };
+    $('#rngI', v).oninput = e => { degI = +e.target.value; render(); };
+    $$('[data-pre]', v).forEach(b => b.onclick = () => {
+      const p = b.dataset.pre;
+      if(p==='dm18'){ m1='water'; m2='glass'; degI = Math.asin(9/16)*180/Math.PI; }
+      else if(p==='ly3a'){ m1='glass'; m2='air'; degI = 30; }
+      else if(p==='ly3b'){ m1='glass'; m2='air'; degI = Math.asin(1/1.5)*180/Math.PI; }
+      else if(p==='ly4'){ m1='air'; m2='water'; degI = 30; }
+      sfx('ok'); render();
+    });
+  }
+
+  function renderMech(){
+    const A = forceN * distM;
+    const P = timeS > 0 ? (A / timeS) : (forceN * speed);
+    v.innerHTML =
+      '<div class="toolbar">' +
+        '<div class="seg" id="lyTab"><button type="button" data-t="qx">🔆 Khúc xạ ánh sáng (Bài 5)</button><button type="button" data-t="mech" class="on">⚙️ Công – Công suất (Bài 3–4)</button></div>' +
+        '<span class="spacer"></span>' +
+        '<button class="btn sm gold" id="mC1a">Lý Câu 1 (500 N · 4 phút · 6 m/s)</button>' +
+        '<button class="btn sm gold" id="mC1b">Lý Câu 1c (8 m/s · 1440 m)</button>' +
+        '<button class="btn sm gold" id="mC2">Lý Câu 2 (9000 N · 5 km · 6 phút)</button>' +
+        '<button class="btn sm gold" id="m182">Đề mẫu 18.2 (50 N · 20 m)</button>' +
+      '</div>' +
+      '<div class="bcard"><span class="qtab">MÁY TÍNH CÔNG &amp; CÔNG SUẤT (A = F·s · P = A/t = F·v)</span>' +
+        '<div class="ctrl-row" style="margin-top:14px">' +
+          '<div class="ctrl-box"><label>Lực kéo F (N) <span>'+forceN+' N</span></label><input type="range" id="rF" min="20" max="10000" step="10" value="'+forceN+'"></div>' +
+          '<div class="ctrl-box"><label>Quãng đường s (m) <span>'+distM+' m</span></label><input type="range" id="rS" min="10" max="6000" step="10" value="'+distM+'"></div>' +
+          '<div class="ctrl-box"><label>Thời gian t (s) <span>'+timeS+' s</span></label><input type="range" id="rT" min="10" max="600" step="10" value="'+timeS+'"></div>' +
+        '</div>' +
+        '<div class="kv">' +
+          '<div><b>Công cơ học A = F · s</b><span>'+A.toLocaleString('vi-VN')+' J = '+(A/1e3).toFixed(2).replace('.',',')+' kJ = '+(A/1e6).toFixed(3).replace('.',',')+' MJ</span></div>' +
+          '<div><b>Công suất P = A / t</b><span>'+P.toLocaleString('vi-VN', {maximumFractionDigits:1})+' W = '+(P/746).toFixed(2).replace('.',',')+' HP = '+(P/736).toFixed(2).replace('.',',')+' CV</span></div>' +
+          '<div><b>Quy đổi 1 kWh / cal / BTU</b><span>'+(A/3600000).toFixed(4).replace('.',',')+' kWh · '+(A/4.186).toFixed(0)+' cal · '+(A/1055).toFixed(1).replace('.',',')+' BTU</span></div>' +
+        '</div>' +
+      '</div>';
+
+    $('#lyTab', v).onclick = e => { const b = e.target.closest('[data-t]'); if(b){ tab = b.dataset.t; sfx('tick'); render(); } };
+    $('#rF', v).oninput = e => { forceN=+e.target.value; render(); };
+    $('#rS', v).oninput = e => { distM=+e.target.value; render(); };
+    $('#rT', v).oninput = e => { timeS=+e.target.value; render(); };
+    $('#mC1a', v).onclick = () => { forceN=500; speed=6; timeS=240; distM=1440; sfx('ok'); render(); };
+    $('#mC1b', v).onclick = () => { forceN=500; speed=8; timeS=180; distM=1440; sfx('ok'); render(); };
+    $('#mC2', v).onclick  = () => { forceN=9000; timeS=360; distM=5000; sfx('ok'); render(); };
+    $('#m182', v).onclick = () => { forceN=50; timeS=20; distM=20; sfx('ok'); render(); };
+  }
+  render();
+});
+
+/* ================== PLUGIN 2: LAB HÓA HỌC (THÍ NGHIỆM CH3COOH & LÊN MEN GLUCOSE) ================== */
+HubEngine.registerPlugin('lab-hoa', function(v){
+  let done = {}, mGlu = 18, eff = 100;
+  const TESTS = [
+    { name:'Giấy quỳ tím (Câu 2a)', react:true, obs:'Quỳ tím chuyển sang màu đỏ', eq:'Tính acid đặc trưng (nhóm –COOH)' },
+    { name:'Bột đá vôi CaCO₃ (Câu 2b)', react:true, obs:'Bột đá vôi tan dần, có bọt khí không màu (CO₂) thoát ra', eq:'2CH₃COOH + CaCO₃ → (CH₃COO)₂Ca + CO₂↑ + H₂O' },
+    { name:'Kim loại Mg (Câu 2c)', react:true, obs:'Kim loại Mg tan dần, có bọt khí không màu (H₂) thoát ra', eq:'2CH₃COOH + Mg → (CH₃COO)₂Mg + H₂↑' },
+    { name:'NaOH + 1 giọt phenolphthalein (Câu 2d)', react:true, obs:'Màu hồng nhạt dần rồi mất màu hoàn toàn', eq:'CH₃COOH + NaOH → CH₃COONa + H₂O (phản ứng trung hòa)' },
+    { name:'Copper(II) oxide CuO', react:true, obs:'Bột đen CuO tan dần, tạo dung dịch xanh lam', eq:'2CH₃COOH + CuO → (CH₃COO)₂Cu + H₂O' },
+    { name:'C₂H₅OH (xúc tác H₂SO₄ đặc, t°)', react:true, obs:'Tạo lớp chất lỏng không tan mùi thơm hoa quả', eq:'CH₃COOH + C₂H₅OH ⇌ CH₃COOC₂H₅ + H₂O' },
+    { name:'Kim loại Cu / Ag / NaCl (Câu 11)', react:false, obs:'Không có hiện tượng gì xảy ra', eq:'Cu, Ag đứng sau H; NaCl không tạo kết tủa hay khí' }
+  ];
+
+  function render(){
+    const nGlu = mGlu / 180;
+    const mAlc = nGlu * 2 * 46 * (eff / 100);
+    const mAg = nGlu * 2 * 108 * (eff / 100);
+    v.innerHTML =
+      '<div class="bcard"><span class="qtab">1. PHÒNG THÍ NGHIỆM ACETIC ACID CH₃COOH (HÓA TỰ LUẬN CÂU 2)</span>' +
+        '<p style="margin:12px 0 8px;font-size:.9rem">Bấm vào từng thuốc thử để quan sát hiện tượng thực tế và phương trình hóa học:</p>' +
+        '<div class="chem-grid" id="chTst">' + TESTS.map((it,i) => {
+          const seen = done[i];
+          return '<button type="button" class="react-btn '+(seen?(it.react?'yes':'no'):'')+'" data-i="'+i+'"><b>'+esc(it.name)+'</b>' +
+            (seen ? '<div style="margin-top:6px;font-size:.82rem"><b>Hiện tượng:</b> '+esc(it.obs)+'<br><span style="color:var(--ink-2)">'+esc(it.eq)+'</span></div>' : '<div style="margin-top:4px;font-size:.78rem;color:var(--ink-2)">Bấm để tiến hành thí nghiệm…</div>') +
+          '</button>';
+        }).join('') + '</div>' +
+      '</div>' +
+      '<div class="bcard" style="margin-top:14px"><span class="qtab">2. TÍNH TOÁN LÊN MEN &amp; TRÁNG BẠC GLUCOSE C₆H₁₂O₆ (CÂU 13)</span>' +
+        '<div class="row" style="margin-top:12px"><button class="btn sm gold" id="g18">Câu 13 ĐC: 18 g Glucose (H = 100%)</button><button class="btn sm gold" id="g36">Mẫu 36 g (H = 80%)</button></div>' +
+        '<div class="ctrl-row">' +
+          '<div class="ctrl-box"><label>Khối lượng Glucose (g) <span>'+mGlu+' g</span></label><input type="range" id="rMg" min="9" max="180" step="9" value="'+mGlu+'"></div>' +
+          '<div class="ctrl-box"><label>Hiệu suất phản ứng <span>'+eff+'%</span></label><input type="range" id="rEf" min="50" max="100" step="5" value="'+eff+'"></div>' +
+        '</div>' +
+        '<div class="kv">' +
+          '<div><b>Số mol Glucose (M = 180)</b><span>n = '+nGlu.toFixed(2).replace('.',',').replace(/(\,\d*[1-9])0+$/,'$1').replace(/,0+$/,'')+' mol</span></div>' +
+          '<div><b>Lên men → C₂H₅OH (M = 46)</b><span>m = <b>'+mAlc.toFixed(2).replace('.',',').replace(/(\,\d*[1-9])0+$/,'$1').replace(/,0+$/,'')+' gam</b> (+ '+(nGlu*2*(eff/100)).toFixed(2).replace('.',',').replace(/(\,\d*[1-9])0+$/,'$1').replace(/,0+$/,'')+' mol CO₂)</span></div>' +
+          '<div><b>Tráng bạc → 2Ag (M = 108)</b><span>m(Ag) = <b>'+mAg.toFixed(2).replace('.',',').replace(/(\,\d*[1-9])0+$/,'$1').replace(/,0+$/,'')+' gam</b></span></div>' +
+        '</div>' +
+      '</div>';
+
+    $('#chTst', v).onclick = e => {
+      const b = e.target.closest('.react-btn'); if(!b) return;
+      const i = +b.dataset.i; done[i] = true;
+      sfx(TESTS[i].react ? 'ok' : 'bad');
+      if(Object.keys(done).length === TESTS.length) award('chem_lab');
+      render();
+    };
+    $('#rMg', v).oninput = e => { mGlu=+e.target.value; render(); };
+    $('#rEf', v).oninput = e => { eff=+e.target.value; render(); };
+    $('#g18', v).onclick = () => { mGlu=18; eff=100; sfx('ok'); render(); };
+    $('#g36', v).onclick = () => { mGlu=36; eff=80; sfx('ok'); render(); };
+  }
+  render();
+});
+
+/* ================== PLUGIN 3: LAB SINH HỌC (MÃ HÓA DNA → mRNA → PROTEIN) ================== */
+HubEngine.registerPlugin('lab-sinh', function(v){
+  const AA = {
+    AUG:'Met (Mở đầu)', UUU:'Phe', UUC:'Phe', UUA:'Leu', UUG:'Leu', CUU:'Leu', CUC:'Leu', CUA:'Leu', CUG:'Leu',
+    AUU:'Ile', AUC:'Ile', AUA:'Ile', GUU:'Val', GUC:'Val', GUA:'Val', GUG:'Val',
+    UCU:'Ser', UCC:'Ser', UCA:'Ser', UCG:'Ser', AGU:'Ser', AGC:'Ser',
+    CCU:'Pro', CCC:'Pro', CCA:'Pro', CCG:'Pro', ACU:'Thr', ACC:'Thr', ACA:'Thr', ACG:'Thr',
+    GCU:'Ala', GCC:'Ala', GCA:'Ala', GCG:'Ala', UAU:'Tyr', UAC:'Tyr',
+    CAU:'His', CAC:'His', CAA:'Gln', CAG:'Gln', AAU:'Asn', AAC:'Asn', AAA:'Lys', AAG:'Lys',
+    GAU:'Asp', GAC:'Asp', GAA:'Glu', GAG:'Glu', UGU:'Cys', UGC:'Cys', UGG:'Trp',
+    CGU:'Arg', CGC:'Arg', CGA:'Arg', CGG:'Arg', AGA:'Arg', AGG:'Arg',
+    GGU:'Gly', GGC:'Gly', GGA:'Gly', GGG:'Gly', UAA:'STOP', UAG:'STOP', UGA:'STOP'
+  };
+  let seq = 'AGCCGACCCGGG', dir = '53', startAUG = false, note = 'Sinh Câu 8 Đề cương (mạch gốc 5’→3’)';
+  const COMP = { A:'T', T:'A', G:'C', C:'G' };
+  const TR   = { A:'U', T:'A', G:'C', C:'G' };
+
+  function render(){
+    const clean = seq.toUpperCase().replace(/[^ATGCX]/g,'').replace(/X/g,'C').slice(0,36) || 'AGCCGACCCGGG';
+    const tpl35 = dir === '53' ? clean.split('').reverse().join('') : clean;
+    const cod53 = tpl35.split('').map(c => COMP[c]).join('');
+    const mrna  = tpl35.split('').map(c => TR[c]).join('');
+    const sliceFrom = (startAUG && mrna.indexOf('AUG') >= 0) ? mrna.indexOf('AUG') : 0;
+    const codons = mrna.slice(sliceFrom).match(/.{1,3}/g) || [];
+
+    v.innerHTML =
+      '<div class="bcard"><span class="qtab">GIẢI MÃ GENE → mRNA → PROTEIN (ĐÚNG CHIỀU 3’→5’ / 5’→3’)</span>' +
+        '<div class="row" style="margin-top:14px">' +
+          '<button class="btn sm gold" id="preC8">Sinh Câu 8 (5’AGCCGACCCGGG3’)</button>' +
+          '<button class="btn sm gold" id="preTL2">Sinh TL Câu 2 (5’GGCTACATGTACAGTACGACACGGTGA3’)</button>' +
+          '<button class="btn sm gold" id="pre20A">Đề mẫu 20.3 Cây A (Quả đỏ)</button>' +
+          '<button class="btn sm gold" id="pre20B">Đề mẫu 20.3 Cây B (Quả vàng)</button>' +
+        '</div>' +
+        '<div class="row" style="margin-top:10px">' +
+          '<input class="nb-search" id="dnaIn" style="max-width:340px;font-family:ui-monospace,monospace;font-weight:800;margin:0" value="'+esc(clean)+'">' +
+          '<select class="sel" id="dnaDir"><option value="53"'+(dir==='53'?' selected':'')+'>Đầu vào đọc theo chiều 5’ → 3’</option><option value="35"'+(dir==='35'?' selected':'')+'>Đầu vào là mạch khuôn 3’ → 5’</option></select>' +
+          '<label class="switch"><input type="checkbox" id="dnaAug"'+(startAUG?' checked':'')+'> Bắt đầu dịch mã từ codon AUG</label>' +
+        '</div>' +
+        '<p style="margin-top:8px;font-size:.86rem;color:var(--ink-2)"><b>Chú thích:</b> '+esc(note)+'</p>' +
+        '<div class="kv" style="margin-top:10px">' +
+          '<div><b>Mạch khuôn dùng phiên mã (3’ → 5’)</b><span style="font-family:ui-monospace,monospace">3’ '+esc(tpl35)+' 5’</span></div>' +
+          '<div><b>Mạch còn lại của gene (5’ → 3’)</b><span style="font-family:ui-monospace,monospace">5’ '+esc(cod53)+' 3’</span></div>' +
+          '<div><b>Phân tử mRNA tạo thành (5’ → 3’)</b><span style="font-family:ui-monospace,monospace;color:var(--accent-txt,var(--accent))">5’ '+esc(mrna)+' 3’</span></div>' +
+        '</div>' +
+        '<div style="margin-top:12px"><b>Các codon từ vị trí dịch mã'+(startAUG&&mrna.indexOf('AUG')>=0?' (bắt đầu từ AUG)': '')+':</b>' +
+          '<div class="codon-row">' + codons.map(cd => {
+            const aa = cd.length < 3 ? 'Dư lẻ' : (AA[cd] || '?');
+            const cls = cd==='AUG' ? 'start' : (aa==='STOP' ? 'stop' : '');
+            return '<div class="codon-pill '+cls+'">'+esc(cd)+'<small>'+esc(aa)+'</small></div>';
+          }).join('') + '</div>' +
+        '</div>' +
+      '</div>';
+
+    $('#dnaIn', v).onchange = e => { seq = e.target.value; note='Mạch tự nhập'; render(); };
+    $('#dnaDir', v).onchange = e => { dir = e.target.value; render(); };
+    $('#dnaAug', v).onchange = e => { startAUG = e.target.checked; render(); };
+    $('#preC8', v).onclick = () => { seq='AGCCGACCCGGG'; dir='53'; startAUG=false; note='Sinh Câu 8: đọc ngược mạch gốc 5’→3’ sang 3’GGGCCCAGCCGA5’ ⇒ mRNA 5’CCC GGG UCG GCU3’ ⇒ Pro-Gly-Ser-Ala!'; sfx('ok'); render(); };
+    $('#preTL2', v).onclick = () => { seq='GGCTACATGTACAGTACGACACGGTGA'; dir='35'; startAUG=true; note='Sinh TL Câu 2: mạch 1 (5’→3’) làm mạch bổ sung, mạch 2 (3’→5’) làm khuôn ⇒ mRNA GGC UAC AUG UAC AGU ACG ACA CGG UGA ⇒ Met–Tyr–Ser–Thr–Thr–Arg'; sfx('ok'); render(); };
+    $('#pre20A', v).onclick = () => { seq='TACCAAAGCCGAATT'; dir='35'; startAUG=true; note='Đề mẫu 20.3 Cây A (quả đỏ): mRNA 5’ AUG GAA UUC GGC UAA 3’ ⇒ Met – Glu – Phe – Gly'; sfx('ok'); render(); };
+    $('#pre20B', v).onclick = () => { seq='TACCATAAGCCGAAT'; dir='35'; startAUG=true; note='Đề mẫu 20.3 Cây B (quả vàng): GAA → GUA đổi amino acid Glu → Val (mRNA 5’ AUG GUA UUC GGC UAA 3’)'; sfx('ok'); render(); };
+  }
+  render();
+});
+
+const D = window.KHTN9_FPT;
+HubEngine.start({
+  code: 'KHTN9-FPT',
+  school: 'THCS FPT',
+  title: 'Khoa học tự nhiên 9',
+  lead: 'Ôn tập Cuối kì I THCS FPT đủ 3 phân môn: Vật lí (Bài 1–5 · Cơ năng, Công – Công suất, Khúc xạ), Hóa học (Bài 22–29 · Acetic acid, Lipid, Glucose – Saccharose), Sinh học (Bài 36–41 · DNA, Phiên mã, Dịch mã, Đột biến) + Đề mẫu chuẩn.',
+  storageKey: 'fpt-ontap:khtn9:v1',
+  theme: THEMES.all,
+  levels: ['Tân binh Lab','Thí nghiệm viên','Nhà khoa học','Chuyên gia KHTN','Viện sĩ FPT'],
+  heroCta: [
+    { label:'🔭 Lab Khúc xạ & Công (Vật lí)', href:'#/lab-ly' },
+    { label:'📝 Thi thử Đề mẫu 10đ', href:'#/thi-thu' }
+  ],
+  examNotice: {
+    title: 'Trọn bộ Đề cương KHTN 9 CKI & Đáp án Sinh học tự luận — THCS FPT',
+    body: 'Bao gồm toàn bộ 15 TN + 4 TL Vật lí · 14 TN + 5 TL Hóa học · 10 TN + 3 TL Sinh học · và trọn Đề mẫu 16 TN (4,0đ) + 4 Tự luận (6,0đ) với mọi phép tính đã kiểm chứng.'
+  },
+  branches: [
+    { id:'all',  name:'Cả 3 phân môn + Đề mẫu', theme: THEMES.all, note:'Hiển thị toàn bộ 55 câu trắc nghiệm, bài tính toán và đề mẫu' },
+    { id:'ly',   name:'A. Vật lí (Bài 1–5)', theme: THEMES.ly, note:'Đang lọc Vật lí: Cơ năng, Công – Công suất, Khúc xạ ánh sáng' },
+    { id:'hoa',  name:'B. Hóa học (Bài 22–29)', theme: THEMES.hoa, note:'Đang lọc Hóa học: Hydrocarbon, Acetic acid, Lipid, Glucose & Saccharose' },
+    { id:'sinh', name:'C. Sinh học (Bài 36–41)', theme: THEMES.sinh, note:'Đang lọc Sinh học: Mendel, Tái bản DNA, Phiên mã, Dịch mã & Đột biến gene' }
+  ],
+  data: D,
+  modes: [
+    { id:'tong-quan', ic:'🏠', name:'Tổng quan' },
+    { id:'so-tay', ic:'📖', name:'Sổ tay', c:'#0B7285', d:'Tóm tắt trọn vẹn lí thuyết Lý – Hóa – Sinh + bảng quy đổi đơn vị & PTHH.' },
+    { id:'lab-ly', ic:'🔆', name:'Lab Vật lí', c:'#0651A0', d:'Mô phỏng Định luật Khúc xạ (Bài 5) & Máy tính Công – Công suất (Bài 3–4).', tag:'LAB' },
+    { id:'lab-hoa', ic:'🧪', name:'Lab Hóa học', c:'#D35400', d:'Thí nghiệm CH₃COOH (Câu 2) & Bộ tính Lên men – Tráng bạc Glucose.', tag:'LAB' },
+    { id:'lab-sinh', ic:'🧬', name:'Lab Sinh học', c:'#2B8A3E', d:'Bộ giải mã DNA 3’→5’ / 5’→3’ → mRNA → Protein (giải bẫy Câu 8 & TL 2).', tag:'LAB' },
+    { id:'trac-nghiem', ic:'✅', name:'Trắc nghiệm', c:'#008DDE', d:'55 câu nguyên văn (15 Lí + 14 Hóa + 10 Sinh + 16 Đề mẫu).' },
+    { id:'dung-sai', ic:'⚖️', name:'Đúng/Sai', c:'#7A4FD8', d:'6 câu Đúng/Sai 4 ý kiểm tra công thức, PTHH và bản chất di truyền.' },
+    { id:'tra-loi-ngan', ic:'🔢', name:'Tính toán', c:'#0B7285', d:'10 bài tính toán chuẩn xác (720.000 J, 48,6°, 34,23°, 9,2 g, 64 codon).' },
+    { id:'tu-luan', ic:'✍️', name:'Tự luận', c:'#C0392B', d:'Đủ toàn bộ Tự luận Lý (1–4), Hóa (1–5), Sinh (1–3 DOCX) & Đề mẫu (17–20).' },
+    { id:'phan-loai', ic:'🧩', name:'Phân loại', c:'#F37124', d:'4 bộ kéo thả: Đơn vị Công/Công suất, Chất tác dụng CH₃COOH, Hợp chất hữu cơ & DNA/RNA.' },
+    { id:'sap-xep', ic:'🔢', name:'Sắp xếp', c:'#2E86C1', d:'Quy trình giải Khúc xạ 18.1, Chuỗi phản ứng Hữu cơ & Giải mã Gene → Protein.' },
+    { id:'lat-the', ic:'🔗', name:'Lật thẻ', c:'#E11B22', d:'Ghép công thức Vật lí, Phương trình Hóa hữu cơ & Codon Sinh học.' },
+    { id:'dien-khuyet', ic:'🎯', name:'Điền khuyết', c:'#B08D00', d:'Điền công thức & từ khóa cốt lõi Lý – Hóa – Sinh.' },
+    { id:'toc-do', ic:'⚡', name:'Tốc độ', c:'#D64545', d:'60 giây phản xạ nhanh cả 55 câu trắc nghiệm KHTN 9.' },
+    { id:'thi-thu', ic:'📝', name:'Thi thử 10đ', c:'#10243A', d:'Cấu trúc chuẩn Đề mẫu CKI: 16 TN (4,0đ) + Câu 17–20 Tự luận (6,0đ).', tag:'ĐỀ MẪU' }
+  ],
+  badges: [
+    { id:'first', i:'🚀', t:'Khởi động', d:'Đạt XP đầu tiên' },
+    { id:'reader', i:'📚', t:'Thuộc Sổ tay', d:'Đọc hết lí thuyết cả 3 phân môn' },
+    { id:'ly_ok', i:'🔆', t:'Chuyên gia Cơ – Quang', d:'Đúng hết trắc nghiệm Vật lí' },
+    { id:'hoa_ok', i:'⚗️', t:'Bậc thầy Hóa hữu cơ', d:'Đúng hết trắc nghiệm Hóa học' },
+    { id:'sinh_ok', i:'🧬', t:'Nhà Di truyền FPT', d:'Đúng hết trắc nghiệm Sinh học' },
+    { id:'chem_lab', i:'🧪', t:'Thực hành CH₃COOH', d:'Hoàn thành đủ 7 thí nghiệm Hóa học' },
+    { id:'short4', i:'🧮', t:'Tính chuẩn từng số', d:'Đúng trọn lượt Trả lời ngắn' },
+    { id:'tf4', i:'⚖️', t:'Chính xác 4/4', d:'Đúng cả 4 ý câu Đúng/Sai' },
+    { id:'writer', i:'🖋️', t:'Giải Tự luận mẫu', d:'Bài tự luận đạt ≥ 90% ý' },
+    { id:'exam9', i:'🏆', t:'Thủ khoa KHTN 9 FPT', d:'Thi thử đạt ≥ 9,0 điểm' },
+    { id:'combo10', i:'💥', t:'Combo x10', d:'10 câu đúng liên tiếp ở Tốc độ' },
+    { id:'master', i:'👑', t:'Viện sĩ KHTN 9', d:'Hoàn thành mọi mục hộp 4' }
+  ],
+  onMcqAnswer: function(q, right, st, data){
+    if(!right) return;
+    if(data.mcq.filter(x=>x.branch==='ly').every(x=>st.mcqRight[x.id])) award('ly_ok');
+    if(data.mcq.filter(x=>x.branch==='hoa').every(x=>st.mcqRight[x.id])) award('hoa_ok');
+    if(data.mcq.filter(x=>x.branch==='sinh').every(x=>st.mcqRight[x.id])) award('sinh_ok');
+  },
+  examDesc: '60 phút · Ma trận chuẩn Đề mẫu CKI THCS FPT: I. Trắc nghiệm 16 câu (4,00 đ — 0,25 đ/câu) + II. Tự luận 4 câu: Câu 17 (1,00 đ), Câu 18 (1,50 đ), Câu 19 (2,00 đ), Câu 20 (1,50 đ).',
+  buildExam: function(data){
+    const { shuffle: shuf } = HubEngine.utils;
+    const lyPool = data.mcq.filter(x => x.branch === 'ly');
+    const hoaPool = data.mcq.filter(x => x.branch === 'hoa');
+    const sinhPool = data.mcq.filter(x => x.branch === 'sinh');
+    const pick16 = [].concat(shuf(lyPool).slice(0,5), shuf(hoaPool).slice(0,7), shuf(sinhPool).slice(0,4));
+    const e17 = data.essays.find(x => x.id === 'ke-dm1718');
+    const e19 = data.essays.find(x => x.id === 'ke-dm1920');
+    return {
+      title: 'Đề thi thử Cuối kì I — Khoa học tự nhiên 9 (THCS FPT)',
+      subtitle: '60 phút · Chuẩn cấu trúc Đề mẫu: 16 TN (4,0đ) + Tự luận Câu 17–20 (6,0đ)',
+      minutes: 60,
+      sections: [
+        { title:'I. Phần Trắc nghiệm (16 câu: 5 Lí + 7 Hóa + 4 Sinh · 4,00đ)', ptsLabel:'4,00 điểm (0,25 đ/câu)', items: pick16.map(q => ({ type:'mcq', q, pts:0.25 })) },
+        { title:'II. Tự luận Vật lí — Câu 17 & Câu 18 (2,50đ)', ptsLabel:'2,50 điểm (Câu 17: 1,0đ · Câu 18: 1,5đ)', items: [{ type:'essay', q: e17, pts:2.5 }] },
+        { title:'II. Tự luận Hóa học & Sinh học — Câu 19 & Câu 20 (3,50đ)', ptsLabel:'3,50 điểm (Câu 19: 2,0đ · Câu 20: 1,5đ)', items: [{ type:'essay', q: e19, pts:3.5 }] }
+      ]
+    };
+  }
+});
+})();
+</script>
+</body>
+</html>

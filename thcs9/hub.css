@@ -445,6 +445,7 @@ html[data-theme="dark"] .qi.on.read .qt::after{color:#157842}
 .empty{border:3px dashed var(--ink-2);padding:28px 16px;text-align:center;font-weight:700;background:var(--surface)}
 .kbd{margin-top:12px;text-align:center;font-size:.73rem;color:var(--ink-2);font-weight:600}
 .kbd b{border:1.5px solid var(--line);padding:0 5px;border-radius:3px;background:var(--surface)}
+.opt u,.qtitle u{text-decoration:underline;text-decoration-thickness:2.5px;text-underline-offset:3px;font-weight:900;color:var(--accent-txt,var(--accent))}
 .foot{background:#10243A;color:#B9CADC;font-size:.84rem;margin-top:auto}
 .foot-in{display:grid;gap:14px;padding-block:24px 18px}
 @media(min-width:760px){.foot-in{grid-template-columns:1.4fr 1fr 1fr}}

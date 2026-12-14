@@ -8,6 +8,7 @@
 const $ = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtRich = s => esc(s).replace(/&lt;(\/?(?:u|sub|sup|b))&gt;/g, '<$1>');
 const norm = s => String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().replace(/\s+/g,' ').trim();
 const shuffle = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
 const plain = s => String(s==null?'':s).replace(/\[\[|\]\]/g,'');
@@ -635,14 +636,14 @@ function viewMCQ(v){
     answered = prevPick != null;
     S.innerHTML = '<div class="bcard"><span class="qtab">CÂU <em>'+(pos+1)+'</em>/'+deck.length+' · Hộp '+boxOf(q.id)+'</span>' +
       '<div class="eyebrow" style="margin-top:18px">'+esc(tp.name)+srcTagHTML(q.src)+'</div>' +
-      '<div class="qtitle">'+esc(q.q)+'</div>' +
+      '<div class="qtitle">'+fmtRich(q.q)+'</div>' +
       (q.fig ? '<div class="fig-box">'+q.fig+'</div>' : '') +
       '<div class="opts" id="qOpts">' + q.opts.map((o,i) => {
         const txt = String(o).replace(/^[A-D]\.\s*/, '');
         const cls = answered ? (i===q.ans?' right':(i===prevPick?' wrong':'')) : '';
-        return '<button class="opt'+cls+'" data-i="'+i+'"'+(answered?' disabled':'')+'><span class="k">'+K[i]+'</span><span>'+esc(txt)+'</span></button>';
+        return '<button class="opt'+cls+'" data-i="'+i+'"'+(answered?' disabled':'')+'><span class="k">'+K[i]+'</span><span>'+fmtRich(txt)+'</span></button>';
       }).join('') + '</div>' +
-      '<div id="qFb" aria-live="polite">'+(answered ? '<div class="why-box '+(prevPick===q.ans?'ok':'no')+'"><b>'+(prevPick===q.ans?'✓ Chính xác!':'✕ Chưa đúng — Đáp án là '+K[q.ans])+'</b><br>'+esc(q.why||'')+'</div>' : '')+'</div>' +
+      '<div id="qFb" aria-live="polite">'+(answered ? '<div class="why-box '+(prevPick===q.ans?'ok':'no')+'"><b>'+(prevPick===q.ans?'✓ Chính xác!':'✕ Chưa đúng — Đáp án là '+K[q.ans])+'</b><br>'+fmtRich(q.why||'')+'</div>' : '')+'</div>' +
       '<div class="row" style="margin-top:14px"><button class="btn sm" id="qPrev"'+(pos===0?' disabled':'')+'>← Câu trước</button><span class="spacer"></span><button class="btn blue" id="qNext"'+(answered?'':' style="display:none"')+'>Câu tiếp →</button></div>' +
       '<p class="kbd">Phím <b>1</b>–<b>4</b> để chọn A–D · <b>Enter</b> hoặc <b>→</b> sang câu tiếp</p></div>';
 
@@ -672,7 +673,7 @@ function viewMCQ(v){
         flash('r'); sfx('bad');
       }
       if(typeof CFG.onMcqAnswer === 'function') CFG.onMcqAnswer(q, right, ST, D);
-      $('#qFb', S).innerHTML = '<div class="why-box '+(right?'ok':'no')+'"><b>'+(right?'✓ Chính xác! (+10 XP)':'✕ Chưa đúng — Đáp án là '+K[q.ans])+'</b><br>'+esc(q.why||'')+'</div>';
+      $('#qFb', S).innerHTML = '<div class="why-box '+(right?'ok':'no')+'"><b>'+(right?'✓ Chính xác! (+10 XP)':'✕ Chưa đúng — Đáp án là '+K[q.ans])+'</b><br>'+fmtRich(q.why||'')+'</div>';
       const nx = $('#qNext', S); nx.style.display = 'inline-flex';
     }
   }
@@ -1290,7 +1291,7 @@ function viewSpeed(v){
       const opts = shuffle(q.opts.map((t,i) => ({ t:String(t).replace(/^[A-D]\.\s*/,''), ok: i === (q.a != null ? q.a : q.ans) })));
       q._opts = opts;
       const qc = $('#qc', v); if(!qc) return;
-      qc.innerHTML = '<span class="qtab">TỐC ĐỘ</span><div class="qtitle">'+esc(q.q)+'</div><div class="opts">'+opts.map((o,i) => '<button class="opt" data-i="'+i+'"><span class="k">'+(i+1)+'</span><span>'+esc(o.t)+'</span></button>').join('')+'</div>';
+      qc.innerHTML = '<span class="qtab">TỐC ĐỘ</span><div class="qtitle">'+fmtRich(q.q)+'</div><div class="opts">'+opts.map((o,i) => '<button class="opt" data-i="'+i+'"><span class="k">'+(i+1)+'</span><span>'+fmtRich(o.t)+'</span></button>').join('')+'</div>';
       const pb = $('#pb', v); if(pb) pb.style.width = Math.min(100, total / pool.length * 100) + '%';
       busy = false;
     }
@@ -1371,9 +1372,9 @@ function viewExam(v){
         const key = si+':'+qi;
         if(it.type === 'mcq'){
           const K = ['A','B','C','D'];
-          html += '<div class="bcard exam-q" data-k="'+key+'"><span class="qtab">CÂU '+(qi+1)+'</span><div class="qtitle">'+esc(it.q.q)+'</div>' +
+          html += '<div class="bcard exam-q" data-k="'+key+'"><span class="qtab">CÂU '+(qi+1)+'</span><div class="qtitle">'+fmtRich(it.q.q)+'</div>' +
             (it.q.fig?'<div class="fig-box">'+it.q.fig+'</div>':'') +
-            '<div class="opts">'+it.q.opts.map((o,oi) => '<button class="opt" data-ex-mcq="'+key+'" data-oi="'+oi+'"><span class="k">'+K[oi]+'</span><span>'+esc(String(o).replace(/^[A-D]\.\s*/,''))+'</span></button>').join('')+'</div><div class="ex-fb" hidden></div></div>';
+            '<div class="opts">'+it.q.opts.map((o,oi) => '<button class="opt" data-ex-mcq="'+key+'" data-oi="'+oi+'"><span class="k">'+K[oi]+'</span><span>'+fmtRich(String(o).replace(/^[A-D]\.\s*/,''))+'</span></button>').join('')+'</div><div class="ex-fb" hidden></div></div>';
         } else if(it.type === 'tf'){
           const L = ['a','b','c','d'];
           html += '<div class="bcard exam-q" data-k="'+key+'"><span class="qtab">Đ/S · CÂU '+(qi+1)+'</span><div class="qtitle" style="font-size:1rem">'+esc(it.q.stem)+'</div>' +
@@ -1434,7 +1435,7 @@ function viewExam(v){
             if(right) tnScore += it.pts;
             $$('.opt', box).forEach((b,oi) => { b.disabled = true; if(oi===it.q.ans) b.classList.add('right'); else if(oi===got && !right) b.classList.add('wrong'); });
             const fb = $('.ex-fb', box); fb.hidden = false;
-            fb.innerHTML = '<div class="why-box '+(right?'ok':'no')+'"><b>'+(right?'✓ +'+it.pts+' đ':'✕ 0 đ — Đáp án '+['A','B','C','D'][it.q.ans])+'</b><br>'+esc(it.q.why||'')+'</div>';
+            fb.innerHTML = '<div class="why-box '+(right?'ok':'no')+'"><b>'+(right?'✓ +'+it.pts+' đ':'✕ 0 đ — Đáp án '+['A','B','C','D'][it.q.ans])+'</b><br>'+fmtRich(it.q.why||'')+'</div>';
           } else if(it.type === 'tf'){
             tnMax += it.pts;
             const per = it.pts / 4, picks = ans.tf[key] || {};
@@ -1653,7 +1654,7 @@ global.HubEngine = {
   registerPlugin: (id, fn) => { PLUGINS[id] = fn; },
   registerCleanup,
   setTheme,
-  utils: { $, $$, esc, norm, shuffle, plain, fmtTime, fmtMoney, parseShortInput, gradeEssayIdeas, matchBranch, filterTopics, topicObj, srcTagHTML, REDUCED },
+  utils: { $, $$, esc, fmtRich, norm, shuffle, plain, fmtTime, fmtMoney, parseShortInput, gradeEssayIdeas, matchBranch, filterTopics, topicObj, srcTagHTML, REDUCED },
   state: { getST: () => ST, getData: () => D, getKey: () => KEY, save, saveNow, boxOf, setBox, markWrong, clearWrong, addXP, award, refreshStats, touchStreak },
   fx: { toast, floatAt, flash, confetti, sfx },
   ui: { renderBlocks, resultCard, wireRes, picker, starStr, route },

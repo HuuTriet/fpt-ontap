@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Tiếng Anh 9 — THCS FPT</title>
+<meta name="description" content="Ôn tập Cuối kì I Tiếng Anh 9 THCS FPT: Đầy đủ Ngoại ngữ 1 (Global Success Units 1–6, Speaking Info-gap, Phát âm – Trọng âm, Biển báo SVG, B.I–V, C. Reading, D. Writing) và Oxford English (Intro & Units 1–4 + Practice Test).">
+<meta name="theme-color" content="#2E59D9">
+<link rel="icon" href="assets/img/favicon.svg">
+<link rel="stylesheet" href="thcs9/hub.css">
+<style>
+  html[data-theme="dark"] body{--accent-txt:#8FA8FF}
+  html[data-theme="dark"] body[data-branch="ox"]{--accent-txt:#FFA66B}
+  @media (prefers-color-scheme:dark){
+    html:not([data-theme="light"]) body{--accent-txt:#8FA8FF}
+    html:not([data-theme="light"]) body[data-branch="ox"]{--accent-txt:#FFA66B}
+  }
+  .read-box{width:100%;text-align:left;line-height:1.65;font-size:.93rem;max-height:270px;overflow:auto;padding:4px 6px}
+  .read-box p{margin:8px 0 0}
+  .ta-row{border:2px solid var(--line);background:var(--surface);border-radius:var(--r-md);padding:14px 16px;margin-bottom:12px}
+  .ta-row.ok{border-color:var(--ok);background:var(--ok-bg)}
+  .ta-row.no{border-color:var(--bad);background:var(--bad-bg)}
+  .ta-inp{width:100%;max-width:560px;border:2px solid var(--ink);border-radius:var(--r-sm);padding:8px 11px;font-weight:700;background:var(--surface);margin-top:8px}
+  .ta-inp-sm{width:230px;max-width:100%;display:inline-block;margin-right:8px}
+  .ta-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .ta-chip{border:2px solid var(--ink);border-radius:var(--r-pill);padding:5px 11px;font-weight:700;font-size:.86rem;background:var(--surface-2)}
+  .ta-chip:hover{background:var(--note-bg)}
+  .ta-chip.used{opacity:.35;pointer-events:none}
+  .ta-built{min-height:42px;padding:8px 10px;border:2px dashed var(--ink-2);border-radius:var(--r-sm);background:var(--surface-2);display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+  .box-bank{display:flex;flex-wrap:wrap;gap:7px;padding:12px;background:var(--surface-2);border:2px solid var(--ink);border-radius:var(--r-md);margin-bottom:14px}
+  .box-w{padding:4px 10px;border:1.5px solid var(--line);border-radius:var(--r-pill);background:var(--surface);font-weight:800;font-size:.84rem}
+  .box-w.used{opacity:.42;text-decoration:line-through}
+  .spk-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+  .spk-line{padding:7px 10px;border-radius:var(--r-sm);margin:5px 0;background:var(--surface-2);border-left:4px solid var(--accent)}
+  .spk-line.b{border-left-color:var(--fpt-orange)}
+  .spk-hide{filter:blur(6px);cursor:pointer;transition:filter .2s}
+  .spk-hide.show{filter:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="data/anh9.js"></script>
+<script src="thcs9/hub.js"></script>
+<script>
+(function(){
+'use strict';
+const { $, $$, esc, shuffle } = HubEngine.utils;
+const { getST, addXP, award } = HubEngine.state;
+const { flash, sfx } = HubEngine.fx;
+
+const SVG_NN1 = `<svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g stroke="#fff" fill="none" stroke-width="1.8"><path d="M470 70 C 540 55, 595 75, 620 95 L620 255 C 595 235, 540 215, 470 230 Z"/><path d="M770 70 C 700 55, 645 75, 620 95 L620 255 C 645 235, 700 215, 770 230 Z"/><line x1="495" y1="115" x2="590" y2="115"/><line x1="495" y1="145" x2="590" y2="145"/><line x1="650" y1="115" x2="745" y2="115"/><line x1="650" y1="145" x2="745" y2="145"/></g></svg>`;
+const SVG_OX  = `<svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><g stroke="#fff" fill="none" stroke-width="1.7"><circle cx="620" cy="160" r="95"/><ellipse cx="620" cy="160" rx="45" ry="95"/><line x1="525" y1="160" x2="715" y2="160"/><line x1="540" y1="115" x2="700" y2="115"/><line x1="540" y1="205" x2="700" y2="205"/></g></svg>`;
+
+const THEMES = {
+  all: { accent:'#2E59D9', accent2:'#008DDE', accentInk:'#ffffff', accentTxt:'#1F42B0', heroBg:'linear-gradient(120deg,#1B3480 0%,#2E59D9 55%,#008DDE 135%)', heroSvg: SVG_NN1 },
+  nn1: { accent:'#0077B6', accent2:'#2E59D9', accentInk:'#ffffff', accentTxt:'#005B8C', heroBg:'linear-gradient(120deg,#023E8A 0%,#0077B6 55%,#2E59D9 135%)', heroSvg: SVG_NN1 },
+  ox:  { accent:'#D35400', accent2:'#A84100', accentInk:'#ffffff', accentTxt:'#A84100', heroBg:'linear-gradient(120deg,#8C3300 0%,#D35400 58%,#F37124 135%)', heroSvg: SVG_OX }
+};
+
+const normEn = s => String(s||'').replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/\s+/g,' ').replace(/\s*([,?.!])/g,'$1').replace(/\.$/,'').trim().toLowerCase();
+
+/* ================== PLUGIN 1: BÀN LUYỆN TỪ VỰNG, TỪ LOẠI & VIẾT CÂU (B.III–E) ================== */
+HubEngine.registerPlugin('ban-luyen', function(v){
+  const PR = window.ANH9_FPT.practice;
+  let sec = 'forms'; // forms | box | wordform | rewrites | reorder | listening
+  const state = { forms:{}, box:{}, wordform:{}, rewrites:{}, reorder:{} };
+
+  function render(){
+    v.innerHTML =
+      '<div class="toolbar">' +
+        '<div class="seg" id="enSec">' +
+          '<button type="button" data-s="forms" class="'+(sec==='forms'?'on':'')+'">B.III. Form (10)</button>' +
+          '<button type="button" data-s="box" class="'+(sec==='box'?'on':'')+'">B.IV. Word Box (15)</button>' +
+          '<button type="button" data-s="wordform" class="'+(sec==='wordform'?'on':'')+'">B.V. Word Form (15)</button>' +
+          '<button type="button" data-s="rewrites" class="'+(sec==='rewrites'?'on':'')+'">D.I. Rewrite (20)</button>' +
+          '<button type="button" data-s="reorder" class="'+(sec==='reorder'?'on':'')+'">D.II. Reorder (20)</button>' +
+          '<button type="button" data-s="listening" class="'+(sec==='listening'?'on':'')+'">E. Listening (QR)</button>' +
+        '</div>' +
+        '<span class="spacer"></span>' +
+        (sec!=='listening' ? '<button class="btn sm gold" id="enRevAll">👁 Hiện đáp án mục này</button>' : '') +
+      '</div><div id="enStage"></div>';
+
+    $('#enSec', v).onclick = e => { const b = e.target.closest('[data-s]'); if(b){ sec = b.dataset.s; sfx('tick'); render(); } };
+    const stage = $('#enStage', v);
+    if(sec === 'forms') renderInputList(stage, PR.forms, state.forms, 'Nhập dạng đúng...');
+    else if(sec === 'box') renderBox(stage);
+    else if(sec === 'wordform') renderInputList(stage, PR.wordform, state.wordform, 'Nhập từ loại đúng...');
+    else if(sec === 'rewrites') renderRewrites(stage);
+    else if(sec === 'reorder') renderReorder(stage);
+    else renderListening(stage);
+
+    const rev = $('#enRevAll', v);
+    if(rev) rev.onclick = () => {
+      if(sec === 'forms') PR.forms.forEach(q => { state.forms[q.id] = { val:q.ans[0], ok:true }; });
+      else if(sec === 'box') PR.boxItems.forEach(q => { state.box[q.id] = { val:q.ans, ok:true }; });
+      else if(sec === 'wordform') PR.wordform.forEach(q => { state.wordform[q.id] = { val:q.ans[0], ok:true }; });
+      else if(sec === 'rewrites') PR.rewrites.forEach(q => { state.rewrites[q.id] = { val:q.ans[0], ok:true }; });
+      else if(sec === 'reorder') PR.rearrange.forEach(q => { state.reorder[q.id] = { done:true, ok:true, built:q.display }; });
+      sfx('ok'); render();
+    };
+  }
+
+  function renderInputList(host, items, bucket, ph){
+    host.innerHTML = items.map((q, i) => {
+      const sv = bucket[q.id];
+      return '<div class="ta-row '+(sv?(sv.ok?'ok':'no'):'')+'">' +
+        '<div><b>'+esc(q.q)+'</b></div>' +
+        '<div style="margin-top:6px"><input class="ta-inp ta-inp-sm" data-in="'+i+'" placeholder="'+esc(ph)+'" value="'+esc(sv?sv.val:'')+'"><button class="btn sm blue" data-chk="'+i+'">✔ Kiểm tra</button></div>' +
+        (sv ? '<div style="margin-top:6px;font-size:.88rem"><b>Đáp án:</b> '+esc(q.ans.join(' / '))+' — <span style="color:var(--ink-2)">'+esc(q.why)+'</span></div>' : '') +
+      '</div>';
+    }).join('');
+    host.onclick = e => {
+      const b = e.target.closest('[data-chk]'); if(!b) return;
+      const i = +b.dataset.chk, q = items[i], val = $('[data-in="'+i+'"]', host).value;
+      const ok = q.ans.some(a => normEn(a) === normEn(val));
+      bucket[q.id] = { val, ok };
+      if(ok){ addXP(5, b); flash('g'); sfx('ok'); } else { flash('r'); sfx('bad'); }
+      render();
+    };
+  }
+
+  function renderBox(host){
+    const usedWords = new Set(Object.values(state.box).filter(s=>s&&s.ok).map(s=>normEn(s.val)));
+    host.innerHTML =
+      '<div class="note" style="margin-bottom:10px">Mỗi từ trong hộp dưới đây được dùng đúng <b>MỘT lần</b> (15 câu B.IV):</div>' +
+      '<div class="box-bank">'+PR.boxWords.map(w => '<span class="box-w'+(usedWords.has(normEn(w))?' used':'')+'">'+esc(w)+'</span>').join('')+'</div>' +
+      PR.boxItems.map((q, i) => {
+        const sv = state.box[q.id];
+        return '<div class="ta-row '+(sv?(sv.ok?'ok':'no'):'')+'">' +
+          '<div><b>'+esc(q.q)+'</b></div>' +
+          '<div style="margin-top:6px"><input class="ta-inp ta-inp-sm" data-bx="'+i+'" placeholder="Chọn từ trong hộp..." value="'+esc(sv?sv.val:'')+'"><button class="btn sm blue" data-bchk="'+i+'">✔ Kiểm tra</button></div>' +
+          (sv ? '<div style="margin-top:6px;font-size:.88rem"><b>Đáp án:</b> '+esc(q.ans)+' — <span style="color:var(--ink-2)">'+esc(q.why)+'</span></div>' : '') +
+        '</div>';
+      }).join('');
+    host.onclick = e => {
+      const b = e.target.closest('[data-bchk]'); if(!b) return;
+      const i = +b.dataset.bchk, q = PR.boxItems[i], val = $('[data-bx="'+i+'"]', host).value;
+      const ok = normEn(val) === normEn(q.ans);
+      state.box[q.id] = { val, ok };
+      if(ok){ addXP(5, b); flash('g'); sfx('ok'); } else { flash('r'); sfx('bad'); }
+      render();
+    };
+  }
+
+  function renderRewrites(host){
+    host.innerHTML = PR.rewrites.map((q, i) => {
+      const sv = state.rewrites[q.id];
+      return '<div class="ta-row '+(sv?(sv.ok?'ok':'no'):'')+'">' +
+        '<div><b>'+esc(q.q)+'</b></div>' +
+        '<div style="margin-top:4px;font-weight:800;color:var(--accent-txt,var(--accent))">=> '+esc(q.prefix)+' …</div>' +
+        '<div><input class="ta-inp" data-ri="'+i+'" placeholder="Gõ cả câu hoàn chỉnh (hoặc phần còn lại)..." value="'+esc(sv?sv.val:'')+'"> <button class="btn sm blue" data-rchk="'+i+'">✔ Kiểm tra</button></div>' +
+        (sv ? '<div style="margin-top:6px;font-size:.88rem"><b>Đáp án:</b> '+esc(q.ans[0])+' <span style="color:var(--ink-2)">('+esc(q.why)+')</span></div>' : '') +
+      '</div>';
+    }).join('');
+    host.onclick = e => {
+      const b = e.target.closest('[data-rchk]'); if(!b) return;
+      const i = +b.dataset.rchk, q = PR.rewrites[i], val = $('[data-ri="'+i+'"]', host).value;
+      const fullAttempt = (q.prefix && !normEn(val).startsWith(normEn(q.prefix))) ? (q.prefix + ' ' + val) : val;
+      const ok = q.ans.some(a => normEn(a) === normEn(val) || normEn(a) === normEn(fullAttempt));
+      state.rewrites[q.id] = { val, ok };
+      if(ok){ addXP(8, b); flash('g'); sfx('ok'); } else { flash('r'); sfx('bad'); }
+      render();
+    };
+  }
+
+  function renderReorder(host){
+    host.innerHTML = PR.rearrange.map((q, i) => {
+      const sv = state.reorder[q.id] || { picked:[], done:false };
+      const shuf = q._shuf || (q._shuf = shuffle(q.tokens.map((t,ti)=>({t,ti}))));
+      const used = new Set(sv.picked||[]);
+      const built = sv.built || (sv.picked||[]).map(ti=>q.tokens[ti]).join(' ');
+      return '<div class="ta-row '+(sv.done?(sv.ok?'ok':'no'):'')+'">' +
+        '<div><b>Câu D.II.'+(i+1)+':</b> Chọn lần lượt các mảnh từ để ghép thành câu hoàn chỉnh'+(q.note?' <small style="color:var(--fpt-orange)">('+esc(q.note)+')</small>':'')+':</div>' +
+        '<div class="ta-chips" data-pool="'+i+'">'+shuf.map(x => '<button type="button" class="ta-chip'+(used.has(x.ti)?' used':'')+'" data-ti="'+x.ti+'">'+esc(x.t)+'</button>').join('')+'</div>' +
+        '<div class="ta-built">'+(built ? '<b>'+esc(built)+'</b>' : '<span style="color:var(--ink-2);font-size:.86rem">Câu đang ghép hiện tại đây…</span>')+'</div>' +
+        '<div class="row" style="margin-top:8px"><button class="btn sm blue" data-rochk="'+i+'">✔ Kiểm tra</button><button class="btn sm ghost" data-roclr="'+i+'">↻ Xếp lại</button></div>' +
+        (sv.done ? '<div style="margin-top:6px;font-size:.88rem"><b>Đáp án chuẩn:</b> '+esc(q.display)+'</div>' : '') +
+      '</div>';
+    }).join('');
+    host.onclick = e => {
+      const chip = e.target.closest('.ta-chip');
+      if(chip){
+        const i = +chip.closest('[data-pool]').dataset.pool, q = PR.rearrange[i];
+        const sv = state.reorder[q.id] || (state.reorder[q.id] = { picked:[], done:false });
+        if(sv.done) return;
+        sv.picked.push(+chip.dataset.ti); sfx('tick'); render(); return;
+      }
+      const clr = e.target.closest('[data-roclr]');
+      if(clr){ const q = PR.rearrange[+clr.dataset.roclr]; state.reorder[q.id] = { picked:[], done:false }; render(); return; }
+      const chk = e.target.closest('[data-rochk]');
+      if(chk){
+        const q = PR.rearrange[+chk.dataset.rochk], sv = state.reorder[q.id] || { picked:[] };
+        const txt = sv.picked.map(ti=>q.tokens[ti]).join(' ');
+        const ok = q.ans.some(a => normEn(txt) === normEn(a));
+        state.reorder[q.id] = { picked:sv.picked, done:true, ok, built:txt };
+        if(ok){ addXP(10, chk); flash('g'); sfx('ok'); } else { flash('r'); sfx('bad'); }
+        render();
+      }
+    };
+  }
+
+  function renderListening(host){
+    const L = PR.listeningNote;
+    host.innerHTML =
+      '<div class="exam-notice" style="margin-bottom:14px"><span style="font-size:1.35rem">🎧</span><div><b>Lưu ý bài nghe sử dụng mã QR trên PDF gốc</b><p>Hai đề nghe trong tài liệu gốc dùng mã QR dẫn tới file âm thanh của trường. Hệ thống hiển thị nguyên văn nội dung câu hỏi để bạn đối chiếu khi mở audio từ mã QR, không tự bịa đáp án Đúng/Sai khi chưa nghe bản thu gốc.</p></div></div>' +
+      '<div class="bcard"><h3>Ngoại ngữ 1 — E. Listening (True / False)</h3>' +
+        L.nn1.map(p => '<div style="margin-top:12px"><b>'+esc(p.title)+'</b><ul style="margin:6px 0 0 18px">'+p.items.map(it=>'<li>'+esc(it)+'</li>').join('')+'</ul></div>').join('') +
+      '</div>' +
+      '<div class="bcard" style="margin-top:14px"><h3>Oxford English — Practice Test · A. Listening</h3>' +
+        L.ox.map(p => '<div style="margin-top:12px"><b>'+esc(p.title)+'</b><ul style="margin:6px 0 0 18px">'+p.items.map(it=>'<li>'+esc(it)+'</li>').join('')+'</ul></div>').join('') +
+      '</div>';
+  }
+  render();
+});
+
+/* ================== PLUGIN 2: SPEAKING STUDIO (TOPICS 1–6 & INFO-GAP SETS 1–4) ================== */
+HubEngine.registerPlugin('speaking-lab', function(v){
+  const SP = window.ANH9_FPT.speaking;
+  let tab = 'qs'; // qs | conv | pairs
+  let pairIdx = 0, role = 'both';
+
+  function render(){
+    v.innerHTML =
+      '<div class="toolbar">' +
+        '<div class="seg" id="spTab">' +
+          '<button type="button" data-t="qs" class="'+(tab==='qs'?'on':'')+'">💬 Câu hỏi 6 Chủ đề &amp; Filler Words</button>' +
+          '<button type="button" data-t="conv" class="'+(tab==='conv'?'on':'')+'">🎭 Hội thoại mẫu (Topic 4–6)</button>' +
+          '<button type="button" data-t="pairs" class="'+(tab==='pairs'?'on':'')+'">🃏 Luyện cặp Student A / B (Sets 1–4)</button>' +
+        '</div>' +
+      '</div><div id="spStage"></div>';
+
+    $('#spTab', v).onclick = e => { const b = e.target.closest('[data-t]'); if(b){ tab = b.dataset.t; sfx('tick'); render(); } };
+    const st = $('#spStage', v);
+    if(tab === 'qs'){
+      st.innerHTML =
+        '<div class="bcard" style="margin-bottom:14px"><span class="qtab">TỪ ĐỆM TỰ NHIÊN (FILLER WORDS)</span>' +
+          '<div class="kv" style="margin-top:14px">'+SP.fillers.map(f=>'<div><b>'+esc(f.cat)+'</b><span>'+esc(f.list)+'</span></div>').join('')+'</div>' +
+        '</div>' +
+        '<div class="spk-grid">'+SP.questions.map(t=>'<div class="bcard"><b>'+esc(t.topic)+'</b><ul style="margin:8px 0 0 18px;font-size:.9rem">'+t.qs.map(q=>'<li>'+esc(q)+'</li>').join('')+'</ul></div>').join('')+'</div>';
+    } else if(tab === 'conv'){
+      st.innerHTML = SP.samples.map(s => '<div class="bcard" style="margin-bottom:14px"><b>'+esc(s.title)+'</b><div style="margin-top:8px">' +
+        s.lines.map(l => '<div class="spk-line'+(l.startsWith('B:')?' b':'')+'">'+esc(l)+'</div>').join('') + '</div></div>').join('');
+    } else {
+      const g = SP.infogaps[pairIdx];
+      st.innerHTML =
+        '<div class="row" style="margin-bottom:12px">' +
+          '<select class="sel" id="gpSel">'+SP.infogaps.map((x,i)=>'<option value="'+i+'"'+(i===pairIdx?' selected':'')+'>'+esc(x.title)+'</option>').join('')+'</select>' +
+          '<div class="seg" id="gpRole">' +
+            '<button type="button" data-r="both" class="'+(role==='both'?'on':'')+'">Hiện đủ A &amp; B</button>' +
+            '<button type="button" data-r="A" class="'+(role==='A'?'on':'')+'">Đóng vai Student A (che B)</button>' +
+            '<button type="button" data-r="B" class="'+(role==='B'?'on':'')+'">Đóng vai Student B (che A)</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="bcard"><span class="qtab">'+esc(g.title)+'</span>' +
+          '<p style="margin:12px 0 8px;font-size:.86rem;color:var(--ink-2)">Chạm vào ô bị làm mờ để kiểm tra thông tin đối phương trả lời:</p>' +
+          '<div class="tbl-wrap"><table><thead><tr><th>Mục hỏi &amp; Gợi ý câu hỏi</th><th>Student A\'s card</th><th>Student B\'s card</th></tr></thead><tbody>' +
+            g.rows.map(r => {
+              const aTxt = r.a || '— (Hỏi B)';
+              const bTxt = r.b || '— (Hỏi A)';
+              const aBlur = role === 'B' && r.a;
+              const bBlur = role === 'A' && r.b;
+              return '<tr><td><b>'+esc(r.field)+'</b><br><small style="color:var(--ink-2)">'+esc(r.prompt)+'</small></td>' +
+                '<td class="'+(aBlur?'spk-hide':'')+'">'+esc(aTxt)+'</td>' +
+                '<td class="'+(bBlur?'spk-hide':'')+'">'+esc(bTxt)+'</td></tr>';
+            }).join('') +
+          '</tbody></table></div>' +
+        '</div>';
+      $('#gpSel', st).onchange = e => { pairIdx = +e.target.value; render(); };
+      $('#gpRole', st).onclick = e => { const b = e.target.closest('[data-r]'); if(b){ role = b.dataset.r; render(); } };
+      $$('.spk-hide', st).forEach(td => td.onclick = () => { td.classList.toggle('show'); sfx('tick'); });
+    }
+  }
+  render();
+});
+
+const D = window.ANH9_FPT;
+HubEngine.start({
+  code: 'ANH9',
+  school: 'THCS FPT',
+  title: 'Tiếng Anh 9',
+  lead: 'Ôn tập Cuối kì I THCS FPT đủ cả 2 hệ: Ngoại ngữ 1 (Units 1–6: Phát âm có gạch chân, Trọng âm, Trắc nghiệm & Biển báo SVG, Verb/Word form, Word Box, Reading, Rewrite, Reorder, Speaking A/B) và Oxford English.',
+  storageKey: 'fpt-ontap:anh9:v1',
+  theme: THEMES.all,
+  levels: ['Starter','Mover','Flyer','Scholar','FPT Valedictorian'],
+  heroCta: [
+    { label:'✍️ Bàn luyện B.III – D.II (80 câu)', href:'#/ban-luyen' },
+    { label:'💬 Speaking Cards A/B', href:'#/speaking-lab' }
+  ],
+  modeBest: (id) => id === 'ban-luyen' ? '80 câu B–D' : (id === 'speaking-lab' ? '6 Topics · 5 Sets' : null),
+  examNotice: {
+    title: 'Trọn bộ Đề cương Tiếng Anh 9 THCS FPT (Ngoại ngữ 1 + Oxford English)',
+    body: 'Ngoại ngữ 1: 10 Phát âm + 10 Trọng âm + 20 Trắc nghiệm + 6 Biển báo + 10 Form + 15 Word Box + 15 Word Formation + 8 Đọc hiểu + 20 Viết lại + 20 Sắp xếp + Speaking 6 Topic. Oxford English: Intro & U1–4 + Reading Part 1–2 + Writing.'
+  },
+  branches: [
+    { id:'all', name:'Cả 2 hệ (NN1 + Oxford)', theme: THEMES.all, note:'Hiển thị toàn bộ tài liệu Ngoại ngữ 1 và Oxford English' },
+    { id:'nn1', name:'Ngoại ngữ 1 (Units 1–6)', theme: THEMES.nn1, note:'Đang lọc Hệ Ngoại ngữ 1 (Global Success Units 1–6)' },
+    { id:'ox',  name:'Oxford English (Intro & U1–4)', theme: THEMES.ox, note:'Đang lọc Hệ Oxford English (Units Intro–4 & Practice Test)' }
+  ],
+  data: D,
+  modes: [
+    { id:'tong-quan', ic:'🏠', name:'Tổng quan' },
+    { id:'so-tay', ic:'📖', name:'Sổ tay', c:'#2E59D9', d:'Bảng Từ vựng Units 1–6, Ngữ pháp NN1 & 11 chuyên đề Oxford English.' },
+    { id:'ban-luyen', ic:'✍️', name:'Bàn luyện B–E', c:'#D35400', d:'Làm & chấm tự động trọn bộ 10 Form, 15 Word Box, 15 Word Form, 20 Rewrite, 20 Reorder & E. Listening.', tag:'TRỌNG TÂM' },
+    { id:'speaking-lab', ic:'🗣️', name:'Speaking A/B', c:'#1E9E5A', d:'6 bộ câu hỏi chủ đề, Filler Words, 3 hội thoại mẫu & 5 bộ Info-gap Student A/B.', tag:'SPEAKING' },
+    { id:'trac-nghiem', ic:'✅', name:'Trắc nghiệm', c:'#008DDE', d:'67 câu chuẩn: 10 Phát âm gạch chân, 10 Trọng âm, 20 Grammar, 6 Biển báo SVG & 21 Đọc hiểu.' },
+    { id:'tu-luan', ic:'📝', name:'Luyện viết', c:'#7A4FD8', d:'Viết lại câu trọng tâm & 2 bài Writing Oxford (Blog Post + Formal Complaint Letter).' },
+    { id:'phan-loai', ic:'🧩', name:'Phân loại', c:'#F37124', d:'3 bộ kéo thả: Verb + to V ↔ V-ing, Cặp âm dễ nhầm & Used to ↔ Would.' },
+    { id:'sap-xep', ic:'🔢', name:'Sắp xếp', c:'#2E86C1', d:'Sắp xếp câu điều kiện, quá khứ & suy đoán Modals trong quá khứ.' },
+    { id:'lat-the', ic:'🔗', name:'Lật thẻ', c:'#E11B22', d:'Ghép Phrasal verbs, Từ vựng Box B.IV & Idioms Oxford Units 2–3.' },
+    { id:'dien-khuyet', ic:'🎯', name:'Điền khuyết', c:'#B08D00', d:'Điền giới từ, phrasal verb & cấu trúc câu ước/hiện tại hoàn thành.' },
+    { id:'toc-do', ic:'⚡', name:'Tốc độ', c:'#D64545', d:'60 giây phản xạ nhanh Phát âm, Trọng âm, Biển báo & Từ vựng.' },
+    { id:'thi-thu', ic:'🎓', name:'Thi thử 10đ', c:'#10243A', d:'Tự động chia đề 10,00 điểm theo phân môn đang chọn (Ngoại ngữ 1 hoặc Oxford).', tag:'ĐỀ THI' }
+  ],
+  badges: [
+    { id:'first', i:'🚀', t:'First Step', d:'Đạt XP đầu tiên' },
+    { id:'reader', i:'📚', t:'Notebook Ace', d:'Đọc xong Sổ tay Ngoại ngữ 1 & Oxford' },
+    { id:'phon_ok', i:'🔊', t:'Phonetics & Stress Pro', d:'Đúng trọn bộ 20 câu Phát âm & Trọng âm' },
+    { id:'nn1_all', i:'🏅', t:'Global Success Champion', d:'Đúng tất cả trắc nghiệm Ngoại ngữ 1' },
+    { id:'ox_all', i:'🎩', t:'Oxford Scholar', d:'Đúng tất cả 13 câu Đọc hiểu Oxford' },
+    { id:'writer', i:'🖋️', t:'Sharp Writer', d:'Bài tự luận đạt ≥ 90% ý' },
+    { id:'order', i:'🔢', t:'Sentence Builder', d:'Xếp đúng bộ Sắp xếp câu' },
+    { id:'sortperfect', i:'🧩', t:'Grammar Sorter', d:'Hoàn thành 1 bộ Phân loại không sai' },
+    { id:'exam9', i:'🏆', t:'Top of FPT Grade 9', d:'Thi thử đạt ≥ 9,0 điểm' },
+    { id:'combo10', i:'💥', t:'Combo x10', d:'10 câu đúng liên tiếp ở Tốc độ' },
+    { id:'master', i:'👑', t:'Master Anh văn 9', d:'Hoàn thành mọi mục hộp 4' }
+  ],
+  onMcqAnswer: function(q, right, st, data){
+    if(!right) return;
+    if(data.mcq.filter(x=>x.topic==='nn1-phon').every(x=>st.mcqRight[x.id])) award('phon_ok');
+    if(data.mcq.filter(x=>x.branch==='nn1').every(x=>st.mcqRight[x.id])) award('nn1_all');
+    if(data.mcq.filter(x=>x.branch==='ox').every(x=>st.mcqRight[x.id])) award('ox_all');
+  },
+  examDesc: '45 phút (10,00 điểm) — Nếu chọn phân hệ Oxford English sẽ ra đề chuẩn Oxford Reading & Writing; mặc định ra đề Ngoại ngữ 1 (Phát âm/Trọng âm + Ngữ pháp & Biển báo + Reading + Rewrite).',
+  buildExam: function(data){
+    const { shuffle: shuf } = HubEngine.utils;
+    const br = getST().branch;
+    if(br === 'ox'){
+      const p1 = data.mcq.filter(x => x.id.startsWith('ox-r1'));
+      const p2 = data.mcq.filter(x => x.id.startsWith('ox-r2'));
+      const es = data.essays.filter(x => x.branch === 'ox');
+      return {
+        title: 'Practice Test — Grade 9 Oxford English (THCS FPT)',
+        subtitle: '45 phút · 10,00 điểm (Reading Part 1 & 2 + Writing Part 1 & 2)',
+        minutes: 45,
+        sections: [
+          { title:'I. Reading Part 1: Body language (5 câu · 2,00đ)', ptsLabel:'2,00 điểm (0,40 đ/câu)', items: p1.map(q=>({ type:'mcq', q, pts:0.4 })) },
+          { title:'II. Reading Part 2: A unique hotel (8 câu · 4,00đ)', ptsLabel:'4,00 điểm (0,50 đ/câu)', items: p2.map(q=>({ type:'mcq', q, pts:0.5 })) },
+          { title:'III. Writing: Blog post & Complaint letter (2 bài · 4,00đ)', ptsLabel:'4,00 điểm (2,00 đ/bài)', items: es.map(q=>({ type:'essay', q, pts:2.0 })) }
+        ]
+      };
+    }
+    const phon = shuf(data.mcq.filter(x => x.topic === 'nn1-phon')).slice(0,4);
+    const gram = shuf(data.mcq.filter(x => x.topic === 'nn1-mcq')).slice(0,8);
+    const useP2 = Math.random() < 0.5;
+    const read = data.mcq.filter(x => x.id.startsWith(useP2 ? 'an-r2' : 'an-r1'));
+    const rw = data.essays.find(x => x.id === 'ae-nn1-rw');
+    return {
+      title: 'Đề thi thử Cuối kì I — Tiếng Anh 9 Ngoại ngữ 1 (THCS FPT)',
+      subtitle: '45 phút · 10,00 điểm (Phát âm · Ngữ pháp & Biển báo · Đọc hiểu · Viết lại câu)',
+      minutes: 45,
+      sections: [
+        { title:'I. Phonetics & Stress (4 câu · 2,00đ)', ptsLabel:'2,00 điểm (0,50 đ/câu)', items: phon.map(q=>({ type:'mcq', q, pts:0.5 })) },
+        { title:'II. Vocabulary, Grammar & Signs (8 câu · 4,00đ)', ptsLabel:'4,00 điểm (0,50 đ/câu)', items: gram.map(q=>({ type:'mcq', q, pts:0.5 })) },
+        { title:'III. Reading Comprehension (4 câu · 2,00đ)', ptsLabel:'2,00 điểm (0,50 đ/câu)', items: read.map(q=>({ type:'mcq', q, pts:0.5 })) },
+        { title:'IV. Writing — Sentence Transformation (4 câu · 2,00đ)', ptsLabel:'2,00 điểm', items: [{ type:'essay', q:rw, pts:2.0 }] }
+      ]
+    };
+  }
+});
+})();
+</script>
+</body>
+</html>
