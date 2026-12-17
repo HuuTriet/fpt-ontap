@@ -60,14 +60,14 @@
 
 <nav class="nav-tabs" aria-label="Các phân khu học tiếng Trung">
   <div class="wrap nav-tabs-in" id="navTabs">
-    <a class="ntab" data-v="overview" href="#overview">🗺️ Tổng quan &amp; Lộ trình</a>
-    <a class="ntab" data-v="phonetics" href="#phonetics">🎙️ Phát âm &amp; Bảng Pinyin</a>
-    <a class="ntab" data-v="vocab" href="#vocab">📚 Từ vựng &amp; Flashcard SM-2</a>
-    <a class="ntab" data-v="hanzi" href="#hanzi">✍️ Chữ Hán Ô Mễ &amp; Bộ thủ</a>
-    <a class="ntab" data-v="grammar" href="#grammar">📐 Ngữ pháp &amp; Ghép câu</a>
+    <a class="ntab" data-v="overview" href="#overview">🗺️ Tổng quan</a>
+    <a class="ntab" data-v="phonetics" href="#phonetics">🎙️ Phát âm &amp; Pinyin</a>
+    <a class="ntab" data-v="vocab" href="#vocab">📚 Từ vựng &amp; Nói</a>
+    <a class="ntab" data-v="hanzi" href="#hanzi">✍️ Ô Mễ &amp; Bộ thủ</a>
+    <a class="ntab" data-v="grammar" href="#grammar">📐 Ngữ pháp &amp; Đồng nghĩa</a>
     <a class="ntab" data-v="games" href="#games">🎮 5 Trò chơi</a>
-    <a class="ntab" data-v="lessons" href="#lessons">📖 Giáo trình &amp; Audio</a>
-    <a class="ntab" data-v="exam" href="#exam">📝 Thi thử HSK 1–9</a>
+    <a class="ntab" data-v="lessons" href="#lessons">📖 Giáo trình</a>
+    <a class="ntab" data-v="exam" href="#exam">📝 Thi thử 1–9</a>
   </div>
 </nav>
 
@@ -151,8 +151,20 @@
   window.__HSK_REFRESH_HEADER = renderHeader;
 
   function updateNavActive(){
-    $$('#navTabs .ntab').forEach(a => a.classList.toggle('on', a.dataset.v === curView));
+    $$('#navTabs .ntab').forEach(a => {
+      const on = a.dataset.v === curView;
+      a.classList.toggle('on', on);
+      if (on && window.innerWidth < 1024) {
+        try { a.scrollIntoView({ behavior:'smooth', inline:'center', block:'nearest' }); } catch(_) {}
+      }
+    });
   }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      const mr = $('#modalRoot'); if (mr && !mr.hidden) { mr.hidden = true; mr.innerHTML = ''; }
+      const gd = $('#gsDrop'); if (gd) gd.hidden = true;
+    }
+  });
 
   async function go(view, arg){
     const valid = ['overview','phonetics','vocab','hanzi','grammar','games','lessons','exam'];

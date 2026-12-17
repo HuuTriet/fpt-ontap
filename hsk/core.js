@@ -23,6 +23,8 @@ const DEF_ST = () => ({
   xp: 0,
   streak: { last:'', days:0 },
   cards: {},   // id -> [rep, intvDays, ef, dueTs, ok, ng, star]
+  wrong: {},   // id -> missCount (auto-clears on 2 consecutive hits or clear btn)
+  dailyLog: {},// yyyy-mm-dd -> activityCount
   written: {}, // char -> bestPct
   readLessons: {},
   games: { toneBest:0, matchBest:0, blitzBest:0, alchemyOk:0, clozeOk:0 },
@@ -62,6 +64,8 @@ function loadState(){
     if (raw) ST = Object.assign(DEF_ST(), JSON.parse(raw));
   } catch(_) {}
   if (!ST.cards || typeof ST.cards !== 'object') ST.cards = {};
+  if (!ST.wrong || typeof ST.wrong !== 'object') ST.wrong = {};
+  if (!ST.dailyLog || typeof ST.dailyLog !== 'object') ST.dailyLog = {};
   if (!ST.written || typeof ST.written !== 'object') ST.written = {};
   if (!ST.readLessons || typeof ST.readLessons !== 'object') ST.readLessons = {};
   if (!ST.games || typeof ST.games !== 'object') ST.games = DEF_ST().games;
@@ -93,9 +97,24 @@ function touchStreak(){
 function addXP(pts){
   if (pts <= 0) return;
   ST.xp += pts;
+  const t = todayStr();
+  ST.dailyLog[t] = (ST.dailyLog[t] || 0) + 1;
   touchStreak();
   saveState();
   if (typeof global.__HSK_REFRESH_HEADER === 'function') global.__HSK_REFRESH_HEADER();
+}
+
+function recordWrong(id, isCorrect){
+  if (!id) return;
+  if (isCorrect) {
+    if (ST.wrong[id]) {
+      ST.wrong[id]--;
+      if (ST.wrong[id] <= 0) delete ST.wrong[id];
+    }
+  } else {
+    ST.wrong[id] = (ST.wrong[id] || 0) + 1;
+  }
+  saveState();
 }
 
 /* ---------- 2. SM-2 Spaced Repetition ---------- */
@@ -105,8 +124,10 @@ function gradeSM2(id, q){ // q: 0 Forgot, 1 Hard, 2 Good, 3 Easy
   const dayMs = 86400000;
   if (q === 0) {
     rep = 0; intv = 0; ng++;
+    recordWrong(id, false);
   } else {
     ok++;
+    recordWrong(id, true);
     if (rep === 0) intv = q === 3 ? 4 : 1;
     else if (rep === 1) intv = q === 3 ? 8 : (q === 1 ? 3 : 6);
     else intv = Math.round(intv * ef * (q === 1 ? 0.8 : (q === 3 ? 1.3 : 1.0)));
@@ -440,11 +461,100 @@ function openCharModal(ch){
   $('#mBg', root).onclick = e => { if (e.target.id === 'mBg') { root.hidden = true; root.innerHTML = ''; } };
 }
 
+/* ---------- 6. Pinyin Grader, Anki TSV Export & A4 Ô Mễ Print Sheet ---------- */
+const PY_TCHAR = {
+  'ā':['a',1],'á':['a',2],'ǎ':['a',3],'à':['a',4],
+  'ē':['e',1],'é':['e',2],'ě':['e',3],'è':['e',4],
+  'ī':['i',1],'í':['i',2],'ǐ':['i',3],'ì':['i',4],
+  'ō':['o',1],'ó':['o',2],'ǒ':['o',3],'ò':['o',4],
+  'ū':['u',1],'ú':['u',2],'ǔ':['u',3],'ù':['u',4],
+  'ǖ':['ü',1],'ǘ':['ü',2],'ǚ':['ü',3],'ǜ':['ü',4]
+};
+function splitPinyinTokens(str){
+  return String(str || '').split('/')[0].replace(/[.,!?;:"'’‘()（）《》\-]/g, ' ').trim().split(/\s+/).filter(Boolean).map(tok => {
+    let base = '', tone = 0;
+    for (const ch of tok.toLowerCase()) {
+      if (PY_TCHAR[ch]) { base += PY_TCHAR[ch][0]; tone = PY_TCHAR[ch][1]; }
+      else if (ch >= '1' && ch <= '5') { if (!tone) tone = +ch; }
+      else if (ch === 'v') base += 'ü';
+      else base += ch;
+    }
+    base = base.replace(/u:/g, 'ü');
+    return { raw: tok, base, tone: tone || 5 };
+  });
+}
+function comparePinyin(userInput, targetPy){
+  const uToks = splitPinyinTokens(userInput);
+  const tToks = splitPinyinTokens(targetPy);
+  const userToneGiven = /[1-5āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/.test(userInput || '');
+  const parts = tToks.map((t, i) => {
+    const u = uToks[i];
+    if (!u) return { target: t.raw, baseOk: false, toneOk: false, status: 'miss' };
+    const bOk = u.base === t.base || u.base.replace(/ü/g, 'u') === t.base.replace(/ü/g, 'u') && /^[jqxy]/.test(t.base);
+    const tOk = !userToneGiven ? true : u.tone === t.tone;
+    return { target: t.raw, got: u.raw, baseOk: bOk, toneOk: tOk, status: bOk && tOk ? 'ok' : (bOk ? 'tone' : 'bad') };
+  });
+  return {
+    parts,
+    allOk: parts.length > 0 && parts.every(p => p.status === 'ok'),
+    exactWithTone: parts.length > 0 && parts.every(p => p.baseOk && p.toneOk) && userToneGiven
+  };
+}
+
+function exportAnkiTSV(words, fname){
+  const lines = words.map(w => [
+    w.hz,
+    w.py,
+    w.hv,
+    w.vi.replace(/[\r\n\t]+/g, ' '),
+    w.exz ? `${w.exz} (${w.exp}) — ${w.exe}`.replace(/[\r\n\t]+/g, ' ') : '',
+    `HSK${w.lv}`
+  ].join('\t'));
+  const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/tab-separated-values;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = fname || ('hsk30-anki-' + todayStr() + '.tsv');
+  a.click();
+}
+
+function openPrintSheet(charList, titleLabel){
+  const charsData = global.HSK_CHARS || [];
+  const rows = charList.slice(0, 14).map(ch => {
+    const c = charsData.find(x => x[0] === ch) || [ch, '', '', '', '', '', '', ''];
+    const boxes = Array.from({ length: 8 }, (_, idx) =>
+      `<div class="pbox">${idx < 3 ? `<span class="ghost">${esc(ch)}</span>` : ''}</div>`
+    ).join('');
+    return `<div class="prow"><div class="pmeta"><b>${esc(c[0])}</b> <span>${esc(c[1])}</span> <small>[${esc(c[2])}] · ${esc(c[5]||'?')} nét</small><div>${esc(c[3])}</div></div><div class="pgrid"><div class="pbox main"><span>${esc(ch)}</span></div>${boxes}</div></div>`;
+  }).join('');
+  const doc = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Phiếu luyện viết Ô Mễ — ${esc(titleLabel || 'HSK 3.0')}</title><style>
+    body{font-family:system-ui,-apple-system,sans-serif;margin:14mm;color:#111}
+    h1{font-size:16px;margin:0 0 4px} .sub{font-size:11px;color:#555;margin-bottom:12px}
+    .prow{page-break-inside:avoid;margin-bottom:10px}
+    .pmeta{font-size:11px;margin-bottom:3px} .pmeta b{font-family:'KaiTi','Noto Serif SC',serif;font-size:18px;margin-right:6px}
+    .pgrid{display:grid;grid-template-columns:repeat(9,1fr);gap:2mm}
+    .pbox{position:relative;aspect-ratio:1;border:1.5px solid #444;display:grid;place-items:center;font-family:'KaiTi','STKaiti','Noto Serif SC',serif;font-size:28px;background:linear-gradient(to right,transparent 49.5%,#cbd5e1 50%,transparent 50.5%),linear-gradient(to bottom,transparent 49.5%,#cbd5e1 50%,transparent 50.5%)}
+    .pbox.main{border:2px solid #b91c1c;background-color:#fff8f8}.pbox .ghost{color:rgba(0,0,0,.18)}
+    .noprint{margin-bottom:14px}@media print{.noprint{display:none}}
+  </style></head><body>
+    <div class="noprint"><button onclick="window.print()" style="padding:8px 16px;font-weight:700;cursor:pointer">🖨️ In / Lưu PDF Phiếu Ô Mễ A4</button></div>
+    <h1>Phiếu Tập Viết Chữ Hán Ô Mễ — ${esc(titleLabel || 'HSK 3.0')}</h1>
+    <div class="sub">FPT Ôn Tập · Nguồn chuẩn HSK 3.0 (CTI 2025/2026) · Tô chữ mờ ở 3 ô đầu rồi tự viết ở các ô sau.</div>
+    ${rows}
+  </body></html>`;
+  const blob = new Blob([doc], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const w = window.open(url, '_blank');
+  if (!w) {
+    const a = document.createElement('a'); a.href = url; a.download = 'phieu-luyen-viet-hsk.html'; a.click();
+    toast('Trình duyệt chặn pop-up: đã tải trực tiếp file HTML in phiếu A4!');
+  }
+}
+
 global.HSKCore = {
   $, $$, esc, shuffle, norm, todayStr,
-  loadState, saveState, saveStateNow, getST: () => ST, addXP, gradeSM2, toggleStar,
+  loadState, saveState, saveStateNow, getST: () => ST, addXP, gradeSM2, toggleStar, recordWrong,
   ensureLevel, getAllWords: getAllLoadedWords, getLevelWords: lv => WORDS[lv] || [],
   toneOfSyllable, toneColorHz, playToneContour, speak, toast,
-  drawMizigeWidget, openCharModal
+  drawMizigeWidget, openCharModal, comparePinyin, exportAnkiTSV, openPrintSheet
 };
 })(window);

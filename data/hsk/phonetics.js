@@ -147,6 +147,49 @@ const TONE_PAIRS = [
   ]}
 ];
 
+const MINIMAL_PAIRS = [
+  { group:'1. Cặp Bật hơi ↔ Không bật hơi (Lỗi phổ biến nhất của người Việt)', items:[
+    { pair:['爸 bà','怕 pà'], a:['爸','bà','bố (không bật hơi)'], b:['怕','pà','sợ (bật mạnh hơi!)'], note:'Đặt tờ giấy trước miệng: đọc pà tờ giấy phải bay mạnh, bà thì đứng yên.' },
+    { pair:['大 dà','他 tā'], a:['大','dà','to, lớn'], b:['他','tā','anh ấy (bật hơi!)'], note:'Đừng đọc d/t giống âm đ/t Việt nhẹ: d nhẹ không bật hơi, t bật dứt khoát.' },
+    { pair:['哥 gē','科 kē'], a:['哥','gē','anh trai (không bật hơi)'], b:['科','kē','khoa, môn (bật hơi từ gốc lưỡi!)'], note:'k khác hoàn toàn kh tiếng Việt — không xát cổ kéo dài mà bật gọn luồng hơi.' },
+    { pair:['鸡 jī','七 qī'], a:['鸡','jī','con gà'], b:['七','qī','số bảy (bật hơi mảnh!)'], note:'j/q đều tì đầu lưỡi sau răng dưới, mặt lưỡi ép vòm cứng.' },
+    { pair:['知 zhī','吃 chī'], a:['知','zhī','biết (cong lưỡi, không bật)'], b:['吃','chī','ăn (cong lưỡi, bật mạnh!)'], note:'Cả hai đều uốn đầu lưỡi lên ngạc cứng.' },
+    { pair:['资 zī','次 cì'], a:['资','zī','tư bản, tư cách'], b:['次','cì','lần, thứ (bật xì mạnh!)'], note:'Đầu lưỡi thẳng tì mặt sau răng trên, KHÔNG cong lưỡi.' }
+  ]},
+  { group:'2. Phân biệt 3 hàng âm: Mặt lưỡi (j/q/x) · Cong lưỡi (zh/ch/sh) · Thẳng lưỡi (z/c/s)', items:[
+    { pair:['七 qī','吃 chī','次 cì'], a:['七','qī','7 (mặt lưỡi)'], b:['吃','chī','ăn (cong lưỡi)'], c:['次','cì','lần (thẳng lưỡi)'], note:'Người Việt rất hay đọc q thành ch Việt: q đi với i/ü phẳng, ch cong lưỡi âm đục "ư", c thẳng lưỡi xì sắc.' },
+    { pair:['西 xī','师 shī','四 sì'], a:['西','xī','phương Tây'], b:['师','shī','thầy, sư phụ'], c:['四','sì','số bốn'], note:'x miệng hơi cười mảnh âm /i/, sh cong lưỡi s nặng, s thẳng lưỡi xì qua khe răng.' }
+  ]},
+  { group:'3. Mũi trước (-n) ↔ Mũi sau (-ng) (Đừng nuốt âm cuối!)', items:[
+    { pair:['蓝 lán','狼 láng'], a:['蓝','lán','màu lam (-n chạm lợi trên)'], b:['狼','láng','con sói (-ng vang gốc mũi)'], note:'-n khép đầu lưỡi gọn; -ng mở hàm vang sâu.' },
+    { pair:['今 jīn','京 jīng'], a:['今','jīn','nay (今天 hôm nay)'], b:['京','jīng','kinh đô (北京 Bắc Kinh)'], note:'Chữ 金/今 đọc gọn, chữ 京/精 vang mũi sau rõ.' },
+    { pair:['身 shēn','声 shēng'], a:['身','shēn','thân thể (身体)'], b:['声','shēng','âm thanh (声音)'], note:'Đặc biệt hay nhầm trong HSK 1–3 khi nghe ghi âm!' }
+  ]}
+];
+
+const TONE_COMBOS = [
+  { p:'1+1', hz:'今天', py:'jīntiān', vi:'hôm nay', t:[1,1] },
+  { p:'1+2', hz:'中国', py:'Zhōngguó', vi:'Trung Quốc', t:[1,2] },
+  { p:'1+3', hz:'开始', py:'kāishǐ', vi:'bắt đầu', t:[1,3] },
+  { p:'1+4', hz:'高兴', py:'gāoxìng', vi:'vui vẻ', t:[1,4] },
+  { p:'1+5', hz:'妈妈', py:'māma', vi:'mẹ', t:[1,5] },
+  { p:'2+1', hz:'明天', py:'míngtiān', vi:'ngày mai', t:[2,1] },
+  { p:'2+2', hz:'同学', py:'tóngxué', vi:'bạn học', t:[2,2] },
+  { p:'2+3', hz:'啤酒', py:'píjiǔ', vi:'bia', t:[2,3] },
+  { p:'2+4', hz:'学校', py:'xuéxiào', vi:'trường học', t:[2,4] },
+  { p:'2+5', hz:'朋友', py:'péngyou', vi:'bạn bè', t:[2,5] },
+  { p:'3+1', hz:'老师', py:'lǎoshī', vi:'thầy/cô giáo', t:[3,1] },
+  { p:'3+2', hz:'语言', py:'yǔyán', vi:'ngôn ngữ', t:[3,2] },
+  { p:'3+3→2+3', hz:'你好', py:'nǐ hǎo (ní hǎo)', vi:'xin chào', t:[2,3] },
+  { p:'3+4', hz:'米饭', py:'mǐfàn', vi:'cơm', t:[3,4] },
+  { p:'3+5', hz:'喜欢', py:'xǐhuan', vi:'thích', t:[3,5] },
+  { p:'4+1', hz:'电脑', py:'diànnǎo', vi:'máy tính (4+3)', t:[4,3] },
+  { p:'4+1*', hz:'面包', py:'miànbāo', vi:'bánh mì (4+1)', t:[4,1] },
+  { p:'4+2', hz:'问题', py:'wèntí', vi:'vấn đề, câu hỏi', t:[4,2] },
+  { p:'4+4', hz:'再见', py:'zàijiàn', vi:'tạm biệt', t:[4,4] },
+  { p:'4+5', hz:'认识', py:'rènshi', vi:'quen biết', t:[4,5] }
+];
+
 window.HSK_PHONETICS = {
   initials: INITIALS,
   finals: FINALS,
@@ -155,6 +198,8 @@ window.HSK_PHONETICS = {
   sandhi: SANDHI_RULES,
   chartCols: CHART_COLS,
   chartRows: CHART_ROWS,
-  tonePairs: TONE_PAIRS
+  tonePairs: TONE_PAIRS,
+  minimalPairs: MINIMAL_PAIRS,
+  toneCombos: TONE_COMBOS
 };
 })();

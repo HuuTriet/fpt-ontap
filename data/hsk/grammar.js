@@ -222,7 +222,7 @@ const SENTENCES = [
 const ALCHEMY = [
   { p1:'女', n1:'Nữ (phụ nữ)', p2:'子', n2:'Tử (con cái)', out:'好', py:'hǎo', hv:'Hảo', vi:'tốt, khỏe (có mẹ có con là tốt lành)' },
   { p1:'日', n1:'Nhật (mặt trời)', p2:'月', n2:'Nguyệt (mặt trăng)', out:'明', py:'míng', hv:'Minh', vi:'sáng sủa, ngày mai (trời trăng cùng soi)' },
-  { p1:'女', n1:'Nữ (phụ nữ)', p2:'马', n2:'Mã (âm mǎ)', out:'妈', py:'mā', hv:'Mā', vi:'mẹ (ý Nữ + thanh Mã — hình thanh)' },
+  { p1:'女', n1:'Nữ (phụ nữ)', p2:'马', n2:'Mã (âm mǎ)', out:'妈', py:'mā', hv:'Ma', vi:'mẹ (ý Nữ + thanh Mã — hình thanh)' },
   { p1:'亻', n1:'Nhân (người)', p2:'木', n2:'Mộc (cây)', out:'休', py:'xiū', hv:'Hưu', vi:'nghỉ ngơi (người tựa gốc cây nghỉ)' },
   { p1:'木', n1:'Mộc (cây)', p2:'木', n2:'Mộc (cây)', out:'林', py:'lín', hv:'Lâm', vi:'rừng cây (hai cây đứng cạnh = rừng)' },
   { p1:'讠', n1:'Ngôn (lời nói)', p2:'舌', n2:'Thiệt (lưỡi)', out:'话', py:'huà', hv:'Thoại', vi:'lời nói, câu chuyện' },
@@ -240,5 +240,67 @@ const ALCHEMY = [
   { p1:'言', n1:'Ngôn (lời)', p2:'午', n2:'Ngọ (âm)', out:'许', py:'xǔ', hv:'Hứa', vi:'cho phép, có lẽ' }
 ];
 
-window.HSK_GRAMMAR = { points: POINTS, sentences: SENTENCES, alchemy: ALCHEMY };
+const CONFUSABLE_WORDS = [
+  { id:'cw1', lv:'1', title:'二 (èr) vs 两 (liǎng)', rule:'Đếm số, thứ tự, số điện thoại/năm dùng 二; TRƯỚC LƯỢNG TỪ bắt buộc dùng 两 (两本书, 两个人, 两点).',
+    ex:[['两个人 · 两点钟','Liǎng ge rén · liǎng diǎn zhōng','Hai người · 2 giờ (dùng 两 trước lượng từ)'],['二月 · 第二名 · 十二','Èryuè · dì èr míng · shí’èr','Tháng 2 · Hạng 2 · Số 12 (dùng 二)']] },
+  { id:'cw2', lv:'1', title:'不 (bù) vs 没(有) (méiyǒu)', rule:'不 phủ định thói quen, ý muốn hiện tại/tương lai hoặc tính từ; 没 phủ định hành động ĐÃ XẢY RA ở quá khứ hoặc quyền sở hữu (没有钱).',
+    ex:[['明天我不去。','Míngtiān wǒ bú qù.','Ngày mai tôi không đi (ý muốn / tương lai).'],['昨天我没去，也没看电影。','Zuótiān wǒ méi qù, yě méi kàn diànyǐng.','Hôm qua tôi đã không đi (quá khứ dùng 没, BỎ 了!).']] },
+  { id:'cw3', lv:'2', title:'还是 (háishi) vs 或者 (huòzhě)', rule:'Đều dịch là "hoặc / hay là", nhưng 还是 dùng trong CÂU HỎI lựa chọn (A还是B?); 或者 dùng trong CÂU TRẦN THUẬT.',
+    ex:[['你喝茶还是喝咖啡？','Nǐ hē chá háishi hē kāfēi?','Bạn uống trà hay uống cà phê? (Câu hỏi → 还是)'],['喝茶或者喝咖啡都可以。','Hē chá huòzhě hē kāfēi dōu kěyǐ.','Uống trà hoặc cà phê đều được. (Trần thuật → 或者)']] },
+  { id:'cw4', lv:'2', title:'一点儿 (yìdiǎnr) vs 有点儿 (yǒudiǎnr)', rule:'一点儿 (Adj + 一点儿 / V + 一点儿): chêm sau tính từ/trước danh từ nghĩa tích cực/cầu khiến ("một chút"). 有点儿 (+ Adj): đứng TRƯỚC tính từ chỉ cảm nhận hơi tiêu cực/bất như ý ("hơi...").',
+    ex:[['这双鞋大了一点儿。','Zhè shuāng xié dà le yìdiǎnr.','Đôi giày này hơi to một chút (Adj + 一点儿).'],['今天有点儿冷，我有点儿累。','Jīntiān yǒudiǎnr lěng, wǒ yǒudiǎnr lèi.','Hôm nay hơi lạnh, tôi hơi mệt (有点儿 + Adj).']] },
+  { id:'cw5', lv:'2', title:'再 (zài) vs 又 (yòu)', rule:'再 diễn tả hành động lặp lại CHƯA XẢY RA (tương lai / lời khuyên); 又 diễn tả hành động ĐÃ LẶP LẠI rồi (quá khứ/hiện tại).',
+    ex:[['请再说一遍，我没听清。','Qǐng zài shuō yí biàn.','Xin hãy nói lại lần nữa (chưa lặp lại → 再).'],['昨天刚下雨，今天又下了。','Zuótiān gāng xià yǔ, jīntiān yòu xià le.','Hôm qua mới mưa, hôm nay lại mưa rồi (đã lặp lại → 又).']] },
+  { id:'cw6', lv:'2', title:'认识 (rènshi) vs 知道 (zhīdào) vs 了解 (liǎojiě)', rule:'认识: quen biết người/mặt chữ (第一次认识); 知道: biết thông tin/sự thật (我知道这件事); 了解: hiểu sâu sắc cặn kẽ (我很了解中国文化).',
+    ex:[['你认识那位王老师吗？','Nǐ rènshi nà wèi Wáng lǎoshī ma?','Bạn có quen thầy Vương kia không?'],['我只知道他的名字，不太了解他的性格。','Wǒ zhǐ zhīdào tā de míngzi, bú tài liǎojiě tā de xìnggé.','Tôi chỉ biết tên anh ấy, không hiểu rõ tính cách lắm.']] },
+  { id:'cw7', lv:'2', title:'就 (jiù) vs 才 (cái)', rule:'就 nhấn mạnh sự việc xảy ra SỚM / NHANH / DỄ (八点就到了); 才 nhấn mạnh sự việc xảy ra MUỘN / CHẬM / KHÓ (hẹn 8h mà 10h mới tới → 十点才来, KHÔNG thêm 了 cuối câu!).',
+    ex:[['电影八点开始，他七点半就来了。','Tā qī diǎn bàn jiù lái le.','Anh ấy 7h30 ĐÃ đến rồi (sớm → 就…了).'],['电影八点开始，他八点半才来。','Tā bā diǎn bàn cái lái.','Anh ấy 8h30 MỚI tới (muộn → 才, không đi cùng 了!).']] },
+  { id:'cw8', lv:'3', title:'刚 (gāng) vs 刚才 (gāngcái)', rule:'刚 là PHÓ TỪ ("vừa mới", luôn đứng trước Động từ: 我刚吃完); 刚才 là DANH TỪ CHỈ THỜI GIAN ("nãy", có thể đứng trước Chủ ngữ: 刚才他找你; phủ định chỉ đi với 刚才: 刚才没去).',
+    ex:[['他刚离开五分钟。','Tā gāng líkāi wǔ fēnzhōng.','Anh ấy vừa mới rời đi 5 phút (phó từ trước động từ).'],['刚才你去哪儿了？','Gāngcái nǐ qù nǎr le?','Lúc nãy bạn đi đâu thế? (đứng đầu câu được → 刚才).']] },
+  { id:'cw9', lv:'3', title:'能 (néng) vs 会 (huì) vs 可以 (kěyǐ)', rule:'会: kỹ năng phải qua học tập mới biết (我会说汉语); cũng chỉ phỏng đoán "sẽ". 能: có khả năng/điều kiện khách quan. 可以: được phép / đề nghị nhẹ nhàng.',
+    ex:[['我会游泳，但是今天腿疼，不能游。','Wǒ huì yóuyǒng, dànshì jīntiān bù néng yóu.','Tôi biết bơi (kỹ năng 会), nhưng hôm nay đau chân nên không bơi được (năng lực 能).'],['请问，我可以在这儿拍照吗？','Kěyǐ zài zhèr pāizhào ma?','Xin hỏi tôi có được phép chụp ảnh ở đây không?']] },
+  { id:'cw10', lv:'3', title:'的 (de) vs 地 (de) vs 得 (de)', rule:'定语 + 的 + Danh từ | Trạng ngữ + 地 + Động từ | Động/Tính từ + 得 + Bổ ngữ mức độ/trạng thái.',
+    ex:[['他是一个认真地学习汉语的好学生，中文说得很流利。','Rènzhēn de xuéxí / hǎo xuésheng / shuō de hěn liúlì','Định ngữ的好学生 · Trạng ngữ 认真地学习 · Bổ ngữ 说得很流利.']] },
+  { id:'cw11', lv:'4', title:'合适 (héshì) vs 适合 (shìhé)', rule:'合适 là TÍNH TỪ làm vị ngữ đứng một mình (这双鞋很合适), KHÔNG mang tân ngữ! 适合 là ĐỘNG TỪ mang tân ngữ phía sau (这份工作适合我).',
+    ex:[['大小很合适，颜色也非常适合年轻人。','Dàxiǎo hěn héshì, shìhé niánqīngrén.','Kích cỡ rất vừa vặn (合适); màu sắc hợp với giới trẻ (适合 + O).']] },
+  { id:'cw12', lv:'4', title:'经历 (jīnglì) vs 经验 (jīngyàn)', rule:'经历: trải qua (V) / quá trình từng trải (N, dùng 工作经历); 经验: kinh nghiệm rút ra (chỉ là N, dùng 积累经验 / 丰富经验).',
+    ex:[['他经历过很多困难，积累了宝贵的生活经验。','Tā jīnglì guo... jīlěi le shēnghuó jīngyàn.','Anh ấy đã trải qua nhiều khó khăn (经历 V) và tích lũy kinh nghiệm quý giá (经验 N).']] },
+  { id:'cw13', lv:'4', title:'曾经 (céngjīng) vs 已经 (yǐjīng)', rule:'曾经: từng xảy ra trong quá khứ VÀ BÂY GIỜ KẾT THÚC RỒI (từng ở Bắc Kinh 3 năm); 已经: đã xảy ra / đạt trạng thái đến HIỆN TẠI VẪN ĐÚNG (đã tốt nghiệp rồi).',
+    ex:[['他曾经在北京工作过三年。','Tā céngjīng zài Běijīng gōngzuò guo sān nián.','Anh ấy trước đây từng làm ở Bắc Kinh 3 năm (nay chuyển rồi).'],['他已经到机场了。','Tā yǐjīng dào jīchǎng le.','Anh ấy đã đến sân bay rồi (hiện đang ở đó).']] },
+  { id:'cw14', lv:'4', title:'关于 (guānyú) vs 对于 (duìyú)', rule:'关于 + Danh từ thường đứng ĐẦU CÂU giới thiệu phạm vi/tiêu đề ("về việc/sách về..."); 对于 nhấn mạnh đối tượng hướng tới thái độ ("đối với ai/việc gì", có thể đứng trước hoặc sau S).',
+    ex:[['关于这个计划，大家还有什么建议？','Guānyú zhège jìhuà...','Về kế hoạch này, mọi người còn góp ý gì không?'],['对于年轻人的决定，父母应当给予理解。','Duìyú niánqīngrén de juédìng...','Đối với quyết định của người trẻ, cha mẹ nên thấu hiểu.']] },
+  { id:'cw15', lv:'4', title:'终于 (zhōngyú) vs 到底 (dàodǐ)', rule:'终于 chỉ kết quả ĐÁNG MONG ĐỢI sau thời gian dài (我们终于成功了!); 到底 ngoài "cuối cùng/tới cùng" rất hay dùng trong CÂU HỎI truy vấn sốt ruột (你到底去不去?).',
+    ex:[['经过两年努力，项目终于顺利完成了！','...zhōngyú shùnlì wánchéng le!','Sau 2 năm nỗ lực, dự án cuối cùng cũng hoàn thành thuận lợi!'],['你到底想表达什么意思？','Nǐ dàodǐ xiǎng biǎodá shénme yìsi?','Rốt cuộc thì bạn muốn diễn đạt ý gì đây?']] },
+  { id:'cw16', lv:'4', title:'旅游 (lǚyóu) vs 旅行 (lǚxíng)', rule:'旅游 thiên về du lịch tham quan giải trí (去海南旅游); 旅行 trang trọng hơn, nhấn mạnh hành trình đi xa bằng nhiều phương tiện hoặc trải nghiệm tự do (环球旅行 / 旅行箱).',
+    ex:[['假期全家打算一起去云南旅游。','...qù Yúnnán lǚyóu.','Kỳ nghỉ cả nhà dự định đi du lịch Vân Nam.'],['背上背包开始一次难忘的独自旅行。','...dúzì lǚxíng.','Đeo ba lô bắt đầu một chuyến du hành độc hành khó quên.']] },
+  { id:'cw17', lv:'5', title:'关心 (guānxīn) vs 关注 (guānzhù)', rule:'关心: quan tâm chăm lo giàu tình cảm (bố mẹ, người thân, công việc tập thể); 关注: dõi theo, chú ý sát sao diễn biến (thời sự, tin tức, tài khoản mạng xã hội, chứng khoán).',
+    ex:[['父母非常关心孩子的身心健康。','Fùmǔ fēicháng guānxīn...','Cha mẹ rất quan tâm đến sức khỏe thể chất và tinh thần của con.'],['近年民众高度关注食品安全问题。','...gāodù guānzhù shípǐn ānquán.','Những năm gần đây người dân đặc biệt dõi theo vấn đề an toàn thực phẩm.']] },
+  { id:'cw18', lv:'5', title:'以为 (yǐwéi) vs 认为 (rènwéi)', rule:'以为: ngỡ rằng / tưởng nhầm (SỰ THẬT THƯỜNG TRÁI NGƯỢC!); 认为: nhận định, cho rằng dựa trên lập luận/quan điểm (ý kiến trung lập khách quan).',
+    ex:[['我还以为他已经回国了，没想到刚才在图书馆看见他。','Wǒ hái yǐwéi... méi xiǎngdào...','Tôi cứ tưởng anh ấy về nước rồi, ai dè nãy gặp ở thư viện.'],['专家普遍认为这项技术具有广阔前景。','Zhuānjiā pǔbiàn rènwéi...','Giới chuyên gia phổ biến nhận định công nghệ này có triển vọng rộng mở.']] }
+];
+
+const CONFUSABLE_HANZI = [
+  { group:'大 · 太 · 犬 · 天', tip:'大 (to lớn: người giang tay) → thêm chấm dưới thành 太 (quá, thái), chấm vai phải thành 犬 (chó khuyển), thêm nét ngang trên đầu thành 天 (trời — cái trên đầu người!).' },
+  { group:'人 · 入 · 八', tip:'人 (người: phẩy cao trùm lên mác) · 入 (nhập/vào: mác cao trùm sang phải) · 八 (số 8: hai nét tách rời nhau ở đỉnh!).' },
+  { group:'日 · 目 · 白 · 百 · 自', tip:'日 (mặt trời: 1 gạch ngang giữa) · 目 (con mắt: 2 gạch ngang giữa) · 白 (trắng: 日 có chấm đội mũ) · 百 (trăm: 一 + 白) · 自 (tự/mũi: 目 có chấm trên đầu).' },
+  { group:'土 · 士', tip:'土 (đất Thổ: nét đáy DÀI hơn nét trên — nền đất vững ở dưới!) · 士 (kẻ sĩ: nét trên DÀI hơn nét đáy — vai rộng!).' },
+  { group:'未 · 末', tip:'未 (chưa / tương lai: nét trên NGẮN, nét dưới DÀI) · 末 (cuối cùng / mạt: nét trên DÀI, nét dưới NGẮN!).' },
+  { group:'己 · 已 · 巳', tip:'Mở hoàn toàn ở cạnh trái = 己 (jǐ: tự kỷ) · Mở hé nửa chừng = 已 (yǐ: đã, dĩ nhiên) · Đóng kín hoàn toàn = 巳 (sì: giờ Tị)!' },
+  { group:'买 · 卖', tip:'买 (mǎi: mua — không có + thập đội đầu) · 卖 (mài: bán — thêm chữ 十 "thập" ở đỉnh, mang đồ bán lời gấp 10!).' },
+  { group:'问 · 间 · 闻 · 闲', tip:'Đều khung 门 (cửa): + 口 (miệng vào hỏi) = 问; + 日 (ánh nắng rọi khe cửa) = 间; + 耳 (tai nghe ngóng) = 闻; + 木 (nhàn nhã ngồi ngắm cây) = 闲!' },
+  { group:'晴 · 情 · 请 · 清 · 精 · 睛', tip:'Chung thanh phù 青 (qīng): + 日 (nắng) = 晴; + 忄 (tâm) = 情; + 讠 (nói mời) = 请; + 氵 (nước trong) = 清; + 米 (gạo tinh khiết) = 精; + 目 (con mắt) = 睛!' },
+  { group:'喝 · 渴', tip:'Khẩu 口 uống nước = 喝 (hē); Khát nước phải cần 3 giọt thủy 氵 = 渴 (kě)!' },
+  { group:'午 · 牛', tip:'午 (wǔ: buổi trưa — nét sổ KHÔNG chọc lên trên nét ngang trên cùng) · 牛 (niú: con bò — sừng sổ THÒ lên trên đỉnh!).' },
+  { group:'休 · 体', tip:'Nhân đứng 亻 tựa cây 木 = 休 (xiū: nghỉ ngơi); Nhân đứng 亻 có gốc 本 = 体 (tǐ: cơ thể!).' },
+  { group:'候 · 侯', tip:'候 (hòu: đợi / thời tiết — có thêm 1 nét sổ ngắn bên cạnh Nhân đứng 亻) · 侯 (hóu: tước hầu — không có nét sổ giữa).' },
+  { group:'拔 · 拨', tip:'Cùng bộ gảy 扌: 拔 (bá: nhổ, kéo — bên phải có chấm nhỏ ở góc trên giống 友 không đóng kín) · 拨 (bō: gạt, quay số — bên phải là 发).' }
+];
+
+window.HSK_GRAMMAR = {
+  points: POINTS,
+  sentences: SENTENCES,
+  alchemy: ALCHEMY,
+  confusableWords: CONFUSABLE_WORDS,
+  confusableHanzi: CONFUSABLE_HANZI
+};
 })();

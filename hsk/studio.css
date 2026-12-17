@@ -208,5 +208,29 @@ html[data-theme="dark"] .mizige .ghost-char{color:rgba(241,245,249,.10)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @keyframes shake{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 
+/* Progress Bars, 14-day Heatmap, Dictation Diff & Exam Navigator */
+.prog-track{height:7px;border-radius:99px;background:var(--surface-3);overflow:hidden;margin-top:4px;min-width:86px}
+.prog-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--jade),var(--accent));transition:width .25s}
+.heat-grid{display:grid;grid-template-columns:repeat(14,1fr);gap:5px;margin-top:10px}
+@media(max-width:540px){.heat-grid{grid-template-columns:repeat(7,1fr)}}
+.heat-cell{aspect-ratio:1;border-radius:6px;background:var(--surface-2);border:1px solid var(--line);display:grid;place-items:center;font-size:.68rem;font-weight:800;color:var(--ink-3)}
+.heat-cell.l1{background:color-mix(in srgb,var(--jade) 25%,var(--surface));color:var(--ink)}
+.heat-cell.l2{background:color-mix(in srgb,var(--jade) 52%,var(--surface));color:#fff}
+.heat-cell.l3{background:var(--jade);color:#fff;border-color:transparent}
+.syl-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:8px;font-weight:800;font-size:.86rem;border:1.5px solid}
+.syl-chip.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.syl-chip.tone{background:var(--amber-soft);border-color:var(--amber);color:var(--amber)}
+.syl-chip.bad,.syl-chip.miss{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.q-nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.q-dot{width:34px;height:34px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface-2);font-weight:800;font-size:.8rem;display:grid;place-items:center}
+.q-dot.picked{border-color:var(--sky);background:var(--sky-soft);color:var(--sky)}
+.q-dot.ok{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+.q-dot.no{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+@media(max-width:720px){
+  .top-bar{position:static}
+  .g-search{flex:1 1 100%;max-width:none;order:3}
+  .top-ctrls{gap:5px}
+}
+
 .foot{background:#111827;color:#9CA3AF;padding-block:26px;font-size:.82rem;margin-top:40px}
 .foot b{color:#F9FAFB}
