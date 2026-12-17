@@ -226,6 +226,16 @@ html[data-theme="dark"] .mizige .ghost-char{color:rgba(241,245,249,.10)}
 .q-dot.picked{border-color:var(--sky);background:var(--sky-soft);color:var(--sky)}
 .q-dot.ok{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
 .q-dot.no{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+
+/* Hanzi Shooter & Classroom Escape Arcade */
+.shooter-arena{position:relative;height:350px;border-radius:var(--r-md);background:linear-gradient(180deg,#0B1120 0%,#1E1B4B 100%);border:2px solid var(--ink);border-bottom:4px solid #EF4444;overflow:hidden;margin:12px 0;color:#F8FAFC}
+.sh-ship{position:absolute;transform:translateX(-50%);background:rgba(15,23,42,.92);border:1.5px solid #38BDF8;border-radius:12px;padding:6px 12px;text-align:center;box-shadow:0 6px 18px rgba(56,189,248,.28);white-space:nowrap;pointer-events:none;transition:opacity .12s}
+.sh-ship .hz{font-size:1.45rem;font-weight:900;color:#fff;line-height:1.1}
+.sh-ship small{display:block;font-size:.72rem;color:#93C5FD;font-weight:700}
+.esc-stage{padding:16px;border-radius:var(--r-md);background:var(--surface-2);border:1.5px solid var(--line);margin:12px 0}
+.esc-track{position:relative;height:20px;border-radius:99px;background:var(--surface-3);margin:14px 0;overflow:hidden}
+.esc-fill{height:100%;background:linear-gradient(90deg,var(--sky),var(--jade));transition:width .18s}
+
 @media(max-width:720px){
   .top-bar{position:static}
   .g-search{flex:1 1 100%;max-width:none;order:3}

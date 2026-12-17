@@ -528,23 +528,40 @@ function renderVocab(host, arg){
 
     function paintQuickQuiz(pool){
       if (pool.length < 4) { st.innerHTML = '<div class="card">Cần tối thiểu 4 từ phù hợp bộ lọc để tạo trắc nghiệm.</div>'; return; }
-      const qs = shuffle(pool).slice(0, 10);
-      let qi = 0, score = 0;
+      let dir = 'zh2vi', showPyQ = true; // dir: zh2vi | vi2zh | mix
+      let qs = shuffle(pool).slice(0, 10), qi = 0, score = 0;
+
+      function restart(){ qs = shuffle(pool).slice(0, 10); qi = 0; score = 0; showQ(); }
       function showQ(){
         if (qi >= qs.length) {
           st.innerHTML = `<div class="card fc-wrap" style="text-align:center"><h2>Hoàn thành ${score}/${qs.length}!</h2><button class="btn pri" style="margin-top:12px" id="qqAg">↻ Đề khác</button></div>`;
-          $('#qqAg', st).onclick = () => paintQuickQuiz(pool);
+          $('#qqAg', st).onclick = restart;
           return;
         }
         const cur = qs[qi];
+        const curDir = dir === 'mix' ? (qi % 2 === 0 ? 'zh2vi' : 'vi2zh') : dir;
         const dists = pickUniqueDistractors(pool, cur, 3);
         const opts = shuffle([cur, ...dists]);
-        st.innerHTML = `<div class="card fc-wrap"><div class="row" style="justify-content:space-between"><span class="tag">Câu ${qi+1}/${qs.length} · Đúng ${score}</span><button class="spk-btn" id="qqSpk">🔊 Nghe</button></div>` +
-          `<div class="hz" style="font-size:2.8rem;font-weight:900;text-align:center;margin:16px 0">${C.toneColorHz(cur.hz, cur.py)}</div>` +
-          `<div class="opt-grid" id="qqOpts">` + opts.map((o, i) => `<button class="opt" data-id="${esc(o.id)}"><span class="k">${['A','B','C','D'][i]}</span><span><b>${esc(o.py)}</b> — ${esc(o.vi)}</span></button>`).join('') + `</div>` +
+        st.innerHTML = `<div class="card fc-wrap"><div class="row" style="justify-content:space-between;margin-bottom:10px">` +
+          `<div class="seg" id="qqDir"><button type="button" data-d="zh2vi" class="${dir==='zh2vi'?'on':''}">中 → Việt</button><button type="button" data-d="vi2zh" class="${dir==='vi2zh'?'on':''}">Việt → 中</button><button type="button" data-d="mix" class="${dir==='mix'?'on':''}">🔀 Trộn</button></div>` +
+          `<div class="row"><button type="button" class="btn sm ${showPyQ?'sky':''}" id="qqPyBtn">Pinyin</button><span class="tag">Câu ${qi+1}/${qs.length} · Đúng ${score}</span><button class="spk-btn" id="qqSpk">🔊 Nghe</button></div></div>` +
+          (curDir === 'zh2vi'
+            ? `<div class="hz" style="font-size:2.8rem;font-weight:900;text-align:center;margin:14px 0">${C.toneColorHz(cur.hz, cur.py)}</div>` +
+              (showPyQ ? `<div style="text-align:center;color:var(--sky);font-weight:800;margin-bottom:8px">${esc(cur.py)}</div>` : '')
+            : `<div style="font-size:1.35rem;font-weight:900;text-align:center;margin:18px 0">${esc(cur.vi)}</div>` +
+              (cur.hv ? `<div style="text-align:center;margin-bottom:8px"><span class="tag hv">Hán-Việt: ${esc(cur.hv)}</span></div>` : '')
+          ) +
+          `<div class="opt-grid" id="qqOpts">` + opts.map((o, i) =>
+            curDir === 'zh2vi'
+              ? `<button class="opt" data-id="${esc(o.id)}"><span class="k">${['A','B','C','D'][i]}</span><span>${showPyQ?`<b>${esc(o.py)}</b> — `:''}${esc(o.vi)}</span></button>`
+              : `<button class="opt" data-id="${esc(o.id)}"><span class="k">${['A','B','C','D'][i]}</span><span><b class="hz" style="font-size:1.25rem">${esc(o.hz)}</b> ${showPyQ?`<small style="color:var(--sky)">(${esc(o.py)})</small>`:''}</span></button>`
+          ).join('') + `</div>` +
           `<div id="qqNx" style="margin-top:12px"></div></div>`;
-        $('#qqSpk', st).onclick = () => C.speak(cur.hz);
-        C.speak(cur.hz);
+
+        $('#qqDir', st).onclick = e => { const b = e.target.closest('[data-d]'); if (b) { dir = b.dataset.d; restart(); } };
+        $('#qqPyBtn', st).onclick = () => { showPyQ = !showPyQ; showQ(); };
+        $('#qqSpk', st).onclick = () => C.speak(cur.hz, { py: cur.py });
+        if (curDir === 'zh2vi') C.speak(cur.hz, { py: cur.py });
         $('#qqOpts', st).onclick = e => {
           const b = e.target.closest('.opt'); if (!b || b.disabled) return;
           $$('.opt', st).forEach(x => { x.disabled = true; if (x.dataset.id === cur.id) x.classList.add('ok'); });
@@ -561,8 +578,8 @@ function renderVocab(host, arg){
     function paintDictationSpeaking(pool){
       if (!pool.length) { st.innerHTML = '<div class="card">Không có từ nào khớp bộ lọc.</div>'; return; }
       const list = shuffle(pool).slice(0, 20);
-      let idx = 0, subMode = 'dict', showHintHz = false; // dict | speak
-      let lastRes = null, recBlobUrl = null, recorder = null, mediaStream = null, recChunks = [], isRec = false;
+      let idx = 0, subMode = 'dict', showHintHz = false, typeScope = 'word'; // subMode: dict | hanzi | speak
+      let lastRes = null, lastHzRes = null, recBlobUrl = null, recorder = null, mediaStream = null, recChunks = [], isRec = false;
 
       function stopMedia(){
         try { if (recorder && recorder.state !== 'inactive') recorder.stop(); } catch(_) {}
@@ -574,9 +591,14 @@ function renderVocab(host, arg){
         if (!st.isConnected) { stopMedia(); return; }
         const w = list[idx % list.length];
         const SpeechRec = global.SpeechRecognition || global.webkitSpeechRecognition;
+        const sentReady = !!(w.exz && w.exe);
+        const effScope = typeScope === 'sent' && sentReady ? 'sent' : 'word';
+        const targetHz = effScope === 'sent' ? w.exz : w.hz;
+        const targetHint = effScope === 'sent' ? w.exe : w.vi.split(';')[0];
+        const targetPy = effScope === 'sent' ? w.exp : w.py;
 
         st.innerHTML = `<div class="card fc-wrap"><div class="row" style="justify-content:space-between;margin-bottom:10px">` +
-          `<div class="seg" id="dsMode"><button type="button" data-m="dict" class="${subMode==='dict'?'on':''}">⌨️ Nghe &amp; Gõ Pinyin</button><button type="button" data-m="speak" class="${subMode==='speak'?'on':''}">🎙️ Luyện Nói (Shadowing)</button></div>` +
+          `<div class="seg" id="dsMode"><button type="button" data-m="dict" class="${subMode==='dict'?'on':''}">⌨️ Nghe &amp; Gõ Pinyin</button><button type="button" data-m="hanzi" class="${subMode==='hanzi'?'on':''}">✍️ Gõ Chữ Hán (Dịch)</button><button type="button" data-m="speak" class="${subMode==='speak'?'on':''}">🎙️ Luyện Nói</button></div>` +
           `<span class="tag">Từ ${(idx%list.length)+1}/${list.length} · HSK ${esc(w.lv)}</span></div>` +
           (subMode === 'dict'
             ? `<div style="text-align:center;margin:14px 0"><button class="btn pri" id="dsPlay">🔊 Phát Audio chuẩn Bắc Kinh</button> <button class="btn sm" id="dsSlow">🐢 Nghe chậm 0.6×</button> <button class="btn sm ${showHintHz?'amber':''}" id="dsHintHz">👁 ${showHintHz?'Ẩn chữ Hán':'Gợi ý chữ Hán'}</button>` +
@@ -584,15 +606,21 @@ function renderVocab(host, arg){
               `<div style="margin-top:8px;font-size:.86rem;color:var(--ink-2)">Gợi ý nghĩa: <b>${esc(w.vi.split(';')[0])}</b></div></div>` +
               `<form id="dsForm" class="row" style="justify-content:center"><input class="sel" id="dsInp" style="flex:1;min-width:210px" placeholder="Gõ Pinyin có số thanh (vd: ni3 hao3 hoặc nihao, v=ü)..." autocomplete="off"><button type="submit" class="btn jade">✔ Chấm âm</button><button type="button" class="btn" id="dsNext">Từ tiếp →</button></form>` +
               `<div id="dsFb" style="margin-top:12px"></div>`
-            : `<div style="text-align:center;margin:14px 0"><div class="hz" style="font-size:2.6rem;font-weight:900">${C.toneColorHz(w.hz, w.py)}</div><div style="color:var(--sky);font-weight:800">${esc(w.py)}</div><div style="font-size:.9rem;color:var(--ink-2);margin-top:4px">${esc(w.vi)}</div>` +
-              `<div class="row" style="justify-content:center;margin-top:12px"><button class="spk-btn" id="spListen">🔊 Nghe mẫu</button>` +
-              (SpeechRec ? `<button class="btn pri" id="spSTT">🎙️ Nói &amp; Chấm AI trình duyệt</button>` : '') +
-              `<button class="btn jade" id="spMic">${isRec ? '⏹ Dừng ghi âm' : '⏺ Thu âm đối chiếu giọng mình'}</button>` +
-              (recBlobUrl ? `<button class="btn sm sky" id="spMe">▶ Nghe giọng của tôi</button>` : '') +
-              `<button class="btn sm" id="spNext">Từ tiếp →</button></div></div><div id="spFb" style="margin-top:10px"></div>`
+            : subMode === 'hanzi'
+              ? `<div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="seg" id="hzScope"><button type="button" data-sc="word" class="${effScope==='word'?'on':''}">✏️ Gõ Từ đơn</button><button type="button" data-sc="sent" class="${effScope==='sent'?'on':''}"${sentReady?'':' disabled'}>📝 Dịch Câu mẫu</button></div><button type="button" class="spk-btn" id="hzSpk">🔊 Nghe</button></div>` +
+                `<div style="text-align:center;margin:12px 0"><div style="font-size:1.25rem;font-weight:900">${esc(targetHint)}</div>` +
+                `<div style="margin-top:6px"><button type="button" class="btn sm ${showHintHz?'sky':''}" id="hzShowPy">👁 ${showHintHz?esc(targetPy):'Xem gợi ý Pinyin'}</button></div></div>` +
+                `<form id="hzForm" class="row" style="justify-content:center"><input class="sel hz" id="hzInp" style="flex:1;min-width:210px;font-size:1.2rem" placeholder="Dùng bộ gõ tiếng Trung (Pinyin IME) gõ Hán tự chính xác..." autocomplete="off"><button type="submit" class="btn jade">✔ Kiểm tra</button><button type="button" class="btn" id="hzNext">Tiếp →</button></form>` +
+                `<div id="hzFb" style="margin-top:12px"></div>`
+              : `<div style="text-align:center;margin:14px 0"><div class="hz" style="font-size:2.6rem;font-weight:900">${C.toneColorHz(w.hz, w.py)}</div><div style="color:var(--sky);font-weight:800">${esc(w.py)}</div><div style="font-size:.9rem;color:var(--ink-2);margin-top:4px">${esc(w.vi)}</div>` +
+                `<div class="row" style="justify-content:center;margin-top:12px"><button class="spk-btn" id="spListen">🔊 Nghe mẫu</button>` +
+                (SpeechRec ? `<button class="btn pri" id="spSTT">🎙️ Nói &amp; Chấm AI trình duyệt</button>` : '') +
+                `<button class="btn jade" id="spMic">${isRec ? '⏹ Dừng ghi âm' : '⏺ Thu âm đối chiếu giọng mình'}</button>` +
+                (recBlobUrl ? `<button class="btn sm sky" id="spMe">▶ Nghe giọng của tôi</button>` : '') +
+                `<button class="btn sm" id="spNext">Từ tiếp →</button></div></div><div id="spFb" style="margin-top:10px"></div>`
           ) + `</div>`;
 
-        $('#dsMode', st).onclick = e => { const x = e.target.closest('[data-m]'); if(x){ stopMedia(); subMode = x.dataset.m; lastRes = null; paint(); } };
+        $('#dsMode', st).onclick = e => { const x = e.target.closest('[data-m]'); if(x){ stopMedia(); subMode = x.dataset.m; lastRes = null; lastHzRes = null; showHintHz = false; paint(); } };
 
         if (subMode === 'dict') {
           const inp = $('#dsInp', st);
@@ -619,6 +647,27 @@ function renderVocab(host, arg){
           };
           if (lastRes) paintDiff();
           else setTimeout(() => { if(st.isConnected) sayCur(); }, 120);
+        } else if (subMode === 'hanzi') {
+          const stripPunct = s => String(s || '').replace(/[\s.,!?;:，。？！；：、“”"'（）()\-]/g, '');
+          $('#hzScope', st).onclick = e => { const x = e.target.closest('[data-sc]'); if(x && !x.disabled){ typeScope = x.dataset.sc; lastHzRes = null; paint(); } };
+          $('#hzSpk', st).onclick = () => C.speak(targetHz, { py: targetPy });
+          $('#hzShowPy', st).onclick = () => { showHintHz = !showHintHz; paint(); };
+          $('#hzNext', st).onclick = () => { idx++; lastHzRes = null; showHintHz = false; paint(); setTimeout(() => { const el=$('#hzInp',st); if(el) el.focus(); }, 40); };
+          const paintHzFb = () => {
+            if (!lastHzRes) return;
+            $('#hzFb', st).innerHTML = `<div style="padding:12px;border-radius:10px;background:${lastHzRes.ok?'var(--ok-bg)':'var(--bad-bg)'}"><b>${lastHzRes.ok?'🎉 Chính xác tuyệt đối (+12 XP)!':'✕ Đáp án chuẩn:'}</b> <span class="hz" style="font-size:1.3rem;font-weight:900">${esc(targetHz)}</span> <span style="color:var(--sky);font-weight:700">(${esc(targetPy)})</span></div>`;
+          };
+          $('#hzForm', st).onsubmit = e => {
+            e.preventDefault();
+            const val = stripPunct($('#hzInp', st).value);
+            if (!val) return;
+            const ok = val === stripPunct(targetHz) || (effScope === 'word' && w.td && val === stripPunct(w.td));
+            lastHzRes = { ok, val };
+            C.recordWrong(w.id, ok);
+            if (ok) C.addXP(12);
+            paintHzFb();
+          };
+          if (lastHzRes) paintHzFb();
         } else {
           $('#spListen', st).onclick = () => C.speak(w.hz);
           $('#spNext', st).onclick = () => { stopMedia(); recBlobUrl = null; idx++; paint(); };
@@ -878,17 +927,19 @@ function renderGrammar(host){
 /* ==================== 6. FIVE INTERACTIVE GAMES ==================== */
 function renderGames(host){
   const ST = C.getST();
-  let gMode = 'tone'; // tone | alchemy | match | cloze | blitz
+  let gMode = 'tone'; // tone | alchemy | match | cloze | blitz | shooter | escape
 
   function draw(){
     host.innerHTML =
       '<div class="row" style="justify-content:space-between;margin-bottom:14px">' +
         '<div class="seg" id="gmSeg">' +
-          '<button type="button" data-g="tone" class="'+(gMode==='tone'?'on':'')+'">🎧 1. Săn Thanh điệu</button>' +
-          '<button type="button" data-g="alchemy" class="'+(gMode==='alchemy'?'on':'')+'">⚗️ 2. Chiết tự Bộ thủ</button>' +
-          '<button type="button" data-g="match" class="'+(gMode==='match'?'on':'')+'">🃏 3. Ghép cặp Siêu tốc</button>' +
-          '<button type="button" data-g="cloze" class="'+(gMode==='cloze'?'on':'')+'">🎯 4. Điền câu HSK</button>' +
-          '<button type="button" data-g="blitz" class="'+(gMode==='blitz'?'on':'')+'">⚡ 5. Blitz 60 Giây</button>' +
+          '<button type="button" data-g="tone" class="'+(gMode==='tone'?'on':'')+'">🎧 1. Thanh điệu</button>' +
+          '<button type="button" data-g="alchemy" class="'+(gMode==='alchemy'?'on':'')+'">⚗️ 2. Bộ thủ</button>' +
+          '<button type="button" data-g="match" class="'+(gMode==='match'?'on':'')+'">🃏 3. Ghép cặp</button>' +
+          '<button type="button" data-g="cloze" class="'+(gMode==='cloze'?'on':'')+'">🎯 4. Điền câu</button>' +
+          '<button type="button" data-g="blitz" class="'+(gMode==='blitz'?'on':'')+'">⚡ 5. Blitz 60s</button>' +
+          '<button type="button" data-g="shooter" class="'+(gMode==='shooter'?'on':'')+'">🚀 6. Bắn Phi Thuyền</button>' +
+          '<button type="button" data-g="escape" class="'+(gMode==='escape'?'on':'')+'">🏃 7. Lẻn Ra Lớp</button>' +
         '</div>' +
         '<span class="tag new3">Cấp: HSK '+esc(ST.lv)+'</span>' +
       '</div><div id="gmBody"></div>';
@@ -898,7 +949,9 @@ function renderGames(host){
     else if (gMode === 'alchemy') playAlchemy(b);
     else if (gMode === 'match') playMatch(b);
     else if (gMode === 'cloze') playCloze(b);
-    else playBlitz(b);
+    else if (gMode === 'blitz') playBlitz(b);
+    else if (gMode === 'shooter') playShooter(b);
+    else playEscape(b);
   }
 
   function playToneHunter(b){
@@ -1071,49 +1124,214 @@ function renderGames(host){
     }
     intro();
   }
+
+  function playShooter(b){
+    const pool = C.getLevelWords(ST.lv);
+    let score = 0, lives = 3, ships = [], raf = 0, lastT = 0, spawnT = 0, paused = false, running = false, showHint = true;
+    const stripPy = s => String(s || '').split('/')[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9üv]/g, '').replace(/v/g, 'ü');
+
+    function stop(){ running = false; if (raf) cancelAnimationFrame(raf); }
+    function intro(){
+      stop();
+      b.innerHTML = `<div class="card fc-wrap" style="text-align:center"><h2>🚀 Bắn Phi Thuyền — Gõ Pinyin HSK ${esc(ST.lv)}</h2><p style="margin:8px 0 14px;color:var(--ink-2)">Chữ Hán rơi từ bầu trời — gõ nhanh <b>Pinyin</b> (không cần dấu thanh) rồi <b>Enter</b> hoặc gõ khớp tự động để bắn hạ trước khi chạm vạch đỏ! Kỷ lục: <b>${ST.games.shooterBest} đ</b></p><button class="btn pri" id="shGo">▶ Cất cánh ngay</button></div>`;
+      $('#shGo', b).onclick = start;
+    }
+    function start(){
+      score = 0; lives = 3; ships = []; paused = false; running = true; lastT = performance.now(); spawnT = 0;
+      b.innerHTML = `<div class="card fc-wrap"><div class="row" style="justify-content:space-between"><span id="shLives">❤️❤️❤️</span><b>Điểm: <span id="shSc">0</span> (Kỷ lục ${ST.games.shooterBest})</b><div class="row"><button class="btn sm" id="shPy">${showHint?'🙈 Ẩn Pinyin':'👁 Hiện Pinyin'}</button><button class="btn sm" id="shPause">⏸</button></div></div>` +
+        `<div class="shooter-arena" id="shArena"></div>` +
+        `<form id="shForm" class="row"><input class="sel" id="shInp" style="flex:1;font-size:1.05rem" placeholder="Gõ Pinyin tàu đang rơi (vd: ai, baobao, xuexi)..." autocomplete="off"><button class="btn pri" type="submit">🔥 Bắn</button></form></div>`;
+      const inp = $('#shInp', b); inp.focus();
+      $('#shPy', b).onclick = () => { showHint = !showHint; $('#shPy', b).textContent = showHint ? '🙈 Ẩn Pinyin' : '👁 Hiện Pinyin'; };
+      $('#shPause', b).onclick = () => { paused = !paused; $('#shPause', b).textContent = paused ? '▶' : '⏸'; if (!paused) { lastT = performance.now(); raf = requestAnimationFrame(tick); inp.focus(); } };
+      const shootWord = val => {
+        const clean = stripPy(val); if (!clean) return false;
+        const idx = ships.findIndex(s => s.key === clean || s.key.replace(/[1-5]/g, '') === clean);
+        if (idx >= 0) {
+          const hit = ships.splice(idx, 1)[0];
+          C.speak(hit.w.hz, { py: hit.w.py });
+          score += 15; C.addXP(4);
+          $('#shSc', b).textContent = score;
+          inp.value = '';
+          return true;
+        }
+        return false;
+      };
+      inp.oninput = () => shootWord(inp.value);
+      $('#shForm', b).onsubmit = e => { e.preventDefault(); if (!shootWord(inp.value)) { inp.value = ''; } };
+
+      function spawn(){
+        const w = pool[Math.floor(Math.random() * pool.length)];
+        const key = stripPy(w.pn || w.py).replace(/[1-5]/g, '');
+        ships.push({ w, key, x: 14 + Math.random() * 72, y: 6, speed: 24 + Math.min(35, score * 0.15) });
+      }
+      function tick(now){
+        if (!b.isConnected || !running) { stop(); return; }
+        if (paused) return;
+        const dt = Math.min(0.06, (now - lastT) / 1000); lastT = now;
+        spawnT -= dt;
+        if (spawnT <= 0 && ships.length < 4) { spawn(); spawnT = Math.max(1.5, 3.0 - score * 0.006); }
+        const arena = $('#shArena', b); if (!arena) { stop(); return; }
+        for (let i = ships.length - 1; i >= 0; i--) {
+          ships[i].y += ships[i].speed * dt;
+          if (ships[i].y >= 305) {
+            const missed = ships.splice(i, 1)[0];
+            C.recordWrong(missed.w.id, false);
+            lives--;
+            $('#shLives', b).textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+            if (lives <= 0) { endGame(); return; }
+          }
+        }
+        arena.innerHTML = ships.map(s =>
+          `<div class="sh-ship" style="left:${s.x}%;top:${Math.round(s.y)}px"><div class="hz">${esc(s.w.hz)}</div><small>${esc(s.w.vi.split(';')[0].slice(0, 24))}${showHint?' · '+esc(s.w.py):''}</small></div>`
+        ).join('');
+        raf = requestAnimationFrame(tick);
+      }
+      spawn();
+      raf = requestAnimationFrame(tick);
+    }
+    function endGame(){
+      stop();
+      if (score > ST.games.shooterBest) ST.games.shooterBest = score;
+      C.saveStateNow();
+      b.innerHTML = `<div class="card fc-wrap" style="text-align:center"><h2>Kết thúc Bắn Phi Thuyền!</h2><div style="font-size:2.4rem;font-weight:900;color:var(--accent);margin:8px 0">${score} điểm</div><p style="color:var(--ink-2)">Kỷ lục: <b>${ST.games.shooterBest} điểm</b></p><button class="btn pri" style="margin-top:12px" id="shRe">↻ Chơi lại</button></div>`;
+      $('#shRe', b).onclick = start;
+    }
+    intro();
+  }
+
+  function playEscape(b){
+    const pool = C.getLevelWords(ST.lv);
+    let dist = 0, lives = 3, rounds = 0, watching = false, quizActive = false, tmr = 0, qTmr = 0;
+    function clearTimers(){ clearInterval(tmr); clearInterval(qTmr); }
+    function intro(){
+      clearTimers();
+      b.innerHTML = `<div class="card fc-wrap" style="text-align:center"><h2>🏃‍♂️ Lẻn Ra Khỏi Lớp — HSK ${esc(ST.lv)} Quiz</h2><p style="margin:8px 0 14px;color:var(--ink-2)">Bấm liên tục <b>"🏃 Lẻn ra cửa"</b> khi thầy cô đang quay lưng viết bảng. Mỗi khi thầy cô bất ngờ quay lại hỏi 1 từ vựng, hãy trả lời đúng trong 5 giây để không bị phạt lui bàn! Kỷ lục thoát lớp: <b>${ST.games.escapeBest} lần</b></p><button class="btn pri" id="esGo">🚪 Vào lớp ngay</button></div>`;
+      $('#esGo', b).onclick = start;
+    }
+    function start(){
+      dist = 0; lives = 3; rounds = 0; watching = false; quizActive = false;
+      paintStage();
+      clearTimers();
+      tmr = setInterval(() => {
+        if (!b.isConnected) { clearTimers(); return; }
+        if (!quizActive && Math.random() < 0.28) triggerQuiz();
+      }, 1000);
+    }
+    function paintStage(){
+      b.innerHTML = `<div class="card fc-wrap"><div class="row" style="justify-content:space-between"><span>${'❤️'.repeat(lives)}${'🖤'.repeat(3-lives)}</span><b>Tiến độ ra cửa: <span id="esPct">${dist}%</span></b><span>🏆 Đã trốn thoát: ${ST.games.escapeBest} lần</span></div>` +
+        `<div class="esc-stage"><div style="display:flex;justify-content:space-between;font-size:1.3rem;font-weight:800"><span>🧑‍🏫 ${watching?'👀 Thầy quay lại kiểm tra!':'✍️ Thầy đang quay lưng viết bảng...'}</span><span>🚪 Cửa lớp</span></div>` +
+        `<div class="esc-track"><div class="esc-fill" id="esBar" style="width:${dist}%"></div></div>` +
+        `<div class="row" style="justify-content:center"><button class="btn pri" id="esRun"${quizActive?' disabled':''}>🏃‍♂️ Lẻn ra cửa (+12%)</button></div></div><div id="esQz"></div></div>`;
+      $('#esRun', b).onclick = () => {
+        if (quizActive) return;
+        dist = Math.min(100, dist + 12);
+        $('#esPct', b).textContent = dist + '%';
+        $('#esBar', b).style.width = dist + '%';
+        if (dist >= 100) win();
+      };
+    }
+    function triggerQuiz(){
+      quizActive = true; watching = true; rounds++;
+      const cur = pool[Math.floor(Math.random() * pool.length)];
+      const opts = shuffle([cur, ...pickUniqueDistractors(pool, cur, 3)]);
+      let leftSec = 5;
+      paintStage();
+      $('#esQz', b).innerHTML = `<div class="card" style="background:var(--amber-soft)"><div class="row" style="justify-content:space-between"><b>⚠️ Thầy gọi trả bài! Trả lời trong <span id="esSec">5s</span>:</b><button class="spk-btn" id="esSp">🔊</button></div>` +
+        `<div class="hz" style="font-size:2rem;font-weight:900;text-align:center;margin:8px 0">${esc(cur.hz)} <small style="font-family:var(--font);font-size:.9rem;color:var(--sky)">(${esc(cur.py)})</small></div>` +
+        `<div class="opt-grid" id="esOpts">` + opts.map((o,i)=>`<button class="opt" data-id="${esc(o.id)}"><span class="k">${['A','B','C','D'][i]}</span><span>${esc(o.vi.split(';')[0])}</span></button>`).join('') + `</div></div>`;
+      $('#esSp', b).onclick = () => C.speak(cur.hz, { py: cur.py });
+      const resolveQ = (ok) => {
+        clearInterval(qTmr); quizActive = false; watching = false;
+        C.recordWrong(cur.id, ok);
+        if (ok) { C.addXP(10); C.toast('✓ Qua trót lọt! Chạy tiếp!'); }
+        else { lives--; dist = Math.max(0, dist - 20); C.toast('✕ Bị thầy phát hiện! Lùi 20% & mất 1 tim!'); }
+        if (lives <= 0) { lose(); return; }
+        paintStage();
+      };
+      clearInterval(qTmr);
+      qTmr = setInterval(() => {
+        if (!b.isConnected || !quizActive) { clearInterval(qTmr); return; }
+        leftSec--;
+        const sl = $('#esSec', b); if (sl) sl.textContent = leftSec + 's';
+        if (leftSec <= 0) resolveQ(false);
+      }, 1000);
+      $('#esOpts', b).onclick = e => { const x = e.target.closest('.opt'); if (x) resolveQ(x.dataset.id === cur.id); };
+    }
+    function win(){
+      clearTimers(); ST.games.escapeBest++; C.addXP(35); C.saveStateNow();
+      b.innerHTML = `<div class="card fc-wrap" style="text-align:center"><h2>🎉 Trốn thoát khỏi lớp thành công (+35 XP)!</h2><p style="margin:8px 0;color:var(--ink-2)">Vượt qua <b>${rounds}</b> lần kiểm tra bất ngờ của thầy cô · Tổng thắng: <b>${ST.games.escapeBest}</b> lần!</p><button class="btn pri" id="esRe">↻ Chơi màn mới</button></div>`;
+      $('#esRe', b).onclick = start;
+    }
+    function lose(){
+      clearTimers();
+      b.innerHTML = `<div class="card fc-wrap" style="text-align:center"><h2>👨‍🏫 Bị mời lên bảng viết phạt rồi!</h2><p style="margin:8px 0;color:var(--ink-2)">Đã tới được <b>${dist}%</b> cửa lớp.</p><button class="btn pri" id="esRe">↻ Thử lại</button></div>`;
+      $('#esRe', b).onclick = start;
+    }
+    intro();
+  }
   draw();
 }
 
-/* ==================== 7. LESSONS READER & PLAYLIST AUDIO ==================== */
+/* ==================== 7. LESSONS READER & DIALOGUE DICTATION ==================== */
 function renderLessons(host){
   const LS = global.HSK_CURRICULUM.lessons, ST = C.getST();
-  let showPy = ST.lv === '1' || ST.lv === '2', showVi = true, playingAll = false, curLineIdx = -1;
+  let showPy = ST.lv === '1' || ST.lv === '2', showVi = true, playingAll = false, curLineIdx = -1, dictMode = false;
+  let lineAnswers = {};
   let lessonId = (LS.find(x => x.lv === ST.lv) || LS[0]).id;
 
   function draw(){
     const cur = LS.find(x => x.id === lessonId) || LS[0];
+    const isDone = !!(ST.readLessons && ST.readLessons[cur.id]);
     host.innerHTML =
       '<div class="lesson-split">' +
         '<div class="card"><b>Giáo trình chuẩn HSK 1 → HSK 7–9</b><div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">' +
-          LS.map(l => `<button type="button" class="btn sm ${l.id===cur.id?'pri':''}" style="justify-content:flex-start;text-align:left" data-lid="${esc(l.id)}"><span class="tag">${esc(l.lv)}</span> <span>${esc(l.unit)}</span></button>`).join('') +
+          LS.map(l => `<button type="button" class="btn sm ${l.id===cur.id?'pri':''}" style="justify-content:flex-start;text-align:left" data-lid="${esc(l.id)}"><span class="tag">${esc(l.lv)}</span> <span>${esc(l.unit)}${ST.readLessons[l.id]?' ✓':''}</span></button>`).join('') +
         '</div></div>' +
         '<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><div><span class="tag new3">HSK '+esc(cur.lv)+'</span> <b style="margin-left:6px">'+esc(cur.unit)+'</b></div>' +
-          '<div class="row"><button class="btn sm '+(showPy?'sky':'')+'" id="lsPy">Pinyin</button><button class="btn sm '+(showVi?'jade':'')+'" id="lsVi">Dịch Việt</button><button class="btn sm pri" id="lsPlayAll">'+(playingAll?'⏹ Dừng đọc':'▶ Nghe toàn bài')+'</button></div></div>' +
-          `<h2 class="hz" style="font-size:1.5rem;margin-bottom:8px">${esc(cur.title)}</h2>` +
+          '<div class="row"><button class="btn sm '+(showPy?'sky':'')+'" id="lsPy">Pinyin</button><button class="btn sm '+(showVi?'jade':'')+'" id="lsVi">Dịch Việt</button><button class="btn sm '+(dictMode?'amber':'')+'" id="lsDict">🎙️ Nghe chép thoại</button><button class="btn sm pri" id="lsPlayAll">'+(playingAll?'⏹ Dừng đọc':'▶ Nghe toàn bài')+'</button></div></div>' +
+          `<div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 class="hz" style="font-size:1.45rem">${esc(cur.title)}</h2><button class="btn sm ${isDone?'jade':''}" id="lsDone">${isDone?'✓ Đã học xong':'✔ Đánh dấu đã học'}</button></div>` +
           `<div class="row" style="margin-bottom:14px"><small style="font-weight:800;color:var(--ink-2)">Từ mới trọng tâm:</small>` + cur.vocab.map(v => `<button class="tag" data-vsay="${esc(v)}">${esc(v)} 🔊</button>`).join('') + `</div>` +
-          cur.lines.map((ln, idx) =>
-            `<div class="vocab-row" style="margin-bottom:8px;${curLineIdx===idx?'border-color:var(--accent);background:var(--accent-soft)':''}">` +
-              `<div><div class="row"><span class="tag">${esc(ln.spk)}</span><button class="spk-btn" data-lsay="${idx}">🔊 Nghe câu</button></div>` +
-              `<div class="hz" style="font-size:1.18rem;font-weight:800;margin-top:5px">${esc(ln.zh)}</div>` +
-              (showPy ? `<div style="font-size:.84rem;color:var(--sky);font-weight:700">${esc(ln.py)}</div>` : '') +
-              (showVi ? `<div style="font-size:.84rem;color:var(--ink-2)">${esc(ln.vi)}</div>` : '') +
-            `</div></div>`
-          ).join('') +
+          cur.lines.map((ln, idx) => {
+            const ans = lineAnswers[cur.id + ':' + idx];
+            const cleanTarget = ln.zh.replace(/[\s.,!?;:，。？！；：、“”"'（）()]/g, '');
+            const isExact = ans !== undefined && ans.replace(/[\s.,!?;:，。？！；：、“”"'（）()]/g, '') === cleanTarget;
+            return `<div class="vocab-row" style="margin-bottom:8px;${curLineIdx===idx?'border-color:var(--accent);background:var(--accent-soft)':''}">` +
+              `<div style="flex:1"><div class="row"><span class="tag">${esc(ln.spk)}</span><button class="spk-btn" data-lsay="${idx}">🔊 Nghe câu</button></div>` +
+              (dictMode
+                ? `<div class="row" style="margin-top:8px"><input class="sel hz" data-dinp="${idx}" value="${esc(ans||'')}" placeholder="Nghe audio rồi gõ lại câu tiếng Trung (hoặc để xem đáp án)..." style="flex:1;min-width:200px"><button class="btn sm sky" data-dchk="${idx}">Đối chiếu</button></div>` +
+                  (ans !== undefined ? `<div style="margin-top:6px;padding:7px 10px;border-radius:8px;background:${isExact?'var(--ok-bg)':'var(--surface-2)'}"><b class="hz">${esc(ln.zh)}</b>${isExact?' <span style="color:var(--ok);font-weight:800">✓ Chính xác 100%!</span>':''}<div style="font-size:.8rem;color:var(--sky)">${esc(ln.py)}</div></div>` : '')
+                : `<div class="hz" style="font-size:1.18rem;font-weight:800;margin-top:5px">${esc(ln.zh)}</div>` +
+                  (showPy ? `<div style="font-size:.84rem;color:var(--sky);font-weight:700">${esc(ln.py)}</div>` : '')
+              ) +
+              (showVi ? `<div style="font-size:.84rem;color:var(--ink-2);margin-top:3px">${esc(ln.vi)}</div>` : '') +
+            `</div></div>`;
+          }).join('') +
         '</div>' +
       '</div>';
 
     $$('[data-lid]', host).forEach(b => b.onclick = () => { playingAll = false; curLineIdx = -1; lessonId = b.dataset.lid; C.addXP(4); draw(); });
     $$('[data-vsay]', host).forEach(b => b.onclick = () => C.speak(b.dataset.vsay));
-    $$('[data-lsay]', host).forEach(b => b.onclick = () => { curLineIdx = +b.dataset.lsay; C.speak(cur.lines[curLineIdx].zh); draw(); });
+    $$('[data-lsay]', host).forEach(b => b.onclick = () => { curLineIdx = +b.dataset.lsay; C.speak(cur.lines[curLineIdx].zh, { py: cur.lines[curLineIdx].py }); draw(); });
     $('#lsPy', host).onclick = () => { showPy = !showPy; draw(); };
     $('#lsVi', host).onclick = () => { showVi = !showVi; draw(); };
+    $('#lsDict', host).onclick = () => { dictMode = !dictMode; draw(); };
+    $('#lsDone', host).onclick = () => { ST.readLessons[cur.id] = !isDone; if (!isDone) C.addXP(15); C.saveStateNow(); draw(); };
+    $$('[data-dchk]', host).forEach(b => b.onclick = () => {
+      const idx = +b.dataset.dchk;
+      const val = $(`[data-dinp="${idx}"]`, host).value.trim();
+      lineAnswers[cur.id + ':' + idx] = val;
+      const cleanT = cur.lines[idx].zh.replace(/[\s.,!?;:，。？！；：、“”"'（）()]/g, '');
+      if (val.replace(/[\s.,!?;:，。？！；：、“”"'（）()]/g, '') === cleanT) C.addXP(10);
+      draw();
+    });
     $('#lsPlayAll', host).onclick = () => {
       if (playingAll) { playingAll = false; curLineIdx = -1; if (global.speechSynthesis) speechSynthesis.cancel(); draw(); return; }
       playingAll = true; curLineIdx = 0;
       const step = () => {
         if (!playingAll || !host.isConnected || curLineIdx >= cur.lines.length) { playingAll = false; curLineIdx = -1; if(host.isConnected) draw(); return; }
         draw();
-        C.speak(cur.lines[curLineIdx].zh, { onend: () => { curLineIdx++; setTimeout(step, 350); } });
+        C.speak(cur.lines[curLineIdx].zh, { py: cur.lines[curLineIdx].py, onend: () => { curLineIdx++; setTimeout(step, 350); } });
       };
       step();
     };
