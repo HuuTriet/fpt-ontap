@@ -1647,6 +1647,18 @@ function start(cfg){
   addEventListener('hashchange', route);
   refreshStats();
   route();
+
+  // Seasonal Holiday Layer (Winter/Noel Studio)
+  if(!global.FPTXmas){
+    if(!document.querySelector('script[src*="assets/xmas.js"]')){
+      const xs = document.createElement('script');
+      xs.src = 'assets/xmas.js';
+      xs.defer = true;
+      document.head.appendChild(xs);
+    }
+  } else if(typeof global.FPTXmas.init === 'function') {
+    global.FPTXmas.init();
+  }
 }
 
 global.HubEngine = {
