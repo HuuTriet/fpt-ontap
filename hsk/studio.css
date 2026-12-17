@@ -175,7 +175,7 @@ html[data-theme="dark"] .sm2-btn.q3{background:rgba(74,222,128,.18);color:#86EFA
 /* ===== HANZI MI-ZI-GE WRITING CANVAS ===== */
 .wr-shell{display:grid;gap:18px}
 @media(min-width:860px){.wr-shell{grid-template-columns:340px 1fr;align-items:start}}
-.mizige{position:relative;width:300px;height:300px;max-width:100%;margin:0 auto;background:#FFFDF9;border:2.5px solid var(--ink);border-radius:12px;overflow:hidden;touch-action:none;box-shadow:var(--shadow-md)}
+.mizige{position:relative;width:min(300px,100%);height:auto;aspect-ratio:1;margin:0 auto;background:#FFFDF9;border:2.5px solid var(--ink);border-radius:12px;overflow:hidden;touch-action:none;box-shadow:var(--shadow-md)}
 html[data-theme="dark"] .mizige{background:#18212B}
 .mizige svg.grid-bg,.mizige svg.stroke-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .mizige canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
@@ -236,10 +236,23 @@ html[data-theme="dark"] .mizige .ghost-char{color:rgba(241,245,249,.10)}
 .esc-track{position:relative;height:20px;border-radius:99px;background:var(--surface-3);margin:14px 0;overflow:hidden}
 .esc-fill{height:100%;background:linear-gradient(90deg,var(--sky),var(--jade));transition:width .18s}
 
+.exam-sticky{position:sticky;top:106px;z-index:50;margin-bottom:14px}
+
 @media(max-width:720px){
   .top-bar{position:static}
+  .top-in{min-height:48px;gap:6px;padding-block:6px}
   .g-search{flex:1 1 100%;max-width:none;order:3}
   .top-ctrls{gap:5px}
+  .exam-sticky{top:8px}
+}
+@media(max-width:600px){
+  .top-ctrls{width:100%;margin-left:0;justify-content:space-between;gap:4px}
+  .top-ctrls .seg button{padding:4px 7px;font-size:.72rem}
+  .top-ctrls .xs-hide{display:none}
+  .top-ctrls .icon-btn{padding:5px 8px;font-size:.82rem}
+  .back-pill{margin-left:auto;padding:5px 10px;font-size:.75rem}
+  .brand{font-size:.96rem}
+  .seal{width:30px;height:30px;font-size:1rem}
 }
 
 .foot{background:#111827;color:#9CA3AF;padding-block:26px;font-size:.82rem;margin-top:40px}

@@ -1396,7 +1396,7 @@ function renderExam(host){
         return `<a href="#exq-${qi}" class="q-dot ${cls}" data-jump="${qi}">${qi+1}</a>`;
       }).join('');
       host.innerHTML =
-        `<div class="card" style="position:sticky;top:106px;z-index:50;margin-bottom:14px"><div class="row" style="justify-content:space-between"><b>${esc(paper.title)}</b><div class="row"><span class="tag new3">⏱ <b id="exClk">${Math.floor(secLeft/60)}:${String(secLeft%60).padStart(2,'0')}</b></span>${submitted?'<button class="btn sm" id="exBack">← Chọn đề khác</button>':'<button class="btn pri sm" id="exSub">✔ Nộp bài ('+Object.keys(picks).length+'/'+paper.qs.length+')</button>'}</div></div><div class="q-nav">${navDots}</div></div>` +
+        `<div class="card exam-sticky"><div class="row" style="justify-content:space-between"><b>${esc(paper.title)}</b><div class="row"><span class="tag new3">⏱ <b id="exClk">${Math.floor(secLeft/60)}:${String(secLeft%60).padStart(2,'0')}</b></span>${submitted?'<button class="btn sm" id="exBack">← Chọn đề khác</button>':'<button class="btn pri sm" id="exSub">✔ Nộp bài ('+Object.keys(picks).length+'/'+paper.qs.length+')</button>'}</div></div><div class="q-nav">${navDots}</div></div>` +
         paper.qs.map((q, qi) => {
           const picked = picks[qi];
           return `<div class="card" id="exq-${qi}"><div class="row" style="justify-content:space-between"><span class="tag">${q.type==='listen'?'🎧 Nghe Audio':'📖 Đọc & Ngữ pháp'} · Câu ${qi+1}/${paper.qs.length}</span>` +

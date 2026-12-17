@@ -38,10 +38,10 @@
         <button type="button" data-sp="0.85">0.85×</button>
         <button type="button" data-sp="1">1.0×</button>
       </div>
-      <button type="button" class="icon-btn" id="ctrlAudio" title="Kiểm tra giọng đọc Bắc Kinh & chọn voice">🔊 Âm thanh</button>
-      <button type="button" class="icon-btn" id="ctrlNB" title="Mở Sổ tay từ vựng & ghi chú cá nhân">📒 Sổ tay</button>
-      <button type="button" class="icon-btn" id="ctrlTone" title="Tô màu chữ Hán theo 4 thanh điệu">🎨 Màu thanh</button>
-      <button type="button" class="icon-btn" id="ctrlTheme" title="Chuyển chế độ Sáng / Tối">🌙 Tối</button>
+      <button type="button" class="icon-btn" id="ctrlAudio" title="Kiểm tra giọng đọc Bắc Kinh & chọn voice">🔊<span class="xs-hide"> Âm thanh</span></button>
+      <button type="button" class="icon-btn" id="ctrlNB" title="Mở Sổ tay từ vựng & ghi chú cá nhân">📒<span class="xs-hide"> Sổ tay</span></button>
+      <button type="button" class="icon-btn" id="ctrlTone" title="Tô màu chữ Hán theo 4 thanh điệu">🎨<span class="xs-hide"> Màu thanh</span></button>
+      <button type="button" class="icon-btn" id="ctrlTheme" title="Chuyển chế độ Sáng / Tối">🌙<span class="xs-hide"> Tối</span></button>
     </div>
   </div>
 </header>
@@ -123,7 +123,7 @@
   function syncThemeAndControls(){
     document.documentElement.dataset.theme = ST.theme || '';
     const tBtn = $('#ctrlTheme');
-    if (tBtn) tBtn.textContent = ST.theme === 'dark' ? '☀️ Sáng' : '🌙 Tối';
+    if (tBtn) tBtn.innerHTML = ST.theme === 'dark' ? '☀️<span class="xs-hide"> Sáng</span>' : '🌙<span class="xs-hide"> Tối</span>';
     const tnBtn = $('#ctrlTone');
     if (tnBtn) tnBtn.classList.toggle('on', !!ST.toneColor);
     $$('#ctrlSpeed button').forEach(b => b.classList.toggle('on', Number(b.dataset.sp) === Number(ST.speed)));

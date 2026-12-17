@@ -69,11 +69,11 @@
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html{font-size:16px;scroll-behavior:smooth}
+html{font-size:16px;scroll-behavior:smooth;overflow-x:clip;max-width:100%}
 body{
   font-family:var(--font);
   background:var(--bg); color:var(--ink); line-height:1.55; min-height:100vh;
-  overflow-x:hidden;
+  overflow-x:clip; max-width:100%;
   padding-bottom:env(safe-area-inset-bottom);
 }
 button{font-family:inherit;cursor:pointer;color:inherit;touch-action:manipulation}
@@ -324,7 +324,7 @@ select.ctl{padding-right:6px;max-width:48vw}
 .reveal.in-view{opacity:1;transform:none}
 
 /* ---- NAV sticky ---- */
-.lp-nav{position:sticky;top:0;z-index:100;background:var(--surface);
+.lp-nav{position:sticky;top:0;z-index:100;background:var(--surface);padding:0;
   border-bottom:1px solid var(--line);box-shadow:var(--shadow-sm);
   transition:background var(--dur) var(--ease-soft),box-shadow var(--dur) var(--ease-soft)}
 @supports ((-webkit-backdrop-filter:blur(8px)) or (backdrop-filter:blur(8px))){
@@ -339,20 +339,20 @@ select.ctl{padding-right:6px;max-width:48vw}
 .lp-tag{font-size:0.72rem;font-weight:600;color:var(--ink-2);letter-spacing:.02em;
   border:1px solid var(--line);border-radius:var(--r-pill);padding:2px 9px;white-space:nowrap}
 .lp-nav-r{margin-left:auto;display:flex;align-items:center;gap:4px}
-.lp-nav-r a{display:inline-flex;align-items:center;min-height:32px;padding:0 11px;border-radius:var(--r-pill);
+.lp-nav-r a{display:inline-flex;align-items:center;min-height:32px;padding:0 11px;border-radius:var(--r-pill);white-space:nowrap;
   font-size:0.84rem;font-weight:600;color:var(--ink-2);text-decoration:none;transition:color var(--dur) var(--ease-soft),background var(--dur) var(--ease-soft)}
 @media (hover:hover) and (pointer:fine){.lp-nav-r a:hover{color:var(--fpt-blue);background:var(--surface-2)}}
 .lp-nav-r a:active{transform:scale(.97)}
 .lp-brand:focus-visible,.lp-nav-r a:focus-visible{outline:2px solid var(--fpt-blue);outline-offset:3px;border-radius:var(--r-pill)}
 /* ---- NAV mobile: thu gọn cho vừa màn nhỏ (chống tràn/cắt) ---- */
 @media(max-width:640px){
-  .lp-nav-in{gap:8px;min-height:44px;padding-block:5px}
-  .lp-logo-svg{height:22px}
+  .lp-nav-in{gap:6px;min-height:44px;padding-block:5px}
+  .lp-logo-svg{height:21px}
   .lp-tag{display:none}
   .lp-nav-r{gap:2px}
-  .lp-nav-r a{padding:0 7px;font-size:.78rem;min-height:28px}
+  .lp-nav-r a{padding:0 7px;font-size:.74rem;min-height:28px}
 }
-@media(max-width:380px){ .lp-nav-r a[href="#pfGrid"]{display:none} }
+@media(max-width:420px){ .lp-nav-r a[href="#pfGrid"]{display:none} }
 #pfGrid,[id="pfGrid"],#lpGridH,[aria-labelledby="lpGridH"],#lpFeatH,[id="lpFeatH"]{scroll-margin-top:56px}
 
 /* ---- HERO ---- */
@@ -502,11 +502,12 @@ select.ctl{padding-right:6px;max-width:48vw}
   padding:var(--sp-7) var(--sp-5);text-align:center;font-weight:600;color:var(--ink-2);background:var(--surface)}
 
 /* ---- NGĂN: TRƯỜNG (cấp 1) → KHỐI KIẾN THỨC (cấp 2) — accordion ---- */
-.pf-shelf{display:flex;flex-direction:column;gap:var(--sp-6)}
+.pf-shelf{display:flex;flex-direction:column;gap:var(--sp-6);min-width:0}
 .pf-school{border:1px solid var(--line);background:var(--surface);border-radius:var(--r-lg);
-  box-shadow:var(--shadow-sm);padding:var(--sp-5)}
+  box-shadow:var(--shadow-sm);padding:var(--sp-4);min-width:0;max-width:100%}
 @media(min-width:768px){.pf-school{padding:var(--sp-6)}}
-.pf-school-h,.pf-group-h{margin:0}
+.pf-school-h,.pf-group-h{margin:0;min-width:0}
+.pf-grid,.pf-card,.pf-group{min-width:0;max-width:100%}
 /* band trường = nút toggle (gradient FPT chủ đích — không mượn style header engine) */
 .pf-school-head{width:100%;display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;text-align:left;
   cursor:pointer;border:0;font:inherit;color:#fff;border-radius:var(--r-md);
@@ -533,7 +534,7 @@ select.ctl{padding-right:6px;max-width:48vw}
 .pf-collapse{display:grid;grid-template-rows:1fr;transition:grid-template-rows .46s var(--ease-out)}
 .pf-collapse.closed{grid-template-rows:0fr;transition:grid-template-rows .34s var(--ease-soft)}
 /* visibility có delay: đóng xong mới hidden (loại khỏi tab-order + AT tree), mở thì hiện ngay */
-.pf-collapse>.pf-collapse-in{min-height:0;overflow:hidden;
+.pf-collapse>.pf-collapse-in{min-height:0;min-width:0;max-width:100%;overflow:hidden;
   transition:opacity .38s var(--ease-out),transform .46s var(--ease-out),visibility 0s linear 0s}
 .pf-collapse.closed>.pf-collapse-in{opacity:0;transform:translateY(-8px);visibility:hidden;
   transition:opacity .26s var(--ease-soft),transform .34s var(--ease-soft),visibility 0s linear .34s}
@@ -545,13 +546,16 @@ select.ctl{padding-right:6px;max-width:48vw}
    (KHÔNG dùng --d: idx toàn cục cap 0.18s làm cả ngăn sau đứng im 180ms rồi hiện đồng loạt) */
 .pf-collapse.opening .pf-card{animation:lpCardIn var(--dur-slow) var(--ease-out) both;animation-delay:var(--od,0s)}
 .pf-group+.pf-group{margin-top:var(--sp-6)}
-.pf-group-head{width:100%;display:flex;align-items:center;gap:var(--sp-3);cursor:pointer;border:0;background:none;
-  font:inherit;padding:var(--sp-2);margin-inline:calc(-1*var(--sp-2));width:calc(100% + 2*var(--sp-2));
-  text-align:left;border-radius:var(--r-sm);transition:background var(--dur) var(--ease-soft)}
+.pf-group-head{width:100%;max-width:100%;display:flex;align-items:center;gap:var(--sp-2);cursor:pointer;border:0;background:none;
+  font:inherit;padding:var(--sp-2);text-align:left;border-radius:var(--r-sm);transition:background var(--dur) var(--ease-soft);min-width:0}
 .pf-group-head:focus-visible{outline:3px solid var(--fpt-blue);outline-offset:2px}
-.pf-group-name{font-size:var(--fs-xs);font-weight:800;letter-spacing:1.4px;text-transform:uppercase;
-  color:var(--fpt-blue);white-space:nowrap}
-.pf-group-line{flex:1;height:1px;background:var(--line);transition:background var(--dur) var(--ease-soft)}
+.pf-group-name{font-size:var(--fs-xs);font-weight:800;letter-spacing:.9px;text-transform:uppercase;
+  color:var(--fpt-blue);white-space:normal;overflow-wrap:anywhere;line-height:1.35;min-width:0}
+.pf-group-line{flex:1 1 16px;min-width:12px;height:1px;background:var(--line);transition:background var(--dur) var(--ease-soft)}
+@media(min-width:720px){
+  .pf-group-head{margin-inline:calc(-1*var(--sp-2));width:calc(100% + 2*var(--sp-2));gap:var(--sp-3)}
+  .pf-group-name{white-space:nowrap;letter-spacing:1.4px}
+}
 @media(hover:hover) and (pointer:fine){
   .pf-group-head:hover{background:var(--surface-2)}
   .pf-group-head:hover .pf-group-line{background:var(--fpt-cerulean)}
