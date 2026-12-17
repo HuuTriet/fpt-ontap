@@ -202,10 +202,83 @@ function toneOfSyllable(py){
   return m ? Number(m[1]) : 5;
 }
 
+const VOWELS_RE_STR = 'aāáǎàeēéěèiīíǐìoōóǒòuūúǔùüǖǘǚǜ';
+let _validSet = null;
+function getValidSyllSet(){
+  if (_validSet) return _validSet;
+  const PH = global.HSK_PHONETICS;
+  if (!PH) return null;
+  const s = new Set(['er','hm','hng','ng','m','n','nü','lü','nüe','lüe']);
+  for (const [init, map] of PH.chartRows) {
+    for (const col of PH.chartCols) {
+      if (!map[col]) continue;
+      let cell = (init === 'Ø' ? '' : init) + col;
+      if (['j','q','x','y'].includes(init)) cell = cell.replace('ü', 'u');
+      if (init === 'y' && (col === 'i' || col === 'in' || col === 'ing' || col === 'u')) cell = 'y' + col;
+      if (init === 'w' && col === 'u') cell = 'wu';
+      s.add(cell);
+    }
+  }
+  _validSet = s;
+  return s;
+}
+function stripPinyinTones(str){
+  let out = '';
+  for (const ch of String(str || '').toLowerCase()) {
+    if (PY_TCHAR[ch]) out += PY_TCHAR[ch][0];
+    else if (ch >= '1' && ch <= '5') continue;
+    else out += ch === 'v' ? 'ü' : ch;
+  }
+  return out.replace(/u:/g, 'ü');
+}
+function splitJoinedSyllable(rawTok){
+  // Handle joined multi-syllables like bàba, túshūguǎn, ni3hao3, hǎowánr
+  if (/^[a-zü]+r$/i.test(rawTok) && rawTok.length === 1) return [rawTok];
+  // 1) Explicit digit boundaries (ni3hao3 -> ['ni3', 'hao3'])
+  if (/[1-5]/.test(rawTok)) {
+    const chunks = rawTok.match(/[a-zA-ZüÜv:]+[1-5]?/g);
+    if (chunks && chunks.length > 1) return chunks.flatMap(c => /[1-5]$/.test(c) ? [c] : splitJoinedSyllable(c));
+  }
+  const low = rawTok.toLowerCase();
+  const vSet = getValidSyllSet();
+  // Strip trailing erhua -r temporarily if full word + -r breaks base match
+  const hasErSuffix = low.endsWith('r') && low.length > 3 && !(vSet && vSet.has(stripPinyinTones(low)));
+  const work = hasErSuffix ? rawTok.slice(0, -1) : rawTok;
+  if (work.length <= 2) return hasErSuffix ? [work, 'r'] : [rawTok];
+  const baseWork = stripPinyinTones(work);
+  if (vSet && vSet.has(baseWork)) return hasErSuffix ? [work, 'r'] : [rawTok];
+
+  // Greedy longest-valid DP over raw characters (preserving tone marks aligned to stripped letters)
+  const chars = [...work];
+  const memo = new Array(chars.length + 1).fill(null);
+  memo[chars.length] = [];
+  for (let i = chars.length - 1; i >= 0; i--) {
+    let best = null;
+    for (let end = Math.min(chars.length, i + 7); end > i; end--) {
+      const sub = chars.slice(i, end).join('');
+      const st = stripPinyinTones(sub);
+      if (vSet ? vSet.has(st) : new RegExp(`^(?:zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])?[${VOWELS_RE_STR}]+(?:ng|n)?$`, 'i').test(sub)) {
+        if (memo[end] !== null && (!best || memo[end].length + 1 < best.length)) {
+          best = [sub, ...memo[end]];
+        }
+      }
+    }
+    memo[i] = best;
+  }
+  let res = memo[0] && memo[0].length ? memo[0] : [work];
+  if (hasErSuffix) res.push('r');
+  return res;
+}
+function tokenizePinyin(pyStr){
+  const first = String(pyStr || '').split('/')[0].replace(/[^\u0041-\u024f\u1e00-\u1eff1-5\s]/gi, ' ').trim();
+  if (!first) return [];
+  return first.split(/\s+/).filter(Boolean).flatMap(tok => splitJoinedSyllable(tok));
+}
+
 function toneColorHz(hz, pyStr){
   const chars = [...String(hz||'')];
   const hanOnly = chars.filter(c => /[\u4e00-\u9fff]/.test(c));
-  const pys = String(pyStr||'').split('/')[0].replace(/[^\u0041-\u024f\u1e00-\u1eff\s]/gi,' ').trim().split(/\s+/).filter(Boolean);
+  const pys = tokenizePinyin(pyStr);
   if (!ST.toneColor || hanOnly.length !== pys.length) return esc(hz);
   let pi = 0;
   return chars.map(c => {
@@ -233,8 +306,26 @@ function playToneContour(tone){
     o.start(now); o.stop(now + dur + 0.02);
   } catch(_) {}
 }
+function playToneSequence(tones){
+  const list = (tones || []).slice(0, 6);
+  if (!list.length) { playToneContour(1); return 400; }
+  list.forEach((tn, idx) => setTimeout(() => playToneContour(tn), idx * 290));
+  return list.length * 290 + 180;
+}
+function inferTonesFromText(text){
+  const clean = String(text || '').replace(/[^\u4e00-\u9fff]/g, '');
+  if (!clean) return [];
+  for (const w of getAllLoadedWords()) {
+    if (w.hz === clean) return tokenizePinyin(w.py).map(toneOfSyllable);
+  }
+  const chars = global.HSK_CHARS || [];
+  return [...clean].map(ch => {
+    const c = chars.find(x => x[0] === ch);
+    return c ? toneOfSyllable(c[1].split('/')[0]) : 1;
+  });
+}
 
-let cachedVoice = null, voiceScanned = false;
+let cachedVoice = null, voiceScanned = false, warnedNoVoice = false;
 function pickZhVoice(){
   if (!global.speechSynthesis) return null;
   const vs = speechSynthesis.getVoices() || [];
@@ -252,25 +343,34 @@ if (global.speechSynthesis) {
 function speak(text, opts = {}){
   const t = String(text || '').trim();
   if (!t) return;
+  let doneFired = false;
+  const finish = () => { if (!doneFired) { doneFired = true; if (opts.onend) opts.onend(); } };
   if (global.speechSynthesis) {
     try {
       const v = pickZhVoice();
-      if (v || !voiceScanned) {
+      if (v) {
         speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(t);
         u.lang = 'zh-CN';
-        if (v) u.voice = v;
+        u.voice = v;
         u.rate = opts.rate || ST.speed || 0.85;
-        if (opts.onend) u.onend = opts.onend;
+        u.onend = finish;
+        u.onerror = finish;
+        // Watchdog guarantees playlist advances even if browser drops onend
+        setTimeout(finish, Math.max(2500, t.length * 420));
         speechSynthesis.speak(u);
         return true;
       }
     } catch(_) {}
   }
-  // Fallback soft contour beep if system has no Mandarin TTS voice
-  if (opts.tone) playToneContour(opts.tone);
-  toast('🔊 Thiết bị chưa bật giọng đọc zh-CN — hãy cài gói ngôn ngữ Tiếng Trung trong OS hoặc dùng đường cong thanh điệu Web Audio.');
-  if (opts.onend) setTimeout(opts.onend, 500);
+  // Web Audio tonal fallback when browser/OS has no Mandarin TTS voice loaded
+  const seq = opts.tone ? [opts.tone] : (opts.py ? tokenizePinyin(opts.py).map(toneOfSyllable) : inferTonesFromText(t));
+  const ms = playToneSequence(seq);
+  if (!warnedNoVoice) {
+    warnedNoVoice = true;
+    toast('🔊 Máy chưa cài giọng đọc zh-CN: đang phát cao độ thanh điệu qua Web Audio (mở bằng Microsoft Edge có giọng Bắc Kinh miễn phí).');
+  }
+  setTimeout(finish, ms);
   return false;
 }
 
@@ -374,6 +474,7 @@ function drawMizigeWidget(host, ch, onPracticeDone){
     renderStrokesSVG(0, 0);
     st.textContent = `Nét 1 / ${sData.strokes.length}`;
     animTimer = setInterval(() => {
+      if (!host.isConnected) { clearInterval(animTimer); return; }
       i++;
       renderStrokesSVG(i, i < sData.strokes.length ? i : -1);
       st.textContent = i >= sData.strokes.length ? '✓ Hoàn tất thứ tự các nét!' : `Nét ${i+1} / ${sData.strokes.length}`;
@@ -415,6 +516,12 @@ function drawMizigeWidget(host, ch, onPracticeDone){
     if (!drawing) return;
     drawing = false;
     if (!quizMode || !sData || strokeIdx >= sData.medians.length) return;
+    const mStart0 = pts[0], mEnd0 = pts[pts.length - 1];
+    if (pts.length < 2 && Math.hypot(mEnd0.x - mStart0.x, mEnd0.y - mStart0.y) < 3) {
+      clearCanvas();
+      st.textContent = 'Hãy giữ chuột hoặc ngón tay kéo theo nét gợi ý màu đỏ!';
+      return;
+    }
     clearCanvas();
     const med = sData.medians[strokeIdx];
     const toCanv = ([mx, my]) => ({ x: mx * (300/1024), y: (900 - my) * (300/1024) });
@@ -471,7 +578,7 @@ const PY_TCHAR = {
   'ǖ':['ü',1],'ǘ':['ü',2],'ǚ':['ü',3],'ǜ':['ü',4]
 };
 function splitPinyinTokens(str){
-  return String(str || '').split('/')[0].replace(/[.,!?;:"'’‘()（）《》\-]/g, ' ').trim().split(/\s+/).filter(Boolean).map(tok => {
+  return tokenizePinyin(str).map(tok => {
     let base = '', tone = 0;
     for (const ch of tok.toLowerCase()) {
       if (PY_TCHAR[ch]) { base += PY_TCHAR[ch][0]; tone = PY_TCHAR[ch][1]; }
@@ -554,7 +661,7 @@ global.HSKCore = {
   $, $$, esc, shuffle, norm, todayStr,
   loadState, saveState, saveStateNow, getST: () => ST, addXP, gradeSM2, toggleStar, recordWrong,
   ensureLevel, getAllWords: getAllLoadedWords, getLevelWords: lv => WORDS[lv] || [],
-  toneOfSyllable, toneColorHz, playToneContour, speak, toast,
+  toneOfSyllable, tokenizePinyin, toneColorHz, playToneContour, speak, toast,
   drawMizigeWidget, openCharModal, comparePinyin, exportAnkiTSV, openPrintSheet
 };
 })(window);

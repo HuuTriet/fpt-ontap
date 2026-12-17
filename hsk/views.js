@@ -322,6 +322,21 @@ function renderPhonetics(host){
 }
 
 /* ==================== 3. VOCABULARY, SM-2 & DICTATION/SPEAKING ==================== */
+function pickUniqueDistractors(pool, cur, count){
+  const seenVi = new Set([cur.vi.split(';')[0].trim()]);
+  const out = [];
+  for (const cand of shuffle(pool)) {
+    if (cand.id === cur.id) continue;
+    const v = cand.vi.split(';')[0].trim();
+    if (!seenVi.has(v)) {
+      seenVi.add(v);
+      out.push(cand);
+      if (out.length >= count) break;
+    }
+  }
+  return out;
+}
+
 function renderVocab(host, arg){
   const ST = C.getST(), M = global.HSK_META;
   let sub = arg === 'flash' ? 'flash' : arg === 'dictation' ? 'dictation' : 'list'; // list | flash | quiz | dictation
@@ -437,13 +452,14 @@ function renderVocab(host, arg){
     }
 
     function paintFlash(pool){
-      if (!deck.length || deck._sig !== pool.length + ':' + ST.lv + ':' + filterTag + ':' + wrongOnly + ':' + starOnly) {
+      const sig = `${pool.length}:${ST.lv}:${filterTag}:${filterChg}:${scopeAll}:${wrongOnly}:${starOnly}:${qText}`;
+      if (!deck.length || deck._sig !== sig) {
         const now = Date.now();
         const due = pool.filter(w => ST.cards[w.id] && ST.cards[w.id][3] <= now);
         const fresh = pool.filter(w => !ST.cards[w.id]);
         const rest = pool.filter(w => ST.cards[w.id] && ST.cards[w.id][3] > now);
         deck = due.concat(shuffle(fresh), rest).slice(0, 30);
-        deck._sig = pool.length + ':' + ST.lv + ':' + filterTag + ':' + wrongOnly + ':' + starOnly;
+        deck._sig = sig;
         dPos = 0; flipped = false;
       }
       if (!deck.length) { st.innerHTML = '<div class="card">Không có thẻ nào khớp bộ lọc.</div>'; return; }
@@ -521,7 +537,7 @@ function renderVocab(host, arg){
           return;
         }
         const cur = qs[qi];
-        const dists = shuffle(pool.filter(x => x.id !== cur.id)).slice(0, 3);
+        const dists = pickUniqueDistractors(pool, cur, 3);
         const opts = shuffle([cur, ...dists]);
         st.innerHTML = `<div class="card fc-wrap"><div class="row" style="justify-content:space-between"><span class="tag">Câu ${qi+1}/${qs.length} · Đúng ${score}</span><button class="spk-btn" id="qqSpk">🔊 Nghe</button></div>` +
           `<div class="hz" style="font-size:2.8rem;font-weight:900;text-align:center;margin:16px 0">${C.toneColorHz(cur.hz, cur.py)}</div>` +
@@ -545,7 +561,7 @@ function renderVocab(host, arg){
     function paintDictationSpeaking(pool){
       if (!pool.length) { st.innerHTML = '<div class="card">Không có từ nào khớp bộ lọc.</div>'; return; }
       const list = shuffle(pool).slice(0, 20);
-      let idx = 0, subMode = 'dict'; // dict | speak
+      let idx = 0, subMode = 'dict', showHintHz = false; // dict | speak
       let lastRes = null, recBlobUrl = null, recorder = null, mediaStream = null, recChunks = [], isRec = false;
 
       function stopMedia(){
@@ -563,9 +579,10 @@ function renderVocab(host, arg){
           `<div class="seg" id="dsMode"><button type="button" data-m="dict" class="${subMode==='dict'?'on':''}">⌨️ Nghe &amp; Gõ Pinyin</button><button type="button" data-m="speak" class="${subMode==='speak'?'on':''}">🎙️ Luyện Nói (Shadowing)</button></div>` +
           `<span class="tag">Từ ${(idx%list.length)+1}/${list.length} · HSK ${esc(w.lv)}</span></div>` +
           (subMode === 'dict'
-            ? `<div style="text-align:center;margin:14px 0"><button class="btn pri" id="dsPlay">🔊 Phát Audio chuẩn Bắc Kinh</button> <button class="btn sm" id="dsSlow">🐢 Nghe chậm 0.6×</button>` +
+            ? `<div style="text-align:center;margin:14px 0"><button class="btn pri" id="dsPlay">🔊 Phát Audio chuẩn Bắc Kinh</button> <button class="btn sm" id="dsSlow">🐢 Nghe chậm 0.6×</button> <button class="btn sm ${showHintHz?'amber':''}" id="dsHintHz">👁 ${showHintHz?'Ẩn chữ Hán':'Gợi ý chữ Hán'}</button>` +
+              (showHintHz ? `<div class="hz" style="font-size:2.1rem;font-weight:900;margin-top:8px">${esc(w.hz)}</div>` : '') +
               `<div style="margin-top:8px;font-size:.86rem;color:var(--ink-2)">Gợi ý nghĩa: <b>${esc(w.vi.split(';')[0])}</b></div></div>` +
-              `<form id="dsForm" class="row" style="justify-content:center"><input class="sel" id="dsInp" style="flex:1;min-width:210px" placeholder="Gõ Pinyin có số thanh (vd: ni3 hao3, v=ü) rồi Enter..." autocomplete="off"><button type="submit" class="btn jade">✔ Chấm âm</button><button type="button" class="btn" id="dsNext">Từ tiếp →</button></form>` +
+              `<form id="dsForm" class="row" style="justify-content:center"><input class="sel" id="dsInp" style="flex:1;min-width:210px" placeholder="Gõ Pinyin có số thanh (vd: ni3 hao3 hoặc nihao, v=ü)..." autocomplete="off"><button type="submit" class="btn jade">✔ Chấm âm</button><button type="button" class="btn" id="dsNext">Từ tiếp →</button></form>` +
               `<div id="dsFb" style="margin-top:12px"></div>`
             : `<div style="text-align:center;margin:14px 0"><div class="hz" style="font-size:2.6rem;font-weight:900">${C.toneColorHz(w.hz, w.py)}</div><div style="color:var(--sky);font-weight:800">${esc(w.py)}</div><div style="font-size:.9rem;color:var(--ink-2);margin-top:4px">${esc(w.vi)}</div>` +
               `<div class="row" style="justify-content:center;margin-top:12px"><button class="spk-btn" id="spListen">🔊 Nghe mẫu</button>` +
@@ -579,10 +596,11 @@ function renderVocab(host, arg){
 
         if (subMode === 'dict') {
           const inp = $('#dsInp', st);
-          const sayCur = (rate) => C.speak(w.hz, rate ? { rate } : {});
+          const sayCur = (rate) => C.speak(w.hz, { rate: rate || undefined, py: w.py });
           $('#dsPlay', st).onclick = () => sayCur();
           $('#dsSlow', st).onclick = () => sayCur(0.6);
-          $('#dsNext', st).onclick = () => { idx++; lastRes = null; paint(); };
+          $('#dsHintHz', st).onclick = () => { showHintHz = !showHintHz; paint(); };
+          $('#dsNext', st).onclick = () => { idx++; lastRes = null; showHintHz = false; paint(); setTimeout(() => { const el=$('#dsInp',st); if(el) el.focus(); }, 40); };
           $('#dsForm', st).onsubmit = e => {
             e.preventDefault();
             const val = inp.value.trim(); if (!val) return;
@@ -683,9 +701,9 @@ function renderHanzi(host){
 
       $('#wPrint', b).onclick = () => C.openPrintSheet(qChars.slice(0, 12).map(c => c[0]), `HSK ${ST.lv}`);
 
-      $('#wSearch', b).onchange = e => {
+      $('#wSearch', b).oninput = e => {
         const ch = [...e.target.value.trim()].find(x => /[\u4e00-\u9fff]/.test(x));
-        if (ch) { activeChar = ch; draw(); }
+        if (ch && ch !== activeChar) { activeChar = ch; C.drawMizigeWidget($('#wCanvasHost', b), activeChar, () => draw()); }
       };
       $('#wQuick', b).onclick = e => {
         const btn = e.target.closest('[data-pickc]');
@@ -808,7 +826,10 @@ function renderGrammar(host){
         `<div style="margin:8px 0;padding:8px 12px;border-left:4px solid var(--accent);background:var(--surface-2);font-weight:800;font-size:.9rem" class="hz">${esc(g.formula)}</div>` +
         `<p style="font-size:.9rem;white-space:pre-line">${esc(g.explain)}</p>` +
         `<div style="margin:8px 0;padding:8px 12px;border-radius:8px;background:var(--amber-soft);font-size:.84rem"><b>⚠️ Lưu ý bẫy người Việt:</b> ${esc(g.trap)}</div>` +
-        g.ex.map(([zh, py, vi]) => `<div class="vocab-row" style="margin-top:6px;padding:8px 10px"><div><div class="hz" style="font-weight:800;font-size:1rem">${esc(zh)}</div><div style="font-size:.82rem;color:var(--sky)">${esc(py)}</div><div style="font-size:.84rem;color:var(--ink-2)">${esc(vi)}</div></div><button class="spk-btn" data-say="${esc(zh.split('→')[0])}">🔊</button></div>`).join('') +
+        g.ex.map(([zh, py, vi]) => {
+          const sayTxt = (zh.includes('→') ? zh.split('→').pop() : zh).replace(/\[(?:SAI|ĐÚNG)\]\s*/g, '').trim();
+          return `<div class="vocab-row" style="margin-top:6px;padding:8px 10px"><div><div class="hz" style="font-weight:800;font-size:1rem">${esc(zh)}</div><div style="font-size:.82rem;color:var(--sky)">${esc(py)}</div><div style="font-size:.84rem;color:var(--ink-2)">${esc(vi)}</div></div><button class="spk-btn" data-say="${esc(sayTxt)}">🔊</button></div>`;
+        }).join('') +
         `</div>`
       ).join('');
       $$('[data-say]', b).forEach(btn => btn.onclick = () => C.speak(btn.dataset.say));
@@ -987,7 +1008,7 @@ function renderGames(host){
       if (!b.isConnected) return;
       const cur = pool[Math.floor(Math.random() * pool.length)];
       const masked = cur.exz.replace(cur.hz, ' ______ ');
-      const opts = shuffle([cur, ...shuffle(pool.filter(x => x.id !== cur.id)).slice(0, 3)]);
+      const opts = shuffle([cur, ...pickUniqueDistractors(pool, cur, 3)]);
       b.innerHTML = `<div class="card fc-wrap"><div class="row" style="justify-content:space-between"><span class="tag">HSK ${esc(ST.lv)} Context Cloze · Đúng: ${okCnt}</span><button class="spk-btn" id="clSpk">🔊 Đọc đáp án</button></div>` +
         `<div class="hz" style="font-size:1.5rem;font-weight:800;margin:16px 0 6px;line-height:1.5">${esc(masked)}</div>` +
         `<div style="font-size:.88rem;color:var(--ink-2)">Gợi ý nghĩa câu: ${esc(cur.exe)}</div>` +
@@ -1028,7 +1049,7 @@ function renderGames(host){
     function nextQ(){
       if (!active || !b.isConnected) return;
       const cur = pool[Math.floor(Math.random() * pool.length)];
-      const opts = shuffle([cur, ...shuffle(pool.filter(x => x.id !== cur.id)).slice(0, 3)]);
+      const opts = shuffle([cur, ...pickUniqueDistractors(pool, cur, 3)]);
       b.innerHTML = `<div class="card fc-wrap"><div class="row" style="justify-content:space-between"><span>${'❤️'.repeat(lives)}${'🖤'.repeat(3-lives)}</span><b>⏱ <span id="bzT">${left}s</span></b><span>🔥 Combo ×${Math.min(4,1+Math.floor(combo/3))} · <b>${score} đ</b></span></div>` +
         `<div style="text-align:center;margin:14px 0"><div class="hz" style="font-size:2.5rem;font-weight:900">${esc(cur.hz)}</div><div style="color:var(--sky);font-weight:700">${esc(cur.py)}</div></div>` +
         `<div class="opt-grid" id="bzOpts">` + opts.map((o,i) => `<button class="opt" data-id="${esc(o.id)}"><span class="k">${['1','2','3','4'][i]}</span><span>${esc(o.vi.split(';')[0])}</span></button>`).join('') + `</div></div>`;
@@ -1109,7 +1130,7 @@ function renderExam(host){
     const pool = shuffle(C.getLevelWords(ST.lv));
     const qs = [];
     for (const w of pool.slice(0, Math.min(genCount, pool.length))) {
-      const dists = shuffle(pool.filter(x => x.id !== w.id)).slice(0, 3);
+      const dists = pickUniqueDistractors(pool, w, 3);
       const opts = shuffle([w, ...dists]);
       const useListen = genFocus === 'listen' || (genFocus === 'mix' && qs.length < Math.ceil(genCount * 0.4));
       qs.push({

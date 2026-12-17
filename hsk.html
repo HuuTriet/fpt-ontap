@@ -166,17 +166,24 @@
     }
   });
 
+  let reqToken = 0;
   async function go(view, arg){
     const valid = ['overview','phonetics','vocab','hanzi','grammar','games','lessons','exam'];
     curView = valid.includes(view) ? view : 'overview';
     curArg = arg || '';
     updateNavActive();
+    const myTok = ++reqToken;
     const app = $('#app');
+    if (!C.getLevelWords(ST.lv).length) {
+      app.innerHTML = `<div class="card" style="text-align:center;padding:36px 20px"><b>⏳ Đang nạp kho dữ liệu HSK ${esc(ST.lv)}…</b></div>`;
+    }
     try {
       await C.ensureLevel(ST.lv);
+      if (myTok !== reqToken) return;
       renderHeader();
       V[curView](app, curArg);
     } catch (err) {
+      if (myTok !== reqToken) return;
       app.innerHTML = `<div class="card"><h3>Không thể tải cấp độ HSK ${esc(ST.lv)}</h3><p style="margin-top:8px;color:var(--bad)">${esc(err.message)}</p></div>`;
     }
   }
