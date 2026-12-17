@@ -1106,6 +1106,7 @@ html.lenis, html.lenis body { height: auto; }
       <span class="lp-tag">Dự án cá nhân</span>
       <nav class="lp-nav-r" aria-label="Liên kết">
         <a href="#pfGrid">Các môn</a>
+        <a href="hsk.html">HSK Tiếng Trung</a>
         <a href="cau-chuyen.html">Câu chuyện FPT</a>
       </nav>
     </div>
@@ -2604,7 +2605,9 @@ const SCHOOLS = [
   { key:'THCSFPT', badge:'THCS', name:'THCS FPT',
     sub:'Trường Tiểu học, THCS & THPT FPT — Khối 9 · Ôn tập cuối kì I' },
   { key:'THCSLTK', badge:'THCS', name:'THCS Lý Thường Kiệt',
-    sub:'Trường THCS Lý Thường Kiệt — Khối 9 · Ôn tập cuối kì I' }
+    sub:'Trường THCS Lý Thường Kiệt — Khối 9 · Ôn tập cuối kì I' },
+  { key:'HSK', badge:'HSK 3.0', name:'Tiếng Trung HSK 3.0 (Giáo trình mới)',
+    sub:'Không gian học Tiếng Trung 9 cấp HSK 1–9 · 11.000 từ · 3.088 Hán tự · Phát âm Audio &amp; Ô Mễ' }
 ];
 /* Ngăn cấp 2: KHỐI KIẾN THỨC theo khung chương trình đào tạo (đại cương → cơ sở → chuyên ngành). */
 const GROUPS = [
@@ -2613,6 +2616,9 @@ const GROUPS = [
   { key:'coso',    name:'Cơ sở ngành' },
   { key:'chuyen',  name:'Chuyên ngành' },
   { key:'khoi9',   name:'Khối 9 — Ôn tập cuối kì I' },
+  { key:'hsk-sc',  name:'HSK Sơ cấp (Nền tảng · Cấp 1–3)' },
+  { key:'hsk-tc',  name:'HSK Trung cấp (Cấp 4–6)' },
+  { key:'hsk-cc',  name:'HSK Cao cấp & Studio Toàn diện (Cấp 7–9 · Toàn hệ thống)' },
   { key:'khac',    name:'Môn khác' }
 ];
 /* Thêm môn = thêm 1 object: gán school (khớp SCHOOLS.key) + group (khớp GROUPS.key).
@@ -2689,7 +2695,47 @@ const SUBJECTS = [
   { code:'TA9', name:'Tiếng Anh 9', fullName:'Tiếng Anh 9 — Ôn tập cuối kì I (THCS Lý Thường Kiệt)',
     school:'THCSLTK', group:'khoi9', link:'ltk-ta9.html',
     description:'Global Success Units 1–5 · Ngữ pháp trọng tâm & đủ 90 bài luyện tập: 10 Phát âm/Trọng âm, 35 Trắc nghiệm, 10 Chia động từ, 10 Từ loại, 16 Viết lại câu, 4 Sắp xếp & 5 Viết câu gợi ý.',
-    status:'available', accent:'#3B5BDB', emoji:'📘', iconKey:'lang', questionCount:90, gradient:['#3B5BDB','#008DDE'] }
+    status:'available', accent:'#3B5BDB', emoji:'📘', iconKey:'lang', questionCount:90, gradient:['#3B5BDB','#008DDE'] },
+  { code:'HSK-PY', name:'Phát âm Pinyin & Audio Bắc Kinh', fullName:'Bảng 405 âm tiết Pinyin, Thanh điệu & Biến điệu chuẩn Bắc Kinh',
+    school:'HSK', group:'hsk-sc', link:'hsk.html#phonetics',
+    description:'21 thanh mẫu, 36 vận mẫu, bảng ghép ~400 âm tiết bấm nghe tức thì, đồ thị cao độ 5 thanh điệu Web Audio & 4 quy tắc biến điệu.',
+    status:'available', accent:'#0F766E', emoji:'🎙️', iconKey:'lang', questionCount:405, gradient:['#0F766E','#0369A1'] },
+  { code:'HSK1', name:'HSK 1 — Sơ cấp Nền tảng', fullName:'Tiếng Trung HSK 3.0 Cấp 1 (300 từ · 246 chữ Hán)',
+    school:'HSK', group:'hsk-sc', link:'hsk.html#level/1',
+    description:'Chuẩn CTI 2025/2026: 300 từ vựng (Hán-Việt + Pinyin + Audio), 246 chữ Hán luyện nét Ô Mễ, Flashcard SM-2, giáo trình & đề thi mẫu.',
+    status:'available', accent:'#0F766E', emoji:'🀄', iconKey:'lang', questionCount:300, gradient:['#0F766E','#53B848'] },
+  { code:'HSK2', name:'HSK 2 — Sơ cấp Giao tiếp', fullName:'Tiếng Trung HSK 3.0 Cấp 2 (+200 từ · Tích lũy 500 từ)',
+    school:'HSK', group:'hsk-sc', link:'hsk.html#level/2',
+    description:'Mở rộng 200 từ (tích lũy 500 từ, 371 chữ Hán), mẫu câu so sánh 比, bổ ngữ trạng thái 得, hội thoại đời sống & đề thi HSK 2.',
+    status:'available', accent:'#0369A1', emoji:'🀄', iconKey:'lang', questionCount:200, gradient:['#0369A1','#008DDE'] },
+  { code:'HSK3', name:'HSK 3 — Sơ cấp Vượt ngưỡng', fullName:'Tiếng Trung HSK 3.0 Cấp 3 (+500 từ · Tích lũy 1.000 từ)',
+    school:'HSK', group:'hsk-sc', link:'hsk.html#level/3',
+    description:'Bứt phá 500 từ (tích lũy 1.000 từ, 655 chữ Hán), câu chữ 把/被, bài đọc bỏ Pinyin & luyện viết sắp xếp câu 书写 chuẩn thi thật.',
+    status:'available', accent:'#1D4ED8', emoji:'🀄', iconKey:'lang', questionCount:500, gradient:['#1D4ED8','#0651A0'] },
+  { code:'HSK4', name:'HSK 4 — Trung cấp Thành thạo', fullName:'Tiếng Trung HSK 3.0 Cấp 4 (+1.000 từ · Tích lũy 2.000 từ)',
+    school:'HSK', group:'hsk-tc', link:'hsk.html#level/4',
+    description:'1.000 từ vựng chủ đề học tập–công sở (tích lũy 2.000 từ, 1.096 chữ Hán), liên từ phức hợp 既然/尽管 & luyện viết đoạn văn.',
+    status:'available', accent:'#B45309', emoji:'🎋', iconKey:'lang', questionCount:1000, gradient:['#B45309','#F37124'] },
+  { code:'HSK5', name:'HSK 5 — Trung cấp Nâng cao', fullName:'Tiếng Trung HSK 3.0 Cấp 5 (+1.600 từ · Tích lũy 3.600 từ)',
+    school:'HSK', group:'hsk-tc', link:'hsk.html#level/5',
+    description:'1.600 từ báo chí–kinh tế–xã hội (tích lũy 3.600 từ, 1.527 chữ Hán), bài đọc phân tích quan điểm & cụm cấu trúc viết nghị luận.',
+    status:'available', accent:'#C2410C', emoji:'🎋', iconKey:'lang', questionCount:1600, gradient:['#C2410C','#E11B22'] },
+  { code:'HSK6', name:'HSK 6 — Trung cấp Tinh thông', fullName:'Tiếng Trung HSK 3.0 Cấp 6 (+1.800 từ · Tích lũy 5.400 từ)',
+    school:'HSK', group:'hsk-tc', link:'hsk.html#level/6',
+    description:'1.800 từ chuyên sâu (tích lũy 5.400 từ, 1.940 chữ Hán), sửa câu bệnh ngữ, sắc thái từ đồng nghĩa & đề thi C1 chuẩn hóa.',
+    status:'available', accent:'#991B1B', emoji:'📜', iconKey:'lang', questionCount:1800, gradient:['#991B1B','#B91C1C'] },
+  { code:'HSK7-9', name:'HSK 7–9 — Cao cấp Học thuật', fullName:'Tiếng Trung HSK 3.0 Cao cấp 7–9 (+5.600 từ · Trọn 11.000 từ)',
+    school:'HSK', group:'hsk-cc', link:'hsk.html#level/7-9',
+    description:'5.600 từ học thuật C2 (tổng 11.000 từ, 3.088 chữ Hán, 231 tên riêng), thành ngữ, cấu trúc cổ văn & đề thi gộp 5 kỹ năng.',
+    status:'available', accent:'#6D28D9', emoji:'🏯', iconKey:'lang', questionCount:5600, gradient:['#6D28D9','#1D4ED8'] },
+  { code:'HSK-HZ', name:'Luyện viết Ô Mễ & 214 Bộ thủ', fullName:'Kho 3.088 Chữ Hán, Lưới Ô Mễ viết nét & 214 Bộ thủ Khang Hi',
+    school:'HSK', group:'hsk-cc', link:'hsk.html#hanzi',
+    description:'Phân định cấp Đọc ↔ cấp Viết tay, bảng vẽ Ô Mễ kiểm hướng nét, animation thứ tự nét chuẩn & 517 bộ thủ–biến thể chiết tự.',
+    status:'available', accent:'#B91C1C', emoji:'✍️', iconKey:'lang', questionCount:3088, gradient:['#B91C1C','#F37124'] },
+  { code:'HSK-LAB', name:'5 Trò chơi & Thi thử HSK 1–9', fullName:'Đấu trường 5 Minigame Tiếng Trung & Phòng Thi thử phân cấp',
+    school:'HSK', group:'hsk-cc', link:'hsk.html#games',
+    description:'Săn Thanh điệu Audio, Chiết tự Bộ thủ, Ghép cặp Siêu tốc, Điền câu HSK, Blitz 60s & Phòng thi thử đồng hồ đếm ngược.',
+    status:'available', accent:'#0F766E', emoji:'🎮', iconKey:'lang', questionCount:5, gradient:['#0F766E','#6D28D9'] }
 ];
 
 let currentView='portal';

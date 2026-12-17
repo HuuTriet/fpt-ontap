@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Tiếng Trung HSK 3.0 (Cấp 1–9) — Học chuẩn CTI · Audio · Viết nét · Game | FPT Ôn Tập</title>
+<meta name="description" content="Không gian học Tiếng Trung HSK 3.0 đầy đủ 9 cấp độ (CTI 2025/2026 &amp; GF0025-2021): 11.000 từ vựng Hán-Việt, 3.088 chữ Hán Ô Mễ, Bảng Pinyin Audio, 214 Bộ thủ, Ngữ pháp, 5 Trò chơi và Thi thử HSK 1–9.">
+<meta name="theme-color" content="#B91C1C">
+<link rel="icon" href="assets/img/favicon.svg">
+<style>
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:400;font-display:swap;src:url('assets/fonts/be-vietnam-pro-400.woff2') format('woff2')}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:500;font-display:swap;src:url('assets/fonts/be-vietnam-pro-500.woff2') format('woff2')}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:600;font-display:swap;src:url('assets/fonts/be-vietnam-pro-600.woff2') format('woff2')}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:700;font-display:swap;src:url('assets/fonts/be-vietnam-pro-700.woff2') format('woff2')}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:800;font-display:swap;src:url('assets/fonts/be-vietnam-pro-800.woff2') format('woff2')}
+</style>
+<link rel="stylesheet" href="hsk/studio.css">
+</head>
+<body>
+
+<header class="top-bar">
+  <div class="wrap top-in">
+    <a href="hsk.html" class="brand" aria-label="HSK 3.0 Studio">
+      <span class="seal">汉</span>
+      <span>HSK 3.0 Studio</span>
+    </a>
+    <a href="index.html" class="back-pill" title="Quay về trang chủ FPT Ôn Tập">← FPT Ôn Tập</a>
+
+    <div class="g-search" id="gSearchWrap">
+      <span class="gs-ic">🔍</span>
+      <input id="gSearch" type="search" placeholder="Tra nhanh Hán tự, Pinyin, Hán-Việt, Tên riêng..." autocomplete="off" aria-label="Tra nhanh từ vựng và chữ Hán HSK 3.0">
+      <div class="gs-drop" id="gsDrop" hidden></div>
+    </div>
+
+    <div class="top-ctrls">
+      <div class="seg" id="ctrlSpeed" title="Tốc độ đọc giọng Bắc Kinh">
+        <button type="button" data-sp="0.6">0.6×</button>
+        <button type="button" data-sp="0.85">0.85×</button>
+        <button type="button" data-sp="1">1.0×</button>
+      </div>
+      <button type="button" class="icon-btn" id="ctrlTone" title="Tô màu chữ Hán theo 4 thanh điệu">🎨 Màu thanh</button>
+      <button type="button" class="icon-btn" id="ctrlTheme" title="Chuyển chế độ Sáng / Tối">🌙 Tối</button>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-h">
+      <h1 id="heroTitle">Trung tâm Tiếng Trung HSK 3.0 — Toàn diện 9 Cấp độ</h1>
+      <p id="heroSub">Chuẩn giáo trình CTI 2025/2026 &amp; GF0025-2021 · 11.000 từ · 3.088 Hán tự · Âm chuẩn Pinyin &amp; Audio · Lưới Ô Mễ luyện nét · 5 Trò chơi · Thi thử HSK 1–9.</p>
+    </div>
+    <div class="hero-stats" id="heroStats" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="level-strip" aria-label="Chọn cấp độ HSK 3.0">
+  <div class="wrap level-in" id="lvStrip"></div>
+</section>
+
+<nav class="nav-tabs" aria-label="Các phân khu học tiếng Trung">
+  <div class="wrap nav-tabs-in" id="navTabs">
+    <a class="ntab" data-v="overview" href="#overview">🗺️ Tổng quan &amp; Lộ trình</a>
+    <a class="ntab" data-v="phonetics" href="#phonetics">🎙️ Phát âm &amp; Bảng Pinyin</a>
+    <a class="ntab" data-v="vocab" href="#vocab">📚 Từ vựng &amp; Flashcard SM-2</a>
+    <a class="ntab" data-v="hanzi" href="#hanzi">✍️ Chữ Hán Ô Mễ &amp; Bộ thủ</a>
+    <a class="ntab" data-v="grammar" href="#grammar">📐 Ngữ pháp &amp; Ghép câu</a>
+    <a class="ntab" data-v="games" href="#games">🎮 5 Trò chơi</a>
+    <a class="ntab" data-v="lessons" href="#lessons">📖 Giáo trình &amp; Audio</a>
+    <a class="ntab" data-v="exam" href="#exam">📝 Thi thử HSK 1–9</a>
+  </div>
+</nav>
+
+<main id="app" class="wrap" aria-live="polite">
+  <div class="card" style="text-align:center;padding:40px 20px">Đang khởi tạo kho dữ liệu HSK 3.0 (11.000 từ · 3.088 chữ Hán)…</div>
+</main>
+
+<div id="modalRoot" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<footer class="foot">
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center">
+      <div>
+        <b>FPT Ôn Tập — Không gian học Tiếng Trung HSK 3.0</b>
+        <div style="margin-top:4px;opacity:.85">Tuân chuẩn Danh mục Bảng từ vựng &amp; Chữ Hán HSK 3.0 (CTI 2025/2026 · GF0025-2021). Tự động lưu tiến độ SM-2 trên IndexedDB + LocalStorage cục bộ.</div>
+      </div>
+      <a href="index.html" class="btn sm" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.2)">← Về Cổng Ôn Tập FPT</a>
+    </div>
+    <hr style="border:none;border-top:1px solid rgba(255,255,255,.12);margin:14px 0">
+    <div style="font-size:.76rem;opacity:.75;line-height:1.65">
+      Nguồn dữ liệu mở chuẩn hóa &amp; ghi công:
+      <b>hsk3-vocabulary</b> (CTI 2025/2026 Syllabus · CC BY 4.0) ·
+      <b>CVDICT</b> (Từ điển Trung–Việt · CC BY-SA 4.0) ·
+      <b>hanzi-sino-vietnamese</b> &amp; <b>hannom</b> (Âm Hán-Việt &amp; 214 Bộ thủ Khang Hi · CC BY 4.0) ·
+      <b>Unicode Unihan</b> (UCD) ·
+      <b>hanzi-writer-data@2.0.1</b> (Nét viết Khải Thư động qua jsDelivr CDN khi trực tuyến).
+    </div>
+  </div>
+</footer>
+
+<script src="data/hsk/meta.js"></script>
+<script src="data/hsk/phonetics.js"></script>
+<script src="data/hsk/chars.js"></script>
+<script src="data/hsk/grammar.js"></script>
+<script src="data/hsk/curriculum_exams.js"></script>
+<script src="hsk/core.js"></script>
+<script src="hsk/views.js"></script>
+<script>
+(function(){
+  'use strict';
+  const C = window.HSKCore;
+  const V = window.HSKViews;
+  const M = window.HSK_META;
+  const { $, $$, esc, norm } = C;
+
+  const ST = C.loadState();
+  let curView = 'overview';
+  let curArg = '';
+
+  function syncThemeAndControls(){
+    document.documentElement.dataset.theme = ST.theme || '';
+    const tBtn = $('#ctrlTheme');
+    if (tBtn) tBtn.textContent = ST.theme === 'dark' ? '☀️ Sáng' : '🌙 Tối';
+    const tnBtn = $('#ctrlTone');
+    if (tnBtn) tnBtn.classList.toggle('on', !!ST.toneColor);
+    $$('#ctrlSpeed button').forEach(b => b.classList.toggle('on', Number(b.dataset.sp) === Number(ST.speed)));
+  }
+
+  function renderLevelStrip(){
+    $('#lvStrip').innerHTML = M.levels.map(l => {
+      const on = ST.lv === l.id;
+      return `<button type="button" class="lv-pill${on?' on':''}" style="--lv-c:${l.color}" data-lv="${esc(l.id)}">` +
+        `<b>${esc(l.code)}</b><small>${esc(l.cefr)} · ${l.words.toLocaleString('vi-VN')} từ</small></button>`;
+    }).join('');
+  }
+
+  function renderHeader(){
+    syncThemeAndControls();
+    renderLevelStrip();
+    const touched = Object.keys(ST.cards).length;
+    const mastered = Object.values(ST.cards).filter(v => v[0] >= 2).length;
+    const written = Object.keys(ST.written).length;
+    $('#heroStats').innerHTML =
+      `<div class="hstat"><b>${ST.xp.toLocaleString('vi-VN')} XP</b><span>Điểm kinh nghiệm</span></div>` +
+      `<div class="hstat"><b>🔥 ${ST.streak.days || 0} ngày</b><span>Chuỗi học tập</span></div>` +
+      `<div class="hstat"><b>${mastered}/${touched}</b><span>Từ nhớ vững (SM-2)</span></div>` +
+      `<div class="hstat"><b>${written} chữ</b><span>Viết chuẩn nét</span></div>`;
+  }
+
+  window.__HSK_REFRESH_HEADER = renderHeader;
+
+  function updateNavActive(){
+    $$('#navTabs .ntab').forEach(a => a.classList.toggle('on', a.dataset.v === curView));
+  }
+
+  async function go(view, arg){
+    const valid = ['overview','phonetics','vocab','hanzi','grammar','games','lessons','exam'];
+    curView = valid.includes(view) ? view : 'overview';
+    curArg = arg || '';
+    updateNavActive();
+    const app = $('#app');
+    try {
+      await C.ensureLevel(ST.lv);
+      renderHeader();
+      V[curView](app, curArg);
+    } catch (err) {
+      app.innerHTML = `<div class="card"><h3>Không thể tải cấp độ HSK ${esc(ST.lv)}</h3><p style="margin-top:8px;color:var(--bad)">${esc(err.message)}</p></div>`;
+    }
+  }
+
+  function setLevel(lv, nextView, nextArg){
+    const validLv = M.levels.some(x => x.id === lv) ? lv : '1';
+    ST.lv = validLv;
+    C.saveState();
+    renderHeader();
+    go(nextView || curView, nextArg || curArg);
+    C.toast('Đã chuyển sang chuẩn ' + M.levels.find(x => x.id === validLv).code);
+  }
+  window.__HSK_SET_LV = setLevel;
+
+  function parseHash(){
+    const raw = (location.hash || '#overview').slice(1);
+    const parts = raw.split('/').filter(Boolean);
+    if (!parts.length) return go('overview');
+    if (parts[0] === 'level' && parts[1]) {
+      const lv = decodeURIComponent(parts[1]);
+      if (M.levels.some(x => x.id === lv)) ST.lv = lv;
+      C.saveState();
+      return go(parts[2] || 'overview', parts[3] || '');
+    }
+    return go(parts[0], parts[1] || '');
+  }
+
+  // Event bindings
+  $('#lvStrip').onclick = e => {
+    const b = e.target.closest('[data-lv]');
+    if (!b) return;
+    setLevel(b.dataset.lv);
+  };
+
+  $('#ctrlSpeed').onclick = e => {
+    const b = e.target.closest('[data-sp]');
+    if (!b) return;
+    ST.speed = Number(b.dataset.sp);
+    C.saveState();
+    syncThemeAndControls();
+    C.toast('Tốc độ đọc audio: ' + ST.speed + '×');
+  };
+
+  $('#ctrlTone').onclick = () => {
+    ST.toneColor = !ST.toneColor;
+    C.saveState();
+    syncThemeAndControls();
+    go(curView, curArg);
+  };
+
+  $('#ctrlTheme').onclick = () => {
+    ST.theme = ST.theme === 'dark' ? '' : 'dark';
+    C.saveState();
+    syncThemeAndControls();
+  };
+
+  // Global quick search across loaded vocab + 3088 chars + 231 proper nouns
+  const gsInput = $('#gSearch'), gsDrop = $('#gsDrop');
+  function paintGlobalSearch(){
+    const q = gsInput.value.trim();
+    if (!q) { gsDrop.hidden = true; gsDrop.innerHTML = ''; return; }
+    const qn = norm(q);
+    const wHits = C.getAllWords().filter(w =>
+      w.hz.includes(q) || w.td.includes(q) || norm(w.py + ' ' + w.pn + ' ' + w.hv + ' ' + w.vi + ' ' + w.en).includes(qn)
+    ).slice(0, 8);
+    const cHits = (window.HSK_CHARS || []).filter(c =>
+      c[0] === q || norm(c[1] + ' ' + c[2] + ' ' + c[3]).includes(qn)
+    ).slice(0, 6);
+    const pnHits = M.properNouns.filter(p =>
+      p[0].includes(q) || norm(p[1] + ' ' + p[2] + ' ' + p[3]).includes(qn)
+    ).slice(0, 4);
+
+    let html = '';
+    if (wHits.length) {
+      html += wHits.map(w =>
+        `<div class="gs-item"><div style="flex:1"><div class="row"><span class="hz" style="font-weight:900;font-size:1.1rem">${C.toneColorHz(w.hz, w.py)}</span> <b style="color:var(--sky)">${esc(w.py)}</b> <span class="tag">${esc('HSK '+w.lv)}</span>` +
+        (w.hv ? `<span class="tag hv">${esc(w.hv)}</span>` : '') + `</div>` +
+        `<div style="font-size:.8rem;color:var(--ink-2)">${esc(w.vi)}</div></div>` +
+        `<button type="button" class="spk-btn" data-gsay="${esc(w.hz)}">🔊</button>` +
+        `<button type="button" class="btn sm" data-gch="${esc([...w.hz].find(c=>/[\u4e00-\u9fff]/.test(c)) || '')}">✍️</button></div>`
+      ).join('');
+    }
+    if (cHits.length) {
+      html += cHits.map(c =>
+        `<button type="button" class="gs-item" data-gch="${esc(c[0])}"><span class="hz" style="font-size:1.25rem;font-weight:900">${esc(c[0])}</span><b>${esc(c[1])}</b><span class="tag hv">${esc(c[2])}</span><span style="color:var(--ink-2);flex:1">${esc(c[3])}</span><span class="tag">Chữ Hán ${esc(c[6])}</span></button>`
+      ).join('');
+    }
+    if (pnHits.length) {
+      html += pnHits.map(p =>
+        `<div class="gs-item"><div style="flex:1"><span class="hz" style="font-weight:900">${esc(p[0])}</span> <b>${esc(p[1])}</b> <span class="tag hv">${esc(p[2])}</span><div style="font-size:.78rem;color:var(--ink-2)">${esc(p[3])}</div></div><button type="button" class="spk-btn" data-gsay="${esc(p[0])}">🔊</button></div>`
+      ).join('');
+    }
+    if (!html) html = '<div class="gs-item" style="color:var(--ink-3)">Không thấy kết quả trong dữ liệu đã tải.</div>';
+    if (C.getAllWords().length < 11000) {
+      html += `<div class="gs-item" style="background:var(--surface-2);justify-content:space-between"><span>Đang tìm trong ${C.getAllWords().length.toLocaleString('vi-VN')} từ</span><button type="button" class="btn sm pri" id="gsLoadAll">Nạp đủ 11.000 từ</button></div>`;
+    }
+    gsDrop.innerHTML = html;
+    gsDrop.hidden = false;
+
+    $$('[data-gsay]', gsDrop).forEach(b => b.onclick = e => { e.stopPropagation(); C.speak(b.dataset.gsay); });
+    $$('[data-gch]', gsDrop).forEach(b => b.onclick = () => { if (b.dataset.gch) { gsDrop.hidden = true; C.openCharModal(b.dataset.gch); } });
+    if ($('#gsLoadAll', gsDrop)) $('#gsLoadAll', gsDrop).onclick = async e => {
+      e.target.disabled = true; e.target.textContent = 'Đang nạp...';
+      await Promise.all(['1','2','3','4','5','6','7-9'].map(k => C.ensureLevel(k)));
+      paintGlobalSearch();
+    };
+  }
+  gsInput.oninput = paintGlobalSearch;
+  gsInput.onfocus = paintGlobalSearch;
+  document.addEventListener('click', e => { if (!e.target.closest('#gSearchWrap')) gsDrop.hidden = true; });
+
+  window.addEventListener('hashchange', parseHash);
+  renderHeader();
+  parseHash();
+})();
+</script>
+</body>
+</html>
