@@ -293,22 +293,59 @@ function toneColorHz(hz, pyStr){
   }).join('');
 }
 
-let actx = null;
-function playToneContour(tone){
+let actx = null, sharedAudio = null, audioUnlocked = false, speakSeq = 0;
+const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
+function unlockMobileAudio(fromGesture){
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch(_) {}
   try {
     actx = actx || new (global.AudioContext || global.webkitAudioContext)();
-    if (actx.state === 'suspended') actx.resume();
-    const now = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
-    o.type = 'triangle';
-    const F = { 1:[[0,310],[0.38,310]], 2:[[0,205],[0.38,315]], 3:[[0,220],[0.18,150],[0.44,260]], 4:[[0,335],[0.32,160]], 5:[[0,235],[0.2,210]] }[tone] || [[0,260],[0.3,260]];
-    const dur = F[F.length-1][0];
-    o.frequency.setValueAtTime(F[0][1], now);
-    F.slice(1).forEach(([t, hz]) => o.frequency.linearRampToValueAtTime(hz, now + t));
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.16, now + 0.03);
-    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    o.connect(g); g.connect(actx.destination);
-    o.start(now); o.stop(now + dur + 0.02);
+    if (actx.state !== 'running') actx.resume().catch(() => {});
+  } catch(_) {}
+  if (!sharedAudio && typeof Audio !== 'undefined') {
+    sharedAudio = new Audio();
+    sharedAudio.setAttribute('playsinline', '');
+    sharedAudio.preload = 'auto';
+  }
+  if (fromGesture && !audioUnlocked && typeof Audio !== 'undefined') {
+    audioUnlocked = true;
+    try {
+      const uEl = new Audio(SILENT_WAV);
+      uEl.setAttribute('playsinline', '');
+      uEl.volume = 0.01;
+      const p = uEl.play();
+      if (p && p.catch) p.catch(() => { audioUnlocked = false; });
+    } catch(_) {}
+  }
+}
+if (typeof document !== 'undefined') {
+  const onFirstTouch = () => unlockMobileAudio(true);
+  ['pointerdown', 'touchstart', 'keydown'].forEach(ev =>
+    document.addEventListener(ev, onFirstTouch, { once: true, passive: true })
+  );
+}
+
+function playToneContour(tone){
+  try {
+    unlockMobileAudio();
+    if (!actx) return;
+    const playNow = () => {
+      try {
+        const now = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+        o.type = 'triangle';
+        const F = { 1:[[0,310],[0.38,310]], 2:[[0,205],[0.38,315]], 3:[[0,220],[0.18,150],[0.44,260]], 4:[[0,335],[0.32,160]], 5:[[0,235],[0.2,210]] }[tone] || [[0,260],[0.3,260]];
+        const dur = F[F.length-1][0];
+        o.frequency.setValueAtTime(F[0][1], now);
+        F.slice(1).forEach(([t, hz]) => o.frequency.linearRampToValueAtTime(hz, now + t));
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.28, now + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        o.connect(g); g.connect(actx.destination);
+        o.start(now); o.stop(now + dur + 0.03);
+      } catch(_) {}
+    };
+    if (actx.state !== 'running') actx.resume().then(playNow).catch(() => {});
+    else playNow();
   } catch(_) {}
 }
 function playToneSequence(tones){
@@ -340,7 +377,7 @@ function getZhVoices(){
 function pickZhVoice(){
   const zh = getZhVoices();
   if (!zh.length) { cachedVoice = null; return null; }
-  if (ST.voiceUri) {
+  if (ST.voiceUri && ST.voiceUri !== 'cloud') {
     const exact = zh.find(v => v.voiceURI === ST.voiceUri);
     if (exact) { cachedVoice = exact; return exact; }
   }
@@ -354,38 +391,112 @@ if (global.speechSynthesis) {
   try { speechSynthesis.addEventListener('voiceschanged', pickZhVoice); } catch(_) {}
 }
 
+function playCloudAudio(t, rate, tok, onDone, onFail){
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) { onFail(); return; }
+  unlockMobileAudio();
+  if (!sharedAudio) { onFail(); return; }
+  const cleanHan = t.replace(/[^\u4e00-\u9fff，。？！、]/g, '');
+  const urls = [
+    'https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=zh-CN&q=' + encodeURIComponent(t.slice(0, 180))
+  ];
+  if (cleanHan.length >= 1 && cleanHan.length <= 7) {
+    urls.push('https://dict.youdao.com/dictvoice?audio=' + encodeURIComponent(cleanHan) + '&le=zh');
+  }
+  let idx = 0, settled = false, loadTmr = 0;
+  function tryNext(){
+    if (settled || tok !== speakSeq) return;
+    if (idx >= urls.length) { clearTimeout(loadTmr); onFail(); return; }
+    const url = urls[idx++];
+    clearTimeout(loadTmr);
+    loadTmr = setTimeout(() => { if (!settled && tok === speakSeq && sharedAudio.readyState < 2) tryNext(); }, 2600);
+    sharedAudio.onended = () => { if (!settled && tok === speakSeq) { settled = true; clearTimeout(loadTmr); onDone(); } };
+    sharedAudio.onerror = () => { if (!settled && tok === speakSeq) tryNext(); };
+    sharedAudio.onplaying = () => { clearTimeout(loadTmr); try { sharedAudio.playbackRate = rate; } catch(_) {} };
+    try {
+      sharedAudio.pause();
+      sharedAudio.volume = 1;
+      sharedAudio.src = url;
+      sharedAudio.playbackRate = rate;
+      const p = sharedAudio.play();
+      if (p && p.catch) p.catch(err => {
+        if (err && err.name === 'NotAllowedError') {
+          settled = true; clearTimeout(loadTmr); onDone();
+        } else if (!settled && tok === speakSeq) {
+          tryNext();
+        }
+      });
+    } catch(_) { tryNext(); }
+  }
+  tryNext();
+}
+
+function speakWithDeviceTTS(t, rate, voice, tok, onDone, onFail){
+  if (!global.speechSynthesis) { onFail(); return; }
+  try {
+    const startSpeak = () => {
+      if (tok !== speakSeq) return;
+      const u = new SpeechSynthesisUtterance(t);
+      u.lang = 'zh-CN';
+      if (voice) u.voice = voice;
+      u.rate = rate;
+      let started = false, done = false;
+      const endWatch = setTimeout(() => { if (!done && tok === speakSeq) { done = true; onDone(); } }, Math.max(3000, t.length * 460));
+      const startWatch = setTimeout(() => {
+        // Mobile browsers sometimes drop silent utterances without firing onerror/onstart
+        if (!started && !done && tok === speakSeq) { done = true; clearTimeout(endWatch); onFail(); }
+      }, 950);
+      u.onstart = () => { started = true; clearTimeout(startWatch); };
+      u.onend = () => { if (!done && tok === speakSeq) { done = true; clearTimeout(startWatch); clearTimeout(endWatch); onDone(); } };
+      u.onerror = () => { if (!done && tok === speakSeq) { done = true; clearTimeout(startWatch); clearTimeout(endWatch); onFail(); } };
+      speechSynthesis.speak(u);
+    };
+    if (speechSynthesis.speaking || speechSynthesis.pending) {
+      speechSynthesis.cancel();
+      setTimeout(startSpeak, 45);
+    } else {
+      startSpeak();
+    }
+  } catch(_) { onFail(); }
+}
+
 function speak(text, opts = {}){
   const t = String(text || '').trim();
   if (!t) return;
+  const tok = ++speakSeq;
+  const rate = Number(opts.rate || ST.speed || 0.85);
+  unlockMobileAudio();
+  if (sharedAudio) { try { sharedAudio.pause(); } catch(_) {} }
+
   let doneFired = false;
   const finish = () => { if (!doneFired) { doneFired = true; if (opts.onend) opts.onend(); } };
-  if (global.speechSynthesis) {
-    try {
-      const v = pickZhVoice();
-      if (v) {
-        speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(t);
-        u.lang = 'zh-CN';
-        u.voice = v;
-        u.rate = opts.rate || ST.speed || 0.85;
-        u.onend = finish;
-        u.onerror = finish;
-        // Watchdog guarantees playlist advances even if browser drops onend
-        setTimeout(finish, Math.max(2500, t.length * 420));
-        speechSynthesis.speak(u);
-        return true;
-      }
-    } catch(_) {}
+  const toneFallback = () => {
+    if (tok !== speakSeq) return;
+    const seq = opts.tone ? [opts.tone] : (opts.py ? tokenizePinyin(opts.py).map(toneOfSyllable) : inferTonesFromText(t));
+    const ms = playToneSequence(seq);
+    if (!warnedNoVoice) {
+      warnedNoVoice = true;
+      toast('🔊 Không thể tải giọng đọc trực tuyến: đang phát cao độ thanh điệu qua Web Audio.');
+    }
+    setTimeout(finish, ms);
+  };
+
+  const isMobile = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile|Zalo|FBAN|FBAV|MicroMessenger/i.test(navigator.userAgent || '');
+  const localVoice = pickZhVoice();
+
+  // Preference order:
+  // 1) User explicitly picked a local voice -> try local first, then Cloud TTS, then Web Audio tones.
+  // 2) Mobile / WebView / 'cloud' / no local zh voice -> try Cloud Mandarin MP3 first (works across all phones!), then device speechSynthesis (zh-CN), then Web Audio tones.
+  // 3) Desktop with local zh voice ('auto') -> try instant local voice, then Cloud TTS, then Web Audio tones.
+  if (ST.voiceUri === 'cloud' || isMobile || !localVoice) {
+    playCloudAudio(t, rate, tok, finish, () => {
+      speakWithDeviceTTS(t, rate, localVoice, tok, finish, toneFallback);
+    });
+    return true;
   }
-  // Web Audio tonal fallback when browser/OS has no Mandarin TTS voice loaded
-  const seq = opts.tone ? [opts.tone] : (opts.py ? tokenizePinyin(opts.py).map(toneOfSyllable) : inferTonesFromText(t));
-  const ms = playToneSequence(seq);
-  if (!warnedNoVoice) {
-    warnedNoVoice = true;
-    toast('🔊 Máy chưa cài giọng đọc zh-CN: đang phát cao độ thanh điệu qua Web Audio (mở bằng Microsoft Edge có giọng Bắc Kinh miễn phí).');
-  }
-  setTimeout(finish, ms);
-  return false;
+  speakWithDeviceTTS(t, rate, localVoice, tok, finish, () => {
+    playCloudAudio(t, rate, tok, finish, toneFallback);
+  });
+  return true;
 }
 
 /* ---------- 5. Toast & Hanzi Inspector / Ô Mễ Modal ---------- */
@@ -673,16 +784,24 @@ function openPrintSheet(charList, titleLabel){
 
 function openAudioCheckModal(){
   const root = $('#modalRoot'); if (!root) return;
+  unlockMobileAudio();
   const voices = getZhVoices();
   const active = pickZhVoice();
+  const isMobile = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile|Zalo|FBAN|FBAV|MicroMessenger/i.test(navigator.userAgent || '');
+  const cloudMode = ST.voiceUri === 'cloud' || isMobile || !active;
   root.hidden = false;
   root.innerHTML = `<div class="modal-bg" id="mBg"><div class="modal-card">` +
     `<div class="row" style="justify-content:space-between;margin-bottom:12px"><b>🔊 Kiểm tra Âm thanh &amp; Giọng đọc Bắc Kinh</b><button class="btn sm" id="mClose">✕ Đóng</button></div>` +
-    `<div style="padding:10px 12px;border-radius:10px;background:${active?'var(--ok-bg)':'var(--amber-soft)'};font-size:.86rem;margin-bottom:12px">` +
-      (active ? `✓ <b>Sẵn sàng!</b> Đang dùng giọng: <b>${esc(active.name)}</b> (${esc(active.lang)})` : '⚠️ Thiết bị hiện tại chưa bật gói giọng Tiếng Trung (zh-CN). Trang vẫn tự phát đường cong cao độ 4 thanh điệu qua Web Audio, hoặc bạn hãy mở trang bằng <b>Microsoft Edge</b> (có sẵn giọng <i>Microsoft Xiaoxiao</i> miễn phí) hoặc cài Chinese Speech Pack trong Settings.') +
+    `<div style="padding:10px 12px;border-radius:10px;background:var(--ok-bg);font-size:.86rem;margin-bottom:10px">` +
+      (cloudMode ? `✓ <b>Sẵn sàng trên Điện thoại &amp; PC!</b> Đang dùng <b>Giọng Bắc Kinh Trực tuyến (Cloud TTS MP3)</b> khi có mạng + Web Audio thanh điệu dự phòng khi offline.` : `✓ <b>Sẵn sàng!</b> Đang dùng giọng cài trên máy: <b>${esc(active.name)}</b> (${esc(active.lang)})`) +
     `</div>` +
+    `<div style="font-size:.78rem;color:var(--ink-2);margin-bottom:12px">💡 <b>Mẹo điện thoại (iPhone/Android):</b> Nếu chưa nghe được, hãy kiểm tra nút gạt Im lặng bên hông iPhone hoặc tăng <b>Âm lượng Đa phương tiện (Media)</b> rồi bấm nút nghe thử bên dưới.</div>` +
     `<div style="margin-bottom:12px"><label style="font-size:.84rem;font-weight:800">Tốc độ đọc audio (<b id="auSpLbl">${ST.speed}×</b>):</label><input type="range" id="auRange" min="0.5" max="1.3" step="0.05" value="${ST.speed}" style="width:100%;margin-top:4px"></div>` +
-    (voices.length ? `<div style="margin-bottom:12px"><label style="font-size:.84rem;font-weight:800">Chọn giọng Tiếng Trung trên máy (${voices.length}):</label><select class="sel" id="auSel" style="width:100%;margin-top:4px">` + voices.map(v => `<option value="${esc(v.voiceURI)}"${active && v.voiceURI===active.voiceURI?' selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('') + `</select></div>` : '') +
+    `<div style="margin-bottom:12px"><label style="font-size:.84rem;font-weight:800">Nguồn giọng đọc Tiếng Trung:</label><select class="sel" id="auSel" style="width:100%;margin-top:4px">` +
+      `<option value=""${!ST.voiceUri?' selected':''}>⚡ Tự động (Điện thoại dùng Cloud MP3 · PC dùng Máy)</option>` +
+      `<option value="cloud"${ST.voiceUri==='cloud'?' selected':''}>☁️ Giọng Bắc Kinh Trực tuyến (Khuyên dùng cho Điện thoại)</option>` +
+      voices.map(v => `<option value="${esc(v.voiceURI)}"${ST.voiceUri===v.voiceURI?' selected':''}>💻 Máy: ${esc(v.name)} (${esc(v.lang)})</option>`).join('') +
+    `</select></div>` +
     `<div class="row"><button class="btn pri" id="auTestZh">▶ Nghe câu thử: “你好！欢迎学习HSK”</button>` +
     `<button class="btn jade" id="auTestTones">🎵 Thử 4 Thanh Web Audio (55 · 35 · 214 · 51)</button></div>` +
   `</div></div>`;
@@ -695,7 +814,7 @@ function openAudioCheckModal(){
     saveState();
     if (typeof global.__HSK_REFRESH_HEADER === 'function') global.__HSK_REFRESH_HEADER();
   };
-  if ($('#auSel', root)) $('#auSel', root).onchange = e => { ST.voiceUri = e.target.value; saveState(); toast('Đã đổi giọng đọc!'); };
+  $('#auSel', root).onchange = e => { ST.voiceUri = e.target.value; saveState(); toast('Đã đổi nguồn giọng đọc!'); };
   $('#auTestZh', root).onclick = () => speak('你好！欢迎一起学习新HSK三级！', { py: 'nǐ hǎo huān yíng xué xí' });
   $('#auTestTones', root).onclick = () => playToneSequence([1, 2, 3, 4]);
 }

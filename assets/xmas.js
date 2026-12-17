@@ -281,44 +281,75 @@
   ];
   const CHIME_SCALE = ['E5','G5','C5','D5','E5','F5','E5','D5','C5','G5'];
 
-  let audioCtx = null, musicPlaying = false, musicTimer = 0, stepIdx = 0;
+  let audioCtx = null, masterOut = null, audioUnlocked = false, musicPlaying = false, musicTimer = 0, stepIdx = 0;
+  const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
+  function unlockAudioOutput() {
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (_) {}
+    if (!audioUnlocked && typeof Audio !== 'undefined') {
+      audioUnlocked = true;
+      try {
+        const a = new Audio(SILENT_WAV);
+        a.setAttribute('playsinline', '');
+        a.volume = 0.01;
+        const p = a.play();
+        if (p && p.catch) p.catch(() => { audioUnlocked = false; });
+      } catch (_) {}
+    }
+  }
+  if (typeof document !== 'undefined') {
+    ['pointerdown', 'touchstart'].forEach(ev =>
+      document.addEventListener(ev, unlockAudioOutput, { once: true, passive: true })
+    );
+  }
 
   function ensureAudio() {
+    unlockAudioOutput();
     if (!audioCtx) {
       const AC = global.AudioContext || global.webkitAudioContext;
-      if (AC) audioCtx = new AC();
+      if (AC) {
+        audioCtx = new AC();
+        try {
+          masterOut = audioCtx.createDynamicsCompressor();
+          masterOut.connect(audioCtx.destination);
+        } catch (_) { masterOut = audioCtx.destination; }
+      }
     }
-    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-    return audioCtx;
+    if (audioCtx && audioCtx.state !== 'running') {
+      return audioCtx.resume().catch(() => {}).then(() => audioCtx);
+    }
+    return Promise.resolve(audioCtx);
   }
 
   function playBell(freq, durSec, gainPeak, warmBassFreq) {
-    const ctx = ensureAudio();
-    if (!ctx) return;
-    const t = ctx.currentTime;
-    try {
-      // Pure celesta/music-box bell: fundamental triangle + harmonic 2x shimmer
-      const osc1 = ctx.createOscillator(), osc2 = ctx.createOscillator(), g = ctx.createGain();
-      osc1.type = 'triangle'; osc1.frequency.setValueAtTime(freq, t);
-      osc2.type = 'sine'; osc2.frequency.setValueAtTime(freq * 2, t);
-      const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.22, t);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(gainPeak || 0.11, t + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + durSec);
-      osc1.connect(g); osc2.connect(g2); g2.connect(g); g.connect(ctx.destination);
-      osc1.start(t); osc2.start(t);
-      osc1.stop(t + durSec + 0.02); osc2.stop(t + durSec + 0.02);
+    ensureAudio().then(ctx => {
+      if (!ctx || ctx.state !== 'running') return;
+      const t = ctx.currentTime, dest = masterOut || ctx.destination;
+      const peak = gainPeak || 0.22;
+      try {
+        // Pure celesta/music-box bell: fundamental triangle + harmonic 2x shimmer
+        const osc1 = ctx.createOscillator(), osc2 = ctx.createOscillator(), g = ctx.createGain();
+        osc1.type = 'triangle'; osc1.frequency.setValueAtTime(freq, t);
+        osc2.type = 'sine'; osc2.frequency.setValueAtTime(freq * 2, t);
+        const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.24, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(peak, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + durSec);
+        osc1.connect(g); osc2.connect(g2); g2.connect(g); g.connect(dest);
+        osc1.start(t); osc2.start(t);
+        osc1.stop(t + durSec + 0.02); osc2.stop(t + durSec + 0.02);
 
-      if (warmBassFreq) {
-        const b = ctx.createOscillator(), bg = ctx.createGain();
-        b.type = 'sine'; b.frequency.setValueAtTime(warmBassFreq * 0.5, t);
-        bg.gain.setValueAtTime(0.0001, t);
-        bg.gain.linearRampToValueAtTime(0.06, t + 0.03);
-        bg.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(durSec * 1.4, 1.1));
-        b.connect(bg); bg.connect(ctx.destination);
-        b.start(t); b.stop(t + 1.15);
-      }
-    } catch (_) {}
+        if (warmBassFreq) {
+          const b = ctx.createOscillator(), bg = ctx.createGain();
+          b.type = 'sine'; b.frequency.setValueAtTime(warmBassFreq * 0.5, t);
+          bg.gain.setValueAtTime(0.0001, t);
+          bg.gain.linearRampToValueAtTime(0.11, t + 0.03);
+          bg.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(durSec * 1.4, 1.1));
+          b.connect(bg); bg.connect(dest);
+          b.start(t); b.stop(t + 1.15);
+        }
+      } catch (_) {}
+    });
   }
 
   function stopMusic() {
@@ -328,7 +359,6 @@
   }
 
   function startMusic() {
-    ensureAudio();
     musicPlaying = true;
     stepIdx = 0;
     syncDockUI();
@@ -337,11 +367,11 @@
       const song = SONGS[ST.songIdx % SONGS.length];
       const [note, beats, bass] = song.seq[stepIdx % song.seq.length];
       const ms = (60000 / song.tempo) * beats;
-      if (NOTES[note]) playBell(NOTES[note], Math.min(1.4, (ms / 1000) * 1.55), 0.11, bass ? NOTES[bass] : 0);
+      if (NOTES[note]) playBell(NOTES[note], Math.min(1.4, (ms / 1000) * 1.55), 0.22, bass ? NOTES[bass] : 0);
       stepIdx++;
       musicTimer = setTimeout(tick, ms);
     }
-    tick();
+    ensureAudio().then(() => { if (musicPlaying) tick(); });
   }
 
   /* ---------- 3. CHRISTMAS BLESSINGS & DAILY FORTUNE ---------- */

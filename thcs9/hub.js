@@ -168,25 +168,31 @@ function award(id){
 function sfx(kind){
   if(!ST || !ST.sound) return;
   try{
+    try{ if(navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; }catch(_){}
     actx = actx || new (global.AudioContext || global.webkitAudioContext)();
-    if(actx.state === 'suspended') actx.resume();
-    const seq = {
-      ok:[[660,.07],[990,.1]], bad:[[220,.14],[160,.16]],
-      flip:[[520,.05]], badge:[[523,.09],[659,.09],[784,.09],[1047,.16]],
-      tick:[[880,.03]], win:[[523,.1],[659,.1],[784,.1],[1047,.22]]
-    }[kind] || [[440,.05]];
-    let t = actx.currentTime;
-    seq.forEach(([f,d]) => {
-      const o = actx.createOscillator(), g = actx.createGain();
-      o.type = kind === 'bad' ? 'sawtooth' : 'triangle';
-      o.frequency.value = f;
-      g.gain.setValueAtTime(.0001, t);
-      g.gain.exponentialRampToValueAtTime(.11, t + .01);
-      g.gain.exponentialRampToValueAtTime(.0001, t + d);
-      o.connect(g); g.connect(actx.destination);
-      o.start(t); o.stop(t + d + .02);
-      t += d * .9;
-    });
+    const fire = () => {
+      try{
+        const seq = {
+          ok:[[660,.07],[990,.1]], bad:[[220,.14],[160,.16]],
+          flip:[[520,.05]], badge:[[523,.09],[659,.09],[784,.09],[1047,.16]],
+          tick:[[880,.03]], win:[[523,.1],[659,.1],[784,.1],[1047,.22]]
+        }[kind] || [[440,.05]];
+        let t = actx.currentTime;
+        seq.forEach(([f,d]) => {
+          const o = actx.createOscillator(), g = actx.createGain();
+          o.type = kind === 'bad' ? 'sawtooth' : 'triangle';
+          o.frequency.value = f;
+          g.gain.setValueAtTime(.0001, t);
+          g.gain.exponentialRampToValueAtTime(.22, t + .01);
+          g.gain.exponentialRampToValueAtTime(.0001, t + d);
+          o.connect(g); g.connect(actx.destination);
+          o.start(t); o.stop(t + d + .02);
+          t += d * .9;
+        });
+      }catch(_){}
+    };
+    if(actx.state !== 'running') actx.resume().then(fire).catch(() => {});
+    else fire();
   }catch(e){}
 }
 
