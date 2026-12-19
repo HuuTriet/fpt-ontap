@@ -926,6 +926,13 @@ select.ctl{padding-right:6px;max-width:48vw}
 
 /* Video hiển thị bên trong khung */
 .lp-pin-video{width:100%;height:100%;object-fit:cover;display:block;background:#071526;transform:translateZ(0);backface-visibility:hidden}
+@media(max-width:767px){.lp-pin-video{object-fit:contain}}
+.lp-vid-ctrl{position:absolute;right:16px;bottom:16px;z-index:15;display:inline-flex;align-items:center;gap:6px;
+  padding:5px 8px;border-radius:999px;background:rgba(7,21,38,.76);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.22);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.lp-vid-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:0;
+  background:rgba(255,255,255,.1);color:#fff;font-size:.76rem;font-weight:700;cursor:pointer;transition:background .15s}
+.lp-vid-btn:hover{background:rgba(255,255,255,.22)}
 
 /* ===== 21st.dev EFFECT 2: GLYPH PORTAL (CAMERA ZOOM XUYÊN CHỮ FPT ÔN TẬP MỞ RA FOOTER) ===== */
 .lp-gp-section{position:relative;background:#ffffff;color:var(--ink);overflow:visible;isolation:isolate;min-height:220vh}
@@ -1023,11 +1030,14 @@ select.ctl{padding-right:6px;max-width:48vw}
   .lp-media>img.lp-real{transition:none !important;opacity:1 !important}
   .lp-mock.lp-has-real .lp-mock-imgslot img{animation:none !important;filter:none !important;opacity:1 !important}
   /* 21st.dev reductions */
-  .lp-pin-section{min-height:auto !important}
-  .lp-pin-wrapper{position:relative !important;height:auto !important}
-  .lp-pin-box{clip-path:none !important;height:440px !important}
-  .lp-badge-rotor{display:none !important}
-  .lp-pin-center-icon{display:none !important}
+  .lp-pin-section{min-height:auto !important;padding:clamp(24px,4vw,48px) clamp(14px,4vw,32px) clamp(32px,5vw,56px) !important;
+    background:linear-gradient(180deg,var(--bg) 0%,#071526 10%,#071526 90%,var(--bg) 100%) !important}
+  .lp-pin-wrapper{position:relative !important;height:auto !important;background:transparent !important;overflow:visible !important}
+  .lp-pin-box{clip-path:none !important;width:100% !important;max-width:1120px !important;height:auto !important;
+    aspect-ratio:16/9 !important;max-height:78vh !important;margin:0 auto !important;border-radius:20px !important;
+    border:1px solid rgba(255,255,255,.16);box-shadow:0 24px 60px rgba(0,0,0,.42)}
+  .lp-pin-video{object-fit:contain !important}
+  .lp-badge-rotor,.lp-pin-rotor-wrap,.lp-pin-center-icon{display:none !important}
   .lp-pin-caption{opacity:1 !important;transform:none !important;position:relative !important;bottom:auto !important;left:auto !important;padding:24px !important}
   .lp-gp-pin{position:relative !important;height:auto !important}
   .lp-gp-content{margin-top:0 !important;opacity:1 !important;pointer-events:auto !important}
@@ -1303,10 +1313,15 @@ html.lenis, html.lenis body { height: auto; }
           </div>
 
           <!-- Media: High-res Campus Video (Video Project 1) -->
-          <video class="lp-pin-video" id="lpPinVideo" autoplay muted loop playsinline preload="metadata" poster="assets/img/feature-3.jpg">
+          <video class="lp-pin-video" id="lpPinVideo" autoplay muted loop playsinline preload="auto" poster="assets/img/feature-3.jpg">
             <source src="assets/video/video-project-1.mp4" type="video/mp4">
             <source src="assets/video/campus-reveal.mp4" type="video/mp4">
           </video>
+
+          <div class="lp-vid-ctrl" id="lpVidCtrl">
+            <button type="button" class="lp-vid-btn" id="lpVidPlay" aria-label="Tạm dừng hoặc phát video">⏸ Tạm dừng</button>
+            <button type="button" class="lp-vid-btn" id="lpVidMute" aria-label="Bật hoặc tắt tiếng video">🔇 Bật tiếng</button>
+          </div>
         </div>
       </div>
     </section>
@@ -3454,15 +3469,54 @@ pf('pfTotal').textContent=SUBJECTS.length;
   const video = document.getElementById('lpPinVideo');
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduceMotion) {
-    if (pinBox) pinBox.style.clipPath = 'none';
-    return;
-  }
 
-  // Tự động phát video muted
+  // Điều khiển phát / tạm dừng / bật tiếng trực tiếp trên khung video
+  const btnPlay = document.getElementById('lpVidPlay');
+  const btnMute = document.getElementById('lpVidMute');
+  let userPaused = false;
+  function syncVidCtrl(){
+    if (!video) return;
+    if (btnPlay) btnPlay.textContent = video.paused ? '▶ Phát' : '⏸ Tạm dừng';
+    if (btnMute) btnMute.textContent = video.muted ? '🔇 Bật tiếng' : '🔊 Đang bật tiếng';
+  }
   if (video) {
     video.muted = true;
     video.play().catch(function(){});
+    video.addEventListener('play', syncVidCtrl);
+    video.addEventListener('pause', syncVidCtrl);
+    video.addEventListener('volumechange', syncVidCtrl);
+    syncVidCtrl();
+  }
+  if (btnPlay && video) btnPlay.onclick = function(e){
+    e.stopPropagation();
+    if (video.paused) { userPaused = false; video.play().catch(function(){}); }
+    else { userPaused = true; video.pause(); }
+    syncVidCtrl();
+  };
+  if (btnMute && video) btnMute.onclick = function(e){
+    e.stopPropagation();
+    video.muted = !video.muted;
+    if (!video.muted && video.paused) { userPaused = false; video.play().catch(function(){}); }
+    syncVidCtrl();
+  };
+  if (pinBox && video) {
+    pinBox.style.cursor = 'pointer';
+    pinBox.addEventListener('click', function(e){
+      if (e.target.closest('#lpVidCtrl')) return;
+      if (!reduceMotion && pinBox.style.clipPath !== 'none' && cachedTotalDist > 100) {
+        const destTop = (window.scrollY || window.pageYOffset) + section.getBoundingClientRect().top + cachedTotalDist * 0.84;
+        if (typeof lenis !== 'undefined' && lenis) lenis.scrollTo(destTop, { duration: 0.9 });
+        else window.scrollTo({ top: destTop, behavior: 'smooth' });
+        if (video.paused) { userPaused = false; video.play().catch(function(){}); }
+      } else if (btnPlay) {
+        btnPlay.click();
+      }
+    });
+  }
+
+  if (reduceMotion) {
+    if (pinBox) pinBox.style.clipPath = 'none';
+    return;
   }
 
   let ticking = false;
@@ -3481,14 +3535,14 @@ pf('pfTotal').textContent=SUBJECTS.length;
     const vh = window.innerHeight || document.documentElement.clientHeight;
     const secRect = section.getBoundingClientRect();
 
-    // Kiểm tra vùng nhìn: ngoài tầm nhìn thì pause video và thoát ngay
-    if(secRect.bottom < -100 || secRect.top > vh + 100){
+    // Kiểm tra vùng nhìn: ngoài tầm nhìn 450px thì pause (vẫn cho pre-buffer khi sắp cuộn tới)
+    if(secRect.bottom < -450 || secRect.top > vh + 450){
       if(video && !video.paused) video.pause();
       return;
     }
 
-    // Video đang trong tầm nhìn
-    if(video && video.paused){
+    // Video đang trong tầm nhìn (trừ khi người dùng chủ động bấm Tạm dừng)
+    if(video && video.paused && !userPaused){
       video.play().catch(function(){});
     }
 
