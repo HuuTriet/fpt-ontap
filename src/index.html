@@ -284,34 +284,30 @@ select.ctl{padding-right:6px;max-width:48vw}
   .qtext{font-size:.98rem}
 }
 
-/* ===== GIẢM CHUYỂN ĐỘNG ===== */
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{
-    animation-duration:.001ms !important;animation-iteration-count:1 !important;
-    transition-duration:.001ms !important;scroll-behavior:auto !important;
-  }
-  .reveal{opacity:1 !important;transform:none !important}
-  .lp-aurora{animation:none !important}
-  #burst{opacity:0 !important}
-  .lp-cta-glow{animation:none !important}
-  /* tắt mọi motion mới: mesh loop, shimmer, parallax, tilt */
-  .lp-mesh,.lp-mesh span{animation:none !important;transform:none !important}
-  .lp-mesh{display:none !important}
-  .lp-grad-text{animation:none !important;background-position:0% 50% !important}
-  .lp-illus,.lp-mock,.lp-aurora{transform:none !important}
-  .lp-aurora{animation:none !important}
-  .pf-card[data-status="available"].lp-tilting{transform:none !important}
-  .pf-card[data-status="available"]::before{opacity:0 !important}
-  /* ---- tắt hết hiệu ứng cuộn/tương tác MỚI ---- */
-  .lp-progress{display:none !important}
-  .lp-nav{transition:none !important}
-  .lp-prx{transform:none !important}
-  .lp-totop{transition:none !important}
-  .lp-ripple{display:none !important}
-  .lp-magnetic{transform:none !important;transition:none !important}
-  .reveal,.reveal-l,.reveal-r,.reveal-s{opacity:1 !important;transform:none !important}
-  #pfGrid.lp-refiltering .pf-card{opacity:1 !important;transform:none !important}
+/* ===== GIẢM CHUYỂN ĐỘNG (chỉ kích hoạt khi bật lớp html.lp-reduce) ===== */
+html.lp-reduce{scroll-behavior:auto !important}
+html.lp-reduce *,html.lp-reduce *::before,html.lp-reduce *::after{
+  animation-duration:.001ms !important;animation-iteration-count:1 !important;
+  transition-duration:.001ms !important;scroll-behavior:auto !important;
 }
+html.lp-reduce .reveal{opacity:1 !important;transform:none !important}
+html.lp-reduce .lp-aurora{animation:none !important}
+html.lp-reduce #burst{opacity:0 !important}
+html.lp-reduce .lp-cta-glow{animation:none !important}
+html.lp-reduce .lp-mesh,html.lp-reduce .lp-mesh span{animation:none !important;transform:none !important}
+html.lp-reduce .lp-mesh{display:none !important}
+html.lp-reduce .lp-grad-text{animation:none !important;background-position:0% 50% !important}
+html.lp-reduce .lp-illus,html.lp-reduce .lp-mock,html.lp-reduce .lp-aurora{transform:none !important}
+html.lp-reduce .pf-card[data-status="available"].lp-tilting{transform:none !important}
+html.lp-reduce .pf-card[data-status="available"]::before{opacity:0 !important}
+html.lp-reduce .lp-progress{display:none !important}
+html.lp-reduce .lp-nav{transition:none !important}
+html.lp-reduce .lp-prx{transform:none !important}
+html.lp-reduce .lp-totop{transition:none !important}
+html.lp-reduce .lp-ripple{display:none !important}
+html.lp-reduce .lp-magnetic{transform:none !important;transition:none !important}
+html.lp-reduce .reveal,html.lp-reduce .reveal-l,html.lp-reduce .reveal-r,html.lp-reduce .reveal-s{opacity:1 !important;transform:none !important}
+html.lp-reduce #pfGrid.lp-refiltering .pf-card{opacity:1 !important;transform:none !important}
 
 /* ===================== LANDING / PORTAL (FPT brand, soft shadow) ===================== */
 #portalView{display:flex;flex-direction:column;min-height:100vh}
@@ -796,7 +792,7 @@ select.ctl{padding-right:6px;max-width:48vw}
 .mq__group--big .mq__sep{font-size:22px}
 @keyframes mqLeft{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
 @keyframes mqRight{from{transform:translate3d(-50%,0,0)}to{transform:translate3d(0,0,0)}}
-@media (prefers-reduced-motion:reduce){.mq__track{animation:none}}
+html.lp-reduce .mq__track{animation:none}
 
 /* ===================== FLIP-ON-SCROLL CARDS ===================== */
 .lp-flip-grid{display:grid;gap:var(--sp-4);grid-template-columns:1fr}
@@ -929,7 +925,9 @@ select.ctl{padding-right:6px;max-width:48vw}
 @media(max-width:767px){.lp-pin-video{object-fit:contain}}
 .lp-vid-ctrl{position:absolute;right:16px;bottom:16px;z-index:15;display:inline-flex;align-items:center;gap:6px;
   padding:5px 8px;border-radius:999px;background:rgba(7,21,38,.76);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
-  border:1px solid rgba(255,255,255,.22);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  border:1px solid rgba(255,255,255,.22);box-shadow:0 8px 24px rgba(0,0,0,.35);
+  opacity:0;pointer-events:none;transition:opacity .25s ease}
+.lp-pin-box.lp-pin-open .lp-vid-ctrl,html.lp-reduce .lp-vid-ctrl{opacity:1;pointer-events:auto}
 .lp-vid-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:0;
   background:rgba(255,255,255,.1);color:#fff;font-size:.76rem;font-weight:700;cursor:pointer;transition:background .15s}
 .lp-vid-btn:hover{background:rgba(255,255,255,.22)}
@@ -1008,42 +1006,26 @@ select.ctl{padding-right:6px;max-width:48vw}
 .lp-foot-socials svg{width:18px;height:18px}
 
 
-/* ===================== REDUCED-MOTION: tắt HẾT motion mới ===================== */
-@media (prefers-reduced-motion:reduce){
-  /* MARQUEE: tắt loop -> trình bày TĨNH gọn gàng (không để chữ chạy dở / tràn lề).
-     track wrap + căn giữa, ẩn bản sao aria-hidden, bỏ mask mép, bỏ will-change. */
-  .mq{-webkit-mask-image:none !important;mask-image:none !important;padding-block:14px}
-  .mq__track{animation:none !important;transform:none !important;
-    width:auto !important;flex-wrap:wrap;justify-content:center;will-change:auto}
-  .mq__group{flex-wrap:wrap;justify-content:center;white-space:normal}
-  .mq__group[aria-hidden="true"]{display:none !important}
-  .lp-spot{display:none !important}
-  .lp-particles{display:none !important}
-  .lp-mock{transform:none !important}
-  .js .lp-flip-in{transform:none !important;transition:none !important}
-  .js .lp-flip.lp-flipped .lp-flip-in{transform:none !important}
-  /* reduce: hiện thẳng mặt TRƯỚC, không lật, không úp ngược */
-  .lp-flip-in{transform:none !important}
-  .lp-flip-back{display:none !important}
-  .lp-faq summary::after,.lp-faq details[open] summary::after{transition:none !important}
-  /* ảnh: bỏ blur-up/fade, hiện thẳng (không animate) */
-  .lp-media>img.lp-real{transition:none !important;opacity:1 !important}
-  .lp-mock.lp-has-real .lp-mock-imgslot img{animation:none !important;filter:none !important;opacity:1 !important}
-  /* 21st.dev reductions */
-  .lp-pin-section{min-height:auto !important;padding:clamp(24px,4vw,48px) clamp(14px,4vw,32px) clamp(32px,5vw,56px) !important;
-    background:linear-gradient(180deg,var(--bg) 0%,#071526 10%,#071526 90%,var(--bg) 100%) !important}
-  .lp-pin-wrapper{position:relative !important;height:auto !important;background:transparent !important;overflow:visible !important}
-  .lp-pin-box{clip-path:none !important;width:100% !important;max-width:1120px !important;height:auto !important;
-    aspect-ratio:16/9 !important;max-height:78vh !important;margin:0 auto !important;border-radius:20px !important;
-    border:1px solid rgba(255,255,255,.16);box-shadow:0 24px 60px rgba(0,0,0,.42)}
-  .lp-pin-video{object-fit:contain !important}
-  .lp-badge-rotor,.lp-pin-rotor-wrap,.lp-pin-center-icon{display:none !important}
-  .lp-pin-caption{opacity:1 !important;transform:none !important;position:relative !important;bottom:auto !important;left:auto !important;padding:24px !important}
-  .lp-gp-pin{position:relative !important;height:auto !important}
-  .lp-gp-content{margin-top:0 !important;opacity:1 !important;pointer-events:auto !important}
-  .lp-gp-caption{display:none !important}
-  .lp-gp-art{display:none !important}
-}
+/* ===================== REDUCED-MOTION (tùy chọn thủ công via html.lp-reduce) ===================== */
+html.lp-reduce .mq{-webkit-mask-image:none !important;mask-image:none !important;padding-block:14px}
+html.lp-reduce .mq__track{animation:none !important;transform:none !important;
+  width:auto !important;flex-wrap:wrap;justify-content:center;will-change:auto}
+html.lp-reduce .mq__group{flex-wrap:wrap;justify-content:center;white-space:normal}
+html.lp-reduce .mq__group[aria-hidden="true"]{display:none !important}
+html.lp-reduce .lp-spot,html.lp-reduce .lp-particles{display:none !important}
+html.lp-reduce .lp-mock,html.lp-reduce .js .lp-flip-in,html.lp-reduce .js .lp-flip.lp-flipped .lp-flip-in,html.lp-reduce .lp-flip-in{transform:none !important;transition:none !important}
+html.lp-reduce .lp-flip-back{display:none !important}
+html.lp-reduce .lp-faq summary::after,html.lp-reduce .lp-faq details[open] summary::after{transition:none !important}
+html.lp-reduce .lp-media>img.lp-real{transition:none !important;opacity:1 !important}
+html.lp-reduce .lp-mock.lp-has-real .lp-mock-imgslot img{animation:none !important;filter:none !important;opacity:1 !important}
+html.lp-reduce .lp-pin-section{min-height:auto !important;padding:clamp(24px,4vw,48px) clamp(14px,4vw,32px) clamp(32px,5vw,56px) !important}
+html.lp-reduce .lp-pin-wrapper{position:relative !important;height:auto !important}
+html.lp-reduce .lp-pin-box{clip-path:none !important;width:100% !important;max-width:1120px !important;height:auto !important;aspect-ratio:16/9 !important;max-height:78vh !important;margin:0 auto !important;border-radius:20px !important}
+html.lp-reduce .lp-pin-video{object-fit:contain !important}
+html.lp-reduce .lp-badge-rotor,html.lp-reduce .lp-pin-rotor-wrap,html.lp-reduce .lp-pin-center-icon{display:none !important}
+html.lp-reduce .lp-gp-pin{position:relative !important;height:auto !important}
+html.lp-reduce .lp-gp-content{margin-top:0 !important;opacity:1 !important;pointer-events:auto !important}
+html.lp-reduce .lp-gp-caption,html.lp-reduce .lp-gp-art{display:none !important}
 /* Lenis smooth scrolling styles */
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
@@ -3046,8 +3028,7 @@ pf('backBtn').addEventListener('click',()=>{ location.hash=''; });
 
 /* ===================== LANDING UX (mới — tiền tố lp/pf, không đụng engine) ===================== */
 const lpReduceMM=matchMedia('(prefers-reduced-motion: reduce)');
-let lpReduce=lpReduceMM.matches;
-try{lpReduceMM.addEventListener('change',e=>{lpReduce=e.matches;});}catch(_){}
+let lpReduce=document.documentElement.classList.contains('lp-reduce');
 /* đọc token motion (vd --lp-count-dur:1100ms) -> ms, để count-up nhất quán với CSS */
 function lpDurMs(name,fallback){
   try{ const v=getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -3468,7 +3449,7 @@ pf('pfTotal').textContent=SUBJECTS.length;
   const icon = section.querySelector('.lp-pin-center-icon');
   const video = document.getElementById('lpPinVideo');
 
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduceMotion = document.documentElement.classList.contains('lp-reduce');
 
   // Điều khiển phát / tạm dừng / bật tiếng trực tiếp trên khung video
   const btnPlay = document.getElementById('lpVidPlay');
@@ -3582,6 +3563,7 @@ pf('pfTotal').textContent=SUBJECTS.length;
         if (pinBox) pinBox.style.clipPath = 'circle(' + r.toFixed(2) + '% at 50% 50%)';
       }
     }
+    if (pinBox) pinBox.classList.toggle('lp-pin-open', p >= 0.72);
 
     // Mờ dần huy hiệu và nút play theo nhịp cuộn mượt mà
     const fade = Math.max(0, 1 - p * 2.8);
@@ -3621,7 +3603,7 @@ pf('pfTotal').textContent=SUBJECTS.length;
   const zoomGroup = section.querySelector('[data-gp-zoom-group]');
   const content = document.getElementById('gpContent');
 
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduceMotion = document.documentElement.classList.contains('lp-reduce');
   if(reduceMotion){
     section.setAttribute('data-gp-entered','true');
     if(content){
@@ -3748,7 +3730,7 @@ pf('pfTotal').textContent=SUBJECTS.length;
 let lenis = null;
 (function initSmoothScroll(){
   if(typeof Lenis === 'undefined') return;
-  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if(document.documentElement.classList.contains('lp-reduce')) return;
 
   lenis = new Lenis({
     duration: 0.85,

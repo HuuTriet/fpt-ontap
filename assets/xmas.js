@@ -9,9 +9,9 @@
   global.__FPT_XMAS_LOADED = true;
 
   const KEY = 'fpt-ontap:xmas';
-  const REDUCED = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const REDUCED = false;
   const DEFAULT_ST = {
-    preset: REDUCED ? 'cozy' : 'gala', // gala | aurora | cozy | focus
+    preset: 'gala', // gala | aurora | cozy | focus
     sparkles: true,
     minimized: false,
     songIdx: 0,
@@ -231,9 +231,7 @@
   .xm-song-btn { flex:1 1 auto; padding:7px 10px; border-radius:10px; border:1px solid rgba(148,163,184,.35); background:rgba(148,163,184,.08); font-size:.78rem; font-weight:700; cursor:pointer; color:inherit; font-family:inherit; }
   .xm-song-btn.on { background:linear-gradient(135deg,#047857,#065F46); color:#fff; border-color:transparent; }
 
-  @media (prefers-reduced-motion:reduce) {
-    .xm-aurora-ribbon, .xm-stars, .xm-glow-pulse, .xm-eq i { animation:none!important; }
-  }
+  html.lp-reduce .xm-aurora-ribbon, html.lp-reduce .xm-stars, html.lp-reduce .xm-glow-pulse, html.lp-reduce .xm-eq i { animation:none!important; }
   `;
 
   /* ---------- 2. POLYPHONIC WEB AUDIO HOLIDAY SYNTHESIZER ---------- */

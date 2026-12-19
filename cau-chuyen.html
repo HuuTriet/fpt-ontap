@@ -262,10 +262,8 @@ img,svg{max-width:100%}
   .cs-origin-pin>img{object-position:center 14%}
   .cs-origin-content{margin-top:0;min-height:auto;padding-block:var(--sp-sec)}
 }
-@media(prefers-reduced-motion:reduce){
-  .cs-origin-pin{position:absolute;inset:0;height:100%}
-  .cs-origin-content{margin-top:0;min-height:auto;padding-block:var(--sp-sec)}
-}
+html.lp-reduce .cs-origin-pin{position:absolute;inset:0;height:100%}
+html.lp-reduce .cs-origin-content{margin-top:0;min-height:auto;padding-block:var(--sp-sec)}
 .cs-origin-grid{display:grid;gap:var(--sp-6);grid-template-columns:1fr;align-items:start;margin-top:var(--sp-6)}
 @media(min-width:860px){.cs-origin-grid{grid-template-columns:1fr 1fr;gap:var(--sp-8);align-items:center}}
 .cs-pull{font-size:clamp(1.4rem,1rem + 1.8vw,2.2rem);font-weight:700;line-height:1.4;
@@ -597,37 +595,34 @@ img,svg{max-width:100%}
   @keyframes csReadGrow{to{transform:scaleX(1)}}
 }
 
-/* ===== GIẢM CHUYỂN ĐỘNG — tắt MỌI hiệu ứng; nội dung hiện đủ ===== */
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;
-    transition-duration:.001ms !important;scroll-behavior:auto !important}
-  html{scroll-behavior:auto !important}
-  .cs-rev,.cs-rev-l,.cs-rev-r,.cs-rev-s{opacity:1 !important;transform:none !important}
-  .cs-split .w>span{transform:none !important}
-  .js .cs-sec{opacity:1 !important;transform:none !important}
-  .cs-hero h1,.cs-hero-lead,.cs-hero .cs-eyebrow,.cs-hero-note,.cs-scroll-cue{opacity:1 !important;transform:none !important;animation:none !important}
-  .cs-hero h1 .ln>span{transform:none !important;animation:none !important;-webkit-clip-path:none !important;clip-path:none !important}
-  .cs-hero-media{transform:none !important;inset:0 !important}
-  .cs-hero-media>img,.js .cs-hero-media.has-img>img{opacity:1 !important;filter:none !important;transform:none !important;transition:none !important;animation:none !important}
-  .cs-hero-mesh,.cs-hero-canvas,.cs-end-blob{transform:none !important;animation:none !important}
-  .cs-grad-text{animation:none !important;background:none !important;-webkit-text-fill-color:currentColor !important;color:var(--fpt-blue) !important}
-  .cs-shine{animation:none !important;background:none !important;-webkit-text-fill-color:currentColor !important}
-  .cs-tl-progress{transform:scaleY(1) !important;animation:none !important;transition:none !important}
-  @media(min-width:840px){.cs-tl-progress{transform:translateX(-50%) scaleY(1) !important}}
-  .cs-mile::before{border-color:var(--fpt-orange) !important;transform:none !important}
-  .js .cs-figure{-webkit-clip-path:none !important;clip-path:none !important;transition:none !important}
-  .cs-figure>img,.js .cs-figure.in-view.has-img>img{opacity:1 !important;filter:none !important;transform:none !important;transition:none !important}
-  .cs-stat::after{transform:scaleX(1) !important;transition:none !important}
-  .cs-pillar::before,.cs-cred::before{transform:scaleX(1) !important}
-  /* pinned stage: bỏ pin để không kẹt cuộn, hiện tất cả */
-  .cs-stage{height:auto !important}
-  .cs-stage-sticky{position:static !important;height:auto !important;display:block !important}
-  .cs-stage .cs-pillars{position:static !important;transform:none !important;width:100% !important;margin-top:var(--sp-7) !important}
-  .cs-stage .cs-pillar{opacity:1 !important;transform:none !important}
-  .cs-stage .cs-vision-head{opacity:1 !important;transform:none !important}
-  .cs-scroll-cue svg{animation:none !important}
-  .cs-progress{display:none !important}
-}
+/* ===== GIẢM CHUYỂN ĐỘNG (tùy chọn thủ công via html.lp-reduce) ===== */
+html.lp-reduce{scroll-behavior:auto !important}
+html.lp-reduce *,html.lp-reduce *::before,html.lp-reduce *::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;
+  transition-duration:.001ms !important;scroll-behavior:auto !important}
+html.lp-reduce .cs-rev,html.lp-reduce .cs-rev-l,html.lp-reduce .cs-rev-r,html.lp-reduce .cs-rev-s{opacity:1 !important;transform:none !important}
+html.lp-reduce .cs-split .w>span{transform:none !important}
+html.lp-reduce.js .cs-sec{opacity:1 !important;transform:none !important}
+html.lp-reduce .cs-hero h1,html.lp-reduce .cs-hero-lead,html.lp-reduce .cs-hero .cs-eyebrow,html.lp-reduce .cs-hero-note,html.lp-reduce .cs-scroll-cue{opacity:1 !important;transform:none !important;animation:none !important}
+html.lp-reduce .cs-hero h1 .ln>span{transform:none !important;animation:none !important;-webkit-clip-path:none !important;clip-path:none !important}
+html.lp-reduce .cs-hero-media{transform:none !important;inset:0 !important}
+html.lp-reduce .cs-hero-media>img,html.lp-reduce.js .cs-hero-media.has-img>img{opacity:1 !important;filter:none !important;transform:none !important;transition:none !important;animation:none !important}
+html.lp-reduce .cs-hero-mesh,html.lp-reduce .cs-hero-canvas,html.lp-reduce .cs-end-blob{transform:none !important;animation:none !important}
+html.lp-reduce .cs-grad-text{animation:none !important;background:none !important;-webkit-text-fill-color:currentColor !important;color:var(--fpt-blue) !important}
+html.lp-reduce .cs-shine{animation:none !important;background:none !important;-webkit-text-fill-color:currentColor !important}
+html.lp-reduce .cs-tl-progress{transform:scaleY(1) !important;animation:none !important;transition:none !important}
+@media(min-width:840px){html.lp-reduce .cs-tl-progress{transform:translateX(-50%) scaleY(1) !important}}
+html.lp-reduce .cs-mile::before{border-color:var(--fpt-orange) !important;transform:none !important}
+html.lp-reduce.js .cs-figure{-webkit-clip-path:none !important;clip-path:none !important;transition:none !important}
+html.lp-reduce .cs-figure>img,html.lp-reduce.js .cs-figure.in-view.has-img>img{opacity:1 !important;filter:none !important;transform:none !important;transition:none !important}
+html.lp-reduce .cs-stat::after{transform:scaleX(1) !important;transition:none !important}
+html.lp-reduce .cs-pillar::before,html.lp-reduce .cs-cred::before{transform:scaleX(1) !important}
+html.lp-reduce .cs-stage{height:auto !important}
+html.lp-reduce .cs-stage-sticky{position:static !important;height:auto !important;display:block !important}
+html.lp-reduce .cs-stage .cs-pillars{position:static !important;transform:none !important;width:100% !important;margin-top:var(--sp-7) !important}
+html.lp-reduce .cs-stage .cs-pillar{opacity:1 !important;transform:none !important}
+html.lp-reduce .cs-stage .cs-vision-head{opacity:1 !important;transform:none !important}
+html.lp-reduce .cs-scroll-cue svg{animation:none !important}
+html.lp-reduce .cs-progress{display:none !important}
 /* Lenis smooth scrolling styles (đồng bộ với index.html) */
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
@@ -1102,10 +1097,8 @@ html.lenis, html.lenis body { height: auto; }
   'use strict';
   var $=function(id){return document.getElementById(id);};
 
-  /* reduced-motion gate (live) */
-  var rmMM=matchMedia('(prefers-reduced-motion: reduce)');
-  var reduce=rmMM.matches;
-  try{rmMM.addEventListener('change',function(e){reduce=e.matches;});}catch(_){}
+  /* reduced-motion gate (opt-in html.lp-reduce so Windows Animation toggle does not break parallax) */
+  var reduce=document.documentElement.classList.contains('lp-reduce');
 
   var hasIO=('IntersectionObserver' in window);
 
