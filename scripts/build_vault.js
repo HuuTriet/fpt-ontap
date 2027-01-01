@@ -15,6 +15,63 @@ const crypto = require('crypto');
 const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'private_data');
 const OUT = path.join(ROOT, 'vault_assets');
+const EDGE_OUT = path.join(ROOT, 'assets', 'v');
+
+// 4-way split byte matrix for Origin-Locked Static Edge Vault (GitHub Pages CDN)
+const M0 = [0x93,0x4c,0xe1,0x7a,0x28,0xd5,0x6f,0x19,0xb4,0x52,0x8e,0xc7,0x31,0xfa,0x0d,0x64,0xa8,0x73,0x1e,0xd9,0x45,0xb1,0x86,0x2c,0xf3,0x5b,0x90,0x17,0xe4,0x6a,0x3d,0xc2];
+const M1 = [0x5e,0xa9,0x14,0xc3,0x87,0x3b,0xd2,0x68,0x0f,0xe6,0x41,0x9a,0x7c,0x25,0xb8,0x53,0xd1,0x1c,0x89,0x62,0xf7,0x4e,0x33,0x95,0x2a,0xc0,0x76,0xad,0x11,0x8b,0xe5,0x49];
+const M2 = [0x27,0xd8,0x6b,0x91,0xf4,0x50,0x1c,0xa3,0x7e,0x39,0xc5,0x08,0xb2,0x6d,0x47,0xef,0x15,0x8a,0xd3,0x2f,0x98,0x61,0xc9,0x74,0x5d,0x03,0xbe,0x42,0x81,0xf6,0x30,0xac];
+const M3 = [0xc4,0x1f,0x82,0x5d,0x39,0xeb,0x70,0xf6,0x43,0x9c,0x26,0x71,0x0a,0x84,0xd9,0x1b,0x6e,0xf0,0x57,0xa4,0x23,0xd8,0x12,0xeb,0x89,0x74,0x0c,0x65,0xbf,0x32,0x9a,0x51];
+const EDGE_SEED = Buffer.alloc(32);
+for (let i = 0; i < 32; i++) {
+  EDGE_SEED[i] = (M0[i] ^ M1[i] ^ M2[i] ^ M3[i] ^ ((i * 73 + 19) & 0xff)) & 0xff;
+}
+const EDGE_DOM_TAG = 'fpt-ontap::huutriet.github.io::2027';
+
+function edgeShardFile(logicalName) {
+  const h = crypto.createHash('sha256')
+    .update('fpt-v2-shard::' + logicalName + '::' + EDGE_SEED.toString('hex').slice(0, 24))
+    .digest('hex');
+  return h.slice(0, 18) + '.bin';
+}
+
+function maskOracleEntry(recKey, obj) {
+  const plain = Buffer.from(JSON.stringify(obj), 'utf8');
+  const out = Buffer.alloc(plain.length);
+  let blk = -1;
+  let pad = null;
+  for (let i = 0; i < plain.length; i++) {
+    const b = i >> 5;
+    if (b !== blk) {
+      blk = b;
+      pad = crypto.createHash('sha256')
+        .update(EDGE_SEED)
+        .update('|orc:' + recKey + ':' + b, 'utf8')
+        .digest();
+    }
+    out[i] = plain[i] ^ pad[i & 31];
+  }
+  return out.toString('base64');
+}
+
+function sealEdgeShard(logicalName, obj) {
+  const jsonBuf = Buffer.from(JSON.stringify(obj), 'utf8');
+  const deflated = zlib.deflateRawSync(jsonBuf, { level: 9 });
+  const salt16 = crypto.randomBytes(16);
+  const iv12 = crypto.randomBytes(12);
+  const ikm = Buffer.concat([EDGE_SEED, Buffer.from('|dom:' + EDGE_DOM_TAG, 'utf8')]);
+  const pbkdfSalt = Buffer.concat([salt16, Buffer.from('|sh:' + logicalName, 'utf8')]);
+  const key = crypto.pbkdf2Sync(ikm, pbkdfSalt, 12000, 32, 'sha256');
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv12);
+  cipher.setAAD(Buffer.from('aad:' + logicalName, 'utf8'));
+  const enc = Buffer.concat([cipher.update(deflated), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  // Format: 'FPV2' (4B) + salt16 (16B) + iv12 (12B) + ciphertext (NB) + tag (16B)
+  const payload = Buffer.concat([Buffer.from('FPV2'), salt16, iv12, enc, tag]);
+  const fname = edgeShardFile(logicalName);
+  fs.writeFileSync(path.join(EDGE_OUT, fname), payload);
+  return { fname, encKB: +(payload.length / 1024).toFixed(1) };
+}
 
 function loadEnv() {
   const envPath = path.join(ROOT, '.env');
@@ -33,8 +90,10 @@ function loadEnv() {
 
 const KEY_BUF = loadEnv();
 fs.mkdirSync(OUT, { recursive: true });
+fs.rmSync(EDGE_OUT, { recursive: true, force: true });
+fs.mkdirSync(EDGE_OUT, { recursive: true });
 
-function sealVault(name, obj) {
+function sealVault(name, obj, skipEdge) {
   const jsonBuf = Buffer.from(JSON.stringify(obj), 'utf8');
   const rawDeflated = zlib.deflateRawSync(jsonBuf, { level: 9 });
   const iv = crypto.randomBytes(12);
@@ -45,7 +104,11 @@ function sealVault(name, obj) {
   const payload = Buffer.concat([Buffer.from('FPTV'), iv, enc, tag]);
   const outPath = path.join(OUT, name + '.fptv');
   fs.writeFileSync(outPath, payload);
-  return { rawKB: +(jsonBuf.length / 1024).toFixed(1), encKB: +(payload.length / 1024).toFixed(1) };
+  let edge = null;
+  if (!skipEdge) {
+    edge = sealEdgeShard(name, obj);
+  }
+  return { rawKB: +(jsonBuf.length / 1024).toFixed(1), encKB: +(payload.length / 1024).toFixed(1), edgeFile: edge ? edge.fname : null };
 }
 
 function evalFiles(relPaths, initObj = {}) {
@@ -229,7 +292,29 @@ const toeicVocabStat = sealVault('toeic_vocab', { VOCAB: TD.VOCAB });
 console.log(`  ✓ toeic_meta.fptv (${toeicMetaStat.rawKB}KB -> ${toeicMetaStat.encKB}KB)`);
 console.log(`  ✓ toeic_vocab.fptv (600 words · ${toeicVocabStat.rawKB}KB -> ${toeicVocabStat.encKB}KB)`);
 
-// 5. Server-ONLY Master Answer Key Oracle Vault
-const ansStat = sealVault('_answers', ANSWER_ORACLE);
+// 5. Server-ONLY Master Answer Key Oracle Vault + Per-Record Masked Edge Oracle
+const ansStat = sealVault('_answers', ANSWER_ORACLE, true);
 console.log(`  ✓ _answers.fptv (Server-ONLY Answer Key Oracle · ${ansStat.rawKB}KB -> ${ansStat.encKB}KB)`);
-console.log('🛡️  All vaults sealed cleanly under vault_assets/*.fptv!');
+
+const maskedOracle = {};
+for (const [code, map] of Object.entries(ANSWER_ORACLE.portal)) {
+  for (const [id, rec] of Object.entries(map)) {
+    const k = `P:${code}:${id}`;
+    maskedOracle[k] = maskOracleEntry(k, rec);
+  }
+}
+for (const [id, rec] of Object.entries(ANSWER_ORACLE.toeic)) {
+  const k = `T:${id}`;
+  maskedOracle[k] = maskOracleEntry(k, { ans: rec.ans, expVi: rec.expVi, trap: rec.trap || '' });
+}
+for (const [id, rec] of Object.entries(ANSWER_ORACLE.toeicSW)) {
+  const k = `TSW:${id}`;
+  maskedOracle[k] = maskOracleEntry(k, rec);
+}
+for (const [id, rec] of Object.entries(ANSWER_ORACLE.hskExams)) {
+  const k = `H:${id}`;
+  maskedOracle[k] = maskOracleEntry(k, rec);
+}
+const edgeOrc = sealEdgeShard('_edge_oracle', { entries: maskedOracle });
+console.log(`  ✓ assets/v/${edgeOrc.fname} (Origin-Locked Masked Edge Oracle · ${Object.keys(maskedOracle).length} sealed entries · ${edgeOrc.encKB}KB)`);
+console.log('🛡️  All Server (.fptv) & Origin-Locked Edge (.bin) vaults sealed cleanly!');
