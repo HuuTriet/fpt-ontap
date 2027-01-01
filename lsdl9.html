@@ -16,7 +16,7 @@
     html:not([data-theme="light"]) body[data-branch="dia"]{--accent-txt:#5FE394}
   }
   /* Timeline horizontal */
-  .tl-wrap{overflow-x:auto;padding:18px 8px 20px;border:2.5px solid var(--ink);background:var(--surface);box-shadow:5px 5px 0 var(--accent)}
+  .tl-wrap{overflow-x:auto;padding:18px 12px 20px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow-sm)}
   .tl-track{display:flex;gap:12px;min-width:max-content;position:relative;padding-top:16px}
   .tl-track::before{content:"";position:absolute;left:16px;right:16px;top:30px;height:4px;background:linear-gradient(90deg,#C0392B 0%,#D35400 45%,#8E44AD 100%)}
   .tl-node{width:170px;flex:none;display:flex;flex-direction:column;align-items:center;text-align:center;cursor:pointer;position:relative}
@@ -35,7 +35,7 @@
   /* Map layout */
   .map-grid{display:grid;gap:16px}
   @media(min-width:900px){.map-grid{grid-template-columns:1.15fr 1fr;align-items:start}}
-  .vn-map-box{background:var(--surface);border:2.5px solid var(--ink);box-shadow:5px 5px 0 var(--accent);padding:10px;border-radius:var(--r-md)}
+  .vn-map-box{background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-md);padding:12px;border-radius:var(--r-lg)}
   .vn-map-box svg{width:100%;height:auto;display:block;border-radius:8px;background:#DCEFFA}
   .map-pin{cursor:pointer;outline:none}
   .map-pin .pin-dot{transition:transform .15s;transform-box:fill-box;transform-origin:center}

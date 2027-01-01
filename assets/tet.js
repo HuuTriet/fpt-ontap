@@ -11,7 +11,7 @@
   const KEY = 'fpt-ontap:tet2027';
   const DEFAULT_ST = {
     preset: 'xuan', // xuan | giaothua | khaibut | focus
-    sparkles: true,
+    sparkles: false,
     minimized: false,
     songIdx: 0,
     lixiIdx: -1
@@ -32,120 +32,114 @@
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  /* ---------- 1. SCOPED EDITORIAL TẾT CSS ---------- */
+  /* ---------- 1. SCOPED EDITORIAL TẾT CSS (QUIET LUXURY) ---------- */
   const CSS = `
-  html.tet-on { --tet-red:#B91C1C; --tet-lacquer:#7F1D1D; --tet-gold:#D97706; --tet-champagne:#FDE68A; --tet-peach:#F472B6; --tet-jade:#059669; }
-  html[data-theme="dark"].tet-on { --tet-gold:#FBBF24; --tet-red:#EF4444; --tet-jade:#34D399; }
+  html.tet-on { --tet-red:#9E1B24; --tet-lacquer:#6E1118; --tet-gold:#B45309; --tet-champagne:#F3D999; --tet-peach:#F4A5AE; --tet-jade:#047857; }
+  html[data-theme="dark"].tet-on { --tet-gold:#EAB308; --tet-red:#EF4444; --tet-jade:#34D399; }
 
   #tetFxCv { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:940; display:block; }
+  html.tet-on .lp-particles { display:none!important; }
   html.tet-focus #tetFxCv, html.tet-focus .tet-garland, html.tet-focus .tet-hero-aura, html.tet-focus .tet-countdown-pill { display:none!important; }
 
-  /* Subtle Lacquer-Gold Sticky Navbar Trim */
+  /* Subtle Hairline Warm Gold Navbar Trim */
   html.tet-on .lp-nav, html.tet-on .top-bar, html.tet-on .cs-nav {
-    border-bottom-color: rgba(217,119,6,.36)!important;
-    box-shadow: 0 2px 14px rgba(185,28,28,.07), inset 0 -1px 0 rgba(253,230,138,.65)!important;
+    border-bottom-color: rgba(180,83,9,.18)!important;
+    box-shadow: 0 1px 12px rgba(15,23,42,.04), inset 0 -1px 0 rgba(243,217,153,.35)!important;
   }
 
-  /* Interactive Hero Silk Lanterns + Apricot Garland */
-  .tet-garland { position:relative; width:100%; max-width:100%; height:36px; overflow:hidden; pointer-events:none; z-index:6; margin-bottom:-34px; }
-  .hero .tet-garland, .cs-hero .tet-garland { margin-bottom:-10px; }
-  .tet-garland svg { width:100%; height:36px; display:block; overflow:hidden; }
+  /* Minimal Editorial Corner Silk Lantern Accent (zero text overlap) */
+  .tet-garland { position:absolute; top:0; right:clamp(16px,4vw,48px); width:112px; height:64px; overflow:visible; pointer-events:none; z-index:3; opacity:.88; }
+  .tet-garland svg { width:100%; height:100%; display:block; overflow:visible; }
+  @media(max-width:640px){ .tet-garland { width:76px; height:44px; right:10px; opacity:.72; } }
   html.tet-on .hero > *:not(.tet-hero-aura):not(.hero-grid):not(.hero-svg-bg):not(.tet-garland),
   html.tet-on .lp-hero > *:not(.tet-hero-aura):not(.lp-mesh):not(.lp-spot):not(.lp-particles):not(.tet-garland),
   html.tet-on .cs-hero > .cs-hero-in { position:relative; z-index:2; }
 
-  .tet-lantern { pointer-events:auto; cursor:pointer; transform-box:fill-box; transform-origin:50% 0%; transition:filter .2s; }
-  .tet-lantern:hover { filter:brightness(1.22) drop-shadow(0 0 8px rgba(251,191,36,.8)); }
-  .tet-lantern.swing { animation:tetSwing 1.5s cubic-bezier(.36,.07,.19,.97) both; }
-  .tet-lan-glow { animation:tetLanGlow 3s ease-in-out infinite alternate; }
-  @keyframes tetSwing { 0%{transform:rotate(0)} 20%{transform:rotate(14deg)} 45%{transform:rotate(-11deg)} 70%{transform:rotate(6deg)} 88%{transform:rotate(-3deg)} 100%{transform:rotate(0)} }
-  @keyframes tetLanGlow { from{opacity:.82} to{opacity:1} }
+  .tet-lantern { pointer-events:auto; cursor:pointer; transform-box:fill-box; transform-origin:50% 0%; transition:filter .25s ease; }
+  .tet-lantern:hover { filter:brightness(1.15) drop-shadow(0 0 6px rgba(243,217,153,.6)); }
+  .tet-lantern.swing { animation:tetSwing 1.8s cubic-bezier(.36,.07,.19,.97) both; }
+  .tet-lan-glow { animation:tetLanGlow 4s ease-in-out infinite alternate; }
+  @keyframes tetSwing { 0%{transform:rotate(0)} 20%{transform:rotate(10deg)} 45%{transform:rotate(-8deg)} 70%{transform:rotate(4deg)} 88%{transform:rotate(-2deg)} 100%{transform:rotate(0)} }
+  @keyframes tetLanGlow { from{opacity:.85} to{opacity:1} }
 
-  /* Hero Warm Spring Sunrise + Gold Sparkles Backdrop */
-  .tet-hero-aura { position:absolute; inset:0; pointer-events:none; z-index:0; overflow:hidden; opacity:0; transition:opacity .5s ease; }
+  /* Subtle Whisper-Warm Spring Hero Aura */
+  .tet-hero-aura { position:absolute; inset:0; pointer-events:none; z-index:0; overflow:hidden; opacity:0; transition:opacity .6s ease; }
   html.tet-on .tet-hero-aura { opacity:1; }
   .tet-aura-ribbon {
-    position:absolute; inset:-22% -12%;
+    position:absolute; inset:-18% -10%;
     background:
-      radial-gradient(48% 55% at 16% 22%, rgba(251,191,36,.18), transparent 68%),
-      radial-gradient(44% 52% at 84% 20%, rgba(244,63,94,.16), transparent 68%),
-      radial-gradient(42% 48% at 52% 86%, rgba(16,185,129,.12), transparent 70%);
-    filter:blur(26px); animation:tetAurora 20s ease-in-out infinite alternate; will-change:transform;
+      radial-gradient(44% 50% at 86% 14%, rgba(217,119,6,.07), transparent 70%),
+      radial-gradient(40% 48% at 14% 84%, rgba(158,27,36,.05), transparent 70%);
+    filter:blur(32px); animation:tetAurora 28s ease-in-out infinite alternate; will-change:transform;
   }
   html.tet-giaothua .tet-aura-ribbon {
     background:
-      radial-gradient(52% 58% at 22% 24%, rgba(239,68,68,.24), transparent 68%),
-      radial-gradient(48% 54% at 78% 18%, rgba(250,204,21,.28), transparent 68%),
-      radial-gradient(46% 50% at 50% 82%, rgba(244,114,182,.18), transparent 70%);
+      radial-gradient(48% 54% at 82% 16%, rgba(217,119,6,.12), transparent 70%),
+      radial-gradient(44% 50% at 18% 82%, rgba(185,28,28,.10), transparent 70%);
   }
   html.tet-khaibut .tet-aura-ribbon {
     background:
-      radial-gradient(50% 56% at 25% 25%, rgba(253,230,138,.20), transparent 68%),
-      radial-gradient(44% 50% at 80% 24%, rgba(5,150,105,.15), transparent 68%);
+      radial-gradient(44% 50% at 80% 18%, rgba(217,119,6,.05), transparent 72%);
   }
-  @keyframes tetAurora { from{transform:translate3d(-3%,-2%,0) scale(1)} to{transform:translate3d(4%,3%,0) scale(1.06)} }
+  @keyframes tetAurora { from{transform:translate3d(-2%,-1%,0) scale(1)} to{transform:translate3d(2%,2%,0) scale(1.03)} }
 
   .tet-sparks { position:absolute; inset:0; background-image:
-    radial-gradient(1.8px 1.8px at 14% 28%, rgba(253,230,138,.88), transparent),
-    radial-gradient(2.2px 2.2px at 28% 64%, rgba(251,191,36,.85), transparent),
-    radial-gradient(1.6px 1.6px at 46% 18%, rgba(255,255,255,.78), transparent),
-    radial-gradient(2px 2px at 68% 42%, rgba(253,164,175,.85), transparent),
-    radial-gradient(1.8px 1.8px at 84% 72%, rgba(253,230,138,.88), transparent),
-    radial-gradient(2px 2px at 92% 24%, rgba(251,191,36,.85), transparent);
-    opacity:.68; animation:tetTwinkle 3.8s ease-in-out infinite alternate;
+    radial-gradient(1.4px 1.4px at 84% 22%, rgba(243,217,153,.55), transparent),
+    radial-gradient(1.6px 1.6px at 90% 46%, rgba(217,119,6,.45), transparent);
+    opacity:.45; animation:tetTwinkle 5s ease-in-out infinite alternate;
   }
-  @keyframes tetTwinkle { from{opacity:.4} to{opacity:.9} }
+  @keyframes tetTwinkle { from{opacity:.25} to{opacity:.6} }
 
-  /* Portal Tết Đinh Mùi 2027 Countdown Pill */
+  /* Refined Editorial Tết Countdown Chip */
   .tet-countdown-pill {
-    display:inline-flex; flex-wrap:wrap; align-items:center; gap:4px 8px; max-width:100%; padding:5px 14px; margin-bottom:12px;
-    border-radius:999px; font-size:.78rem; font-weight:700; letter-spacing:.01em; text-align:left;
-    background:linear-gradient(135deg, rgba(254,242,242,.95), rgba(254,249,195,.95));
-    border:1.5px solid rgba(217,119,6,.62); color:#991B1B;
-    box-shadow:0 4px 16px rgba(185,28,28,.12), inset 0 1px 0 rgba(255,255,255,.8); cursor:pointer; transition:transform .2s, box-shadow .2s;
+    display:inline-flex; flex-wrap:wrap; align-items:center; gap:4px 8px; max-width:100%; padding:5px 13px; margin-bottom:14px;
+    border-radius:999px; font-size:.76rem; font-weight:600; letter-spacing:.01em; text-align:left;
+    background:rgba(255,253,248,.92); border:1px solid rgba(180,83,9,.28); color:#7F1D1D;
+    box-shadow:0 2px 8px rgba(15,23,42,.04); cursor:pointer; transition:transform .2s, box-shadow .2s, border-color .2s;
   }
-  .tet-countdown-pill:hover { transform:translateY(-2px); box-shadow:0 8px 22px rgba(217,119,6,.26); }
-  .tet-countdown-pill b { color:#B45309; }
+  .tet-countdown-pill:hover { transform:translateY(-1px); border-color:rgba(180,83,9,.52); box-shadow:0 6px 16px rgba(180,83,9,.10); }
+  .tet-countdown-pill b { color:#B45309; font-weight:700; }
   html[data-theme="dark"] .tet-countdown-pill {
-    background:linear-gradient(135deg, rgba(127,29,29,.52), rgba(146,64,14,.46));
-    color:#FEF08A; border-color:rgba(251,191,36,.52);
+    background:rgba(30,22,20,.78); color:#FDE68A; border-color:rgba(234,179,8,.30);
   }
-  html[data-theme="dark"] .tet-countdown-pill b { color:#FDE047; }
+  html[data-theme="dark"] .tet-countdown-pill b { color:#FBBF24; }
 
-  /* Subtle Spring Lacquer Sheen on Cards */
+  /* Subtle Warm Hover Border on Cards */
   html.tet-on .pf-card[data-status="available"]:hover,
   html.tet-on .card:hover {
-    box-shadow: 0 12px 28px rgba(185,28,28,.10), 0 0 0 1.5px rgba(217,119,6,.48);
+    border-color: rgba(180,83,9,.28);
   }
 
-  /* Floating Frosted Lacquer-Gold Tết Control Dock */
+  /* Quiet Luxury Monochrome Frosted Dock */
   #tetDock {
     position:fixed; left:14px; bottom:max(14px, env(safe-area-inset-bottom)); z-index:970;
-    display:flex; align-items:center; gap:4px; padding:5px 7px; border-radius:999px;
-    background:rgba(255,251,242,.90); -webkit-backdrop-filter:blur(14px) saturate(150%); backdrop-filter:blur(14px) saturate(150%);
-    border:1.5px solid rgba(217,119,6,.55); box-shadow:0 8px 28px rgba(127,29,29,.18), 0 0 0 1px rgba(255,255,255,.6) inset;
-    color:#450A0A; font-family:inherit; max-width:calc(100vw - 84px); transition:transform .22s ease, opacity .22s ease;
+    display:flex; align-items:center; gap:3px; padding:4px 6px; border-radius:999px;
+    background:rgba(255,255,255,.84); -webkit-backdrop-filter:blur(16px) saturate(140%); backdrop-filter:blur(16px) saturate(140%);
+    border:1px solid rgba(15,23,42,.10); box-shadow:0 6px 24px -4px rgba(15,23,42,.12), 0 1px 3px rgba(15,23,42,.06);
+    color:#0F172A; font-family:inherit; max-width:calc(100vw - 84px); transition:transform .22s ease, opacity .22s ease;
   }
   html[data-theme="dark"] #tetDock {
-    background:rgba(30,14,18,.90); color:#FEF3C7; border-color:rgba(251,191,36,.48);
-    box-shadow:0 10px 30px rgba(0,0,0,.5);
+    background:rgba(15,23,42,.86); color:#F1F5F9; border-color:rgba(255,255,255,.12);
+    box-shadow:0 8px 28px rgba(0,0,0,.45);
   }
   @media (prefers-color-scheme:dark) { html:not([data-theme="light"]) #tetDock {
-    background:rgba(30,14,18,.90); color:#FEF3C7; border-color:rgba(251,191,36,.48);
-    box-shadow:0 10px 30px rgba(0,0,0,.5);
+    background:rgba(15,23,42,.86); color:#F1F5F9; border-color:rgba(255,255,255,.12);
+    box-shadow:0 8px 28px rgba(0,0,0,.45);
   }}
   #tetDock.min { padding:4px; }
   #tetDock.min .tet-dock-ext { display:none!important; }
   .tet-btn {
     display:inline-flex; align-items:center; gap:4px; padding:5px 9px; border-radius:999px; border:none;
-    background:transparent; color:inherit; font-size:.77rem; font-weight:700; cursor:pointer; white-space:nowrap;
-    transition:background .15s, transform .12s;
+    background:transparent; color:inherit; font-size:.75rem; font-weight:600; cursor:pointer; white-space:nowrap;
+    transition:background .15s, color .15s, transform .12s;
   }
-  .tet-btn:hover { background:rgba(217,119,6,.14); }
-  .tet-btn:active { transform:scale(.94); }
-  .tet-btn.on { background:linear-gradient(135deg,#B91C1C,#DC2626); color:#FEF08A; box-shadow:0 2px 8px rgba(185,28,28,.34); }
-  .tet-btn.gold { background:linear-gradient(135deg,#FEF08A,#FBBF24); color:#7F1D1D; box-shadow:0 2px 8px rgba(217,119,6,.25); }
-  .tet-btn-main { width:30px; height:30px; padding:0; justify-content:center; border-radius:50%; background:linear-gradient(135deg,#B91C1C,#991B1B); color:#FEF08A; font-size:.96rem; box-shadow:0 2px 10px rgba(185,28,28,.42); border:1px solid rgba(253,230,138,.65); }
+  .tet-btn:hover { background:rgba(15,23,42,.06); }
+  html[data-theme="dark"] .tet-btn:hover { background:rgba(255,255,255,.08); }
+  .tet-btn:active { transform:scale(.95); }
+  .tet-btn.on { background:#7F1D1D; color:#FEF3C7; }
+  .tet-btn.gold { background:rgba(180,83,9,.10); color:#92400E; border:1px solid rgba(180,83,9,.22); }
+  html[data-theme="dark"] .tet-btn.gold { background:rgba(234,179,8,.16); color:#FDE68A; border-color:rgba(234,179,8,.28); }
+  .tet-btn-main { width:28px; height:28px; padding:0; justify-content:center; border-radius:50%; background:#9E1B24; color:#FEF3C7; font-size:.88rem; border:1px solid rgba(243,217,153,.45); }
   @media(max-width:480px){ .tet-hide-xs { display:none; } .tet-btn { padding:5px 7px; font-size:.74rem; } }
 
   /* Music Equalizer */
@@ -163,36 +157,36 @@
   }
   #tetModal[hidden] { display:none!important; }
   .tet-dialog {
-    width:min(550px, 100%); max-height:90vh; overflow:auto; border-radius:22px; padding:22px;
-    background:linear-gradient(160deg,#FFFDF7 0%,#FEF3C7 100%); color:#450A0A;
-    border:2px solid rgba(217,119,6,.65); box-shadow:0 24px 64px rgba(0,0,0,.42); position:relative;
+    width:min(540px, 100%); max-height:90vh; overflow:auto; border-radius:20px; padding:24px;
+    background:#FDFBF7; color:#0F172A;
+    border:1px solid rgba(15,23,42,.12); box-shadow:0 24px 64px -12px rgba(15,23,42,.28); position:relative;
   }
   html[data-theme="dark"] .tet-dialog {
-    background:linear-gradient(160deg,#1F0B10 0%,#2B1116 100%); color:#FEF3C7;
-    border-color:rgba(251,191,36,.52);
+    background:#111827; color:#F1F5F9;
+    border-color:rgba(255,255,255,.12);
   }
   .tet-d-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; }
-  .tet-d-title { font-weight:800; font-size:1.08rem; display:flex; align-items:center; gap:8px; }
-  .tet-d-close { width:32px; height:32px; border-radius:50%; border:1px solid rgba(217,119,6,.45); display:grid; place-items:center; font-weight:800; cursor:pointer; background:transparent; color:inherit; }
-  .tet-d-close:hover { background:rgba(185,28,28,.16); color:#DC2626; }
-  .tet-sec-lbl { font-size:.75rem; font-weight:800; text-transform:uppercase; letter-spacing:.08em; opacity:.75; margin:14px 0 8px; }
+  .tet-d-title { font-weight:800; font-size:1.05rem; display:flex; align-items:center; gap:8px; letter-spacing:-.01em; }
+  .tet-d-close { width:32px; height:32px; border-radius:50%; border:1px solid rgba(15,23,42,.12); display:grid; place-items:center; font-weight:700; cursor:pointer; background:transparent; color:inherit; }
+  .tet-d-close:hover { background:rgba(158,27,36,.08); color:#9E1B24; }
+  .tet-sec-lbl { font-size:.73rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; opacity:.65; margin:16px 0 8px; }
   .tet-presets { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
   @media(max-width:440px){ .tet-presets { grid-template-columns:1fr; } }
   .tet-pre-card {
-    text-align:left; padding:10px 12px; border-radius:14px; border:1.5px solid rgba(217,119,6,.32);
-    background:rgba(255,255,255,.55); cursor:pointer; transition:all .16s; color:inherit; font-family:inherit;
+    text-align:left; padding:11px 13px; border-radius:14px; border:1px solid rgba(15,23,42,.10);
+    background:#FFFFFF; cursor:pointer; transition:all .16s; color:inherit; font-family:inherit;
   }
-  html[data-theme="dark"] .tet-pre-card { background:rgba(255,255,255,.06); }
-  .tet-pre-card:hover { border-color:#D97706; transform:translateY(-1px); }
-  .tet-pre-card.on { border-color:#B91C1C; background:linear-gradient(135deg,rgba(185,28,28,.14),rgba(251,191,36,.20)); }
-  .tet-pre-card b { display:block; font-size:.86rem; }
-  .tet-pre-card small { display:block; font-size:.74rem; opacity:.8; margin-top:2px; }
+  html[data-theme="dark"] .tet-pre-card { background:rgba(255,255,255,.04); border-color:rgba(255,255,255,.10); }
+  .tet-pre-card:hover { border-color:#B45309; transform:translateY(-1px); }
+  .tet-pre-card.on { border-color:#9E1B24; background:rgba(158,27,36,.05); box-shadow:inset 0 0 0 1px rgba(158,27,36,.2); }
+  .tet-pre-card b { display:block; font-size:.85rem; }
+  .tet-pre-card small { display:block; font-size:.73rem; opacity:.72; margin-top:2px; }
 
   /* Interactive Bao Lì Xì Khai Bút */
   .tet-lixi-stage {
-    margin-top:8px; border-radius:18px; padding:18px 16px; text-align:center; position:relative; overflow:hidden;
-    background:radial-gradient(circle at 50% 20%, #B91C1C 0%, #7F1D1D 72%, #450A0A 100%); color:#FEF3C7;
-    border:1.5px solid rgba(253,230,138,.62); box-shadow:inset 0 0 36px rgba(251,191,36,.20);
+    margin-top:8px; border-radius:16px; padding:20px 16px; text-align:center; position:relative; overflow:hidden;
+    background:linear-gradient(155deg, #6E1118 0%, #4A0D13 100%); color:#FEF3C7;
+    border:1px solid rgba(243,217,153,.35); box-shadow:inset 0 0 40px rgba(0,0,0,.22);
   }
   .tet-lixi-env {
     width:96px; height:126px; margin:0 auto 12px; border-radius:14px; position:relative;
@@ -376,7 +370,7 @@
     const tetDay = new Date(2027, 1, 6); // 06/02/2027 = Mùng 1 Tết Đinh Mùi 2027
     const diffDays = Math.round((tetDay - todayMidnight) / 86400000);
     if (diffDays > 0 && diffDays <= 60) {
-      return `🏮 Xuân Đinh Mùi 2027 · <b>Còn ${diffDays} ngày tới Giao Thừa &amp; Mùng 1 (06/02)</b> · Khai Bút Bứt Phá!`;
+      return `🏮 Xuân Đinh Mùi 2027 · <b>Còn ${diffDays} ngày tới Tết (06/02)</b> · Khai Bút`;
     }
     if (diffDays <= 0 && diffDays >= -9) {
       return `🧧 Chúc Mừng Năm Mới <b>Đinh Mùi 2027</b> · An Khang – Khai Bút Đỗ Đạt!`;
@@ -390,27 +384,27 @@
 
   function targetPetalCount() {
     if (ST.preset === 'focus') return 0;
-    const base = Math.min(58, Math.max(20, Math.round(W / 24)));
-    return ST.preset === 'giaothua' ? Math.round(base * 1.45) : (ST.preset === 'khaibut' ? Math.round(base * 0.65) : base);
+    const base = Math.min(14, Math.max(6, Math.round(W / 105)));
+    return ST.preset === 'giaothua' ? Math.round(base * 1.4) : (ST.preset === 'khaibut' ? Math.max(5, Math.round(base * 0.5)) : base);
   }
 
   function makePetal(randomY) {
-    const isMai = Math.random() < 0.56; // 56% Hoa Mai vàng + 44% Hoa Đào hồng phai
+    const isMai = Math.random() < 0.54; // Hoa Mai vàng dịu + Hoa Đào hồng phớt
     const layer = Math.random();
     return {
       x: Math.random() * W,
-      y: randomY ? Math.random() * H : -20 - Math.random() * 40,
-      size: 4.5 + layer * 5.2,
-      vy: (0.48 + layer * 1.05) * (ST.preset === 'giaothua' ? 1.2 : 1),
-      vx: (Math.random() - 0.5) * 0.45,
+      y: randomY ? Math.random() * H : -18 - Math.random() * 50,
+      size: 3.4 + layer * 3.8,
+      vy: (0.22 + layer * 0.42) * (ST.preset === 'giaothua' ? 1.15 : 1),
+      vx: (Math.random() - 0.5) * 0.25,
       phase: Math.random() * Math.PI * 2,
       rot: Math.random() * Math.PI * 2,
-      rotSp: (Math.random() - 0.5) * 0.032,
+      rotSp: (Math.random() - 0.5) * 0.016,
       tilt: Math.random() * Math.PI * 2,
-      tiltSp: 0.02 + Math.random() * 0.035,
-      alpha: 0.58 + layer * 0.36,
+      tiltSp: 0.012 + Math.random() * 0.02,
+      alpha: 0.24 + layer * 0.26,
       isMai,
-      fullFlower: layer > 0.72 // Near-layer renders full 5-petal blossom!
+      fullFlower: layer > 0.88 // Sparse subtle 5-petal silk blossom
     };
   }
 
@@ -433,37 +427,30 @@
 
   function drawBlossom(ctx, p) {
     const r = p.size;
-    const petalFill = p.isMai ? '#FBBF24' : '#FDA4AF';
-    const petalEdge = p.isMai ? '#D97706' : '#E11D48';
+    const petalFill = p.isMai ? 'rgba(245, 158, 11, 0.82)' : 'rgba(251, 164, 178, 0.84)';
     const coreFill = p.isMai ? '#B45309' : '#BE123C';
 
     ctx.fillStyle = petalFill;
-    ctx.strokeStyle = petalEdge;
-    ctx.lineWidth = 0.7;
 
     if (p.fullFlower) {
-      // Full 5-petal Vietnamese Hoa Mai / Hoa Đào blossom
       for (let i = 0; i < 5; i++) {
         ctx.save();
         ctx.rotate((i * Math.PI * 2) / 5);
         ctx.beginPath();
-        ctx.ellipse(0, -r * 0.62, r * 0.36, r * 0.55, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, -r * 0.58, r * 0.34, r * 0.52, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.stroke();
         ctx.restore();
       }
       ctx.beginPath();
-      ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2);
+      ctx.arc(0, 0, r * 0.18, 0, Math.PI * 2);
       ctx.fillStyle = coreFill;
       ctx.fill();
     } else {
-      // Single gracefully fluttering petal
       ctx.beginPath();
-      ctx.moveTo(0, -r * 0.7);
-      ctx.bezierCurveTo(r * 0.6, -r * 0.3, r * 0.5, r * 0.6, 0, r * 0.75);
-      ctx.bezierCurveTo(-r * 0.5, r * 0.6, -r * 0.6, -r * 0.3, 0, -r * 0.7);
+      ctx.moveTo(0, -r * 0.65);
+      ctx.bezierCurveTo(r * 0.56, -r * 0.25, r * 0.46, r * 0.55, 0, r * 0.72);
+      ctx.bezierCurveTo(-r * 0.46, r * 0.55, -r * 0.56, -r * 0.25, 0, -r * 0.65);
       ctx.fill();
-      ctx.stroke();
     }
   }
 
@@ -585,29 +572,27 @@
     }
   }
 
-  /* ---------- 5. INTERACTIVE HERO RED SILK LANTERN GARLAND ---------- */
-  function buildLanternHTML(widthPx) {
-    const WBOX = Math.max(320, Math.round(widthPx || W || 1024));
-    const n = Math.max(5, Math.min(18, Math.round(WBOX / 85)));
-    let wires = '', lanterns = '';
-    for (let i = 0; i < n; i++) {
-      const x1 = (i * WBOX) / n, x2 = ((i + 1) * WBOX) / n, mx = (x1 + x2) / 2;
-      wires += `M ${x1.toFixed(1)} 2 Q ${mx.toFixed(1)} 11 ${x2.toFixed(1)} 2 `;
-      const cx = mx.toFixed(1), isAlt = i % 2 === 0;
-      const bodyCol = isAlt ? '#DC2626' : '#E11D48';
-      lanterns += `<g class="tet-lantern" data-li="${i}">
-        <line x1="${cx}" y1="6.5" x2="${cx}" y2="11" stroke="#FBBF24" stroke-width="1.3"/>
-        <rect x="${(mx - 3).toFixed(1)}" y="11" width="6" height="2" rx=".8" fill="#FBBF24"/>
-        <ellipse class="tet-lan-glow" cx="${cx}" cy="19.5" rx="6.5" ry="7.2" fill="${bodyCol}" stroke="#FDE68A" stroke-width="1.1" style="animation-delay:${(i * 0.25).toFixed(2)}s"/>
-        <line x1="${cx}" y1="12.5" x2="${cx}" y2="26.5" stroke="#FDE68A" stroke-width=".6" opacity=".6"/>
-        <rect x="${(mx - 2.6).toFixed(1)}" y="26.2" width="5.2" height="1.8" rx=".7" fill="#FBBF24"/>
-        <line x1="${cx}" y1="28" x2="${cx}" y2="34" stroke="#F59E0B" stroke-width="1.4" stroke-linecap="round"/>
+  /* ---------- 5. EDITORIAL CORNER SILK LANTERN ACCENT ---------- */
+  function buildLanternHTML() {
+    const items = [
+      { x: 24, y: 36, s: 1, col: '#9E1B24', i: 0 },
+      { x: 64, y: 26, s: 0.84, col: '#B91C1C', i: 1 },
+      { x: 96, y: 42, s: 0.72, col: '#9E1B24', i: 2 }
+    ];
+    const lanterns = items.map(it => {
+      const rx = (8 * it.s).toFixed(1), ry = (9.5 * it.s).toFixed(1), cy = (it.y).toFixed(1);
+      return `<g class="tet-lantern" data-li="${it.i}">
+        <line x1="${it.x}" y1="0" x2="${it.x}" y2="${(it.y - ry).toFixed(1)}" stroke="rgba(217,119,6,.55)" stroke-width="1"/>
+        <rect x="${(it.x - 4 * it.s).toFixed(1)}" y="${(it.y - ry - 1.5).toFixed(1)}" width="${(8 * it.s).toFixed(1)}" height="2" rx=".8" fill="#D97706"/>
+        <ellipse class="tet-lan-glow" cx="${it.x}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${it.col}" stroke="#F3D999" stroke-width="0.9" style="animation-delay:${(it.i * 0.45).toFixed(2)}s"/>
+        <line x1="${it.x}" y1="${(it.y - ry + 2).toFixed(1)}" x2="${it.x}" y2="${(it.y + +ry - 2).toFixed(1)}" stroke="rgba(243,217,153,.42)" stroke-width=".6"/>
+        <rect x="${(it.x - 3.2 * it.s).toFixed(1)}" y="${(it.y + +ry - .5).toFixed(1)}" width="${(6.4 * it.s).toFixed(1)}" height="1.8" rx=".7" fill="#D97706"/>
+        <line x1="${it.x}" y1="${(it.y + +ry + 1.3).toFixed(1)}" x2="${it.x}" y2="${(it.y + +ry + 11 * it.s).toFixed(1)}" stroke="#D97706" stroke-width="1" stroke-linecap="round" opacity=".82"/>
       </g>`;
-    }
+    }).join('');
     return `<div class="tet-garland" aria-hidden="true">
-      <svg viewBox="0 0 ${WBOX} 36" preserveAspectRatio="none">
-        <path d="${wires}" fill="none" stroke="#B45309" stroke-width="2.4" stroke-linecap="round" opacity=".82"/>
-        <path d="${wires}" fill="none" stroke="#FDE68A" stroke-width=".9" stroke-dasharray="4 5" opacity=".75"/>
+      <svg viewBox="0 0 112 64">
+        <path d="M 8 0 Q 60 12 108 0" fill="none" stroke="rgba(180,83,9,.28)" stroke-width="1.2"/>
         ${lanterns}
       </svg>
     </div>`;
@@ -643,17 +628,9 @@
         heroEl.insertBefore(au, heroEl.firstChild);
       }
       const prevGar = heroEl.querySelector('.tet-garland');
-      const heroW = heroEl.clientWidth || W;
       if (!prevGar) {
-        heroEl.insertAdjacentHTML('afterbegin', buildLanternHTML(heroW));
-        const g = heroEl.querySelector('.tet-garland');
-        if (g) g.dataset.w = String(heroW);
-        wireLanterns(g);
-      } else if (prevGar.dataset.w !== String(heroW)) {
-        prevGar.outerHTML = buildLanternHTML(heroW);
-        const curGar = heroEl.querySelector('.tet-garland');
-        if (curGar) curGar.dataset.w = String(heroW);
-        wireLanterns(curGar);
+        heroEl.insertAdjacentHTML('afterbegin', buildLanternHTML());
+        wireLanterns(heroEl.querySelector('.tet-garland'));
       }
     });
 
@@ -742,10 +719,10 @@
     function paint() {
       root.hidden = false;
       const presets = [
-        ['xuan', '🌸 Xuân Rực Rỡ (Mặc định)', 'Hoa Mai vàng & Hoa Đào hồng rơi 60fps + Đèn lồng'],
-        ['giaothua', '🎆 Đêm Giao Thừa', 'Mưa hoa rực rỡ + Ánh đèn lồng & Cực quang ấm'],
-        ['khaibut', '🖋️ Khai Bút Thanh Tịnh', 'Cánh hoa thưa nhẹ nhàng tập trung ôn luyện'],
-        ['focus', '🪷 Tập trung Thi cử', 'Tạm tắt toàn bộ hiệu ứng hoa khi làm đề thi']
+        ['xuan', '🌸 Xuân Thanh Lịch (Mặc định)', 'Cánh hoa Mai & Đào thưa nhẹ, dịu mắt + Đèn lồng góc'],
+        ['giaothua', '✨ Đêm Giao Thừa', 'Nhịp hoa ấm áp + Ánh sắc lễ hội trang nhã'],
+        ['khaibut', '🖋️ Khai Bút Thanh Tịnh', 'Chế độ tối giản, vài cánh hoa tĩnh tâm ôn thi'],
+        ['focus', '🪷 Tập trung Tuyệt đối', 'Tạm ẩn toàn bộ hiệu ứng hoa khi giải đề']
       ];
       root.innerHTML = `<div class="tet-dialog" role="dialog" aria-modal="true" aria-label="Không Gian Tết Đinh Mùi 2027">
         <div class="tet-d-head">
