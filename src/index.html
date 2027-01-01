@@ -348,7 +348,12 @@ html.lp-reduce #pfGrid.lp-refiltering .pf-card{opacity:1 !important;transform:no
   .lp-nav-r{gap:2px}
   .lp-nav-r a{padding:0 7px;font-size:.74rem;min-height:28px}
 }
-@media(max-width:420px){ .lp-nav-r a[href="#pfGrid"]{display:none} }
+@media(max-width:440px){
+  .lp-nav-r a[href="#pfGrid"]{display:none}
+  .lp-nav-r .lp-xs-hide{display:none}
+  .lp-nav-r a{padding:0 6px;font-size:.73rem}
+  .lp-logo-svg{height:19px}
+}
 #pfGrid,[id="pfGrid"],#lpGridH,[aria-labelledby="lpGridH"],#lpFeatH,[id="lpFeatH"]{scroll-margin-top:56px}
 
 /* ---- HERO ---- */
@@ -1102,8 +1107,9 @@ html.lenis, html.lenis body { height: auto; }
       <span class="lp-tag">Dự án cá nhân</span>
       <nav class="lp-nav-r" aria-label="Liên kết">
         <a href="#pfGrid">Các môn</a>
-        <a href="hsk.html">HSK Tiếng Trung</a>
-        <a href="cau-chuyen.html">Câu chuyện FPT</a>
+        <a href="hsk.html">HSK<span class="lp-xs-hide"> Tiếng Trung</span></a>
+        <a href="toeic.html">TOEIC</a>
+        <a href="cau-chuyen.html">Câu chuyện<span class="lp-xs-hide"> FPT</span></a>
       </nav>
     </div>
   </header>
@@ -1671,16 +1677,16 @@ html.lenis, html.lenis body { height: auto; }
                   </a>
                 </li>
                 <li>
-                  <span class="lp-foot-link" style="opacity:.65;cursor:default">
-                    <span>Đề thi thử</span>
-                    <span class="lp-badge-soon tilt-l">sắp có</span>
-                  </span>
+                  <a class="lp-foot-link" href="toeic.html">
+                    <span>TOEIC 4 Kỹ năng (10–990)</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                  </a>
                 </li>
                 <li>
-                  <span class="lp-foot-link" style="opacity:.65;cursor:default">
-                    <span>Flashcard AI</span>
-                    <span class="lp-badge-soon tilt-r">sắp có</span>
-                  </span>
+                  <a class="lp-foot-link" href="hsk.html">
+                    <span>Tiếng Trung HSK 3.0</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                  </a>
                 </li>
               </ul>
             </div>
@@ -2608,7 +2614,9 @@ const SCHOOLS = [
   { key:'THCSLTK', badge:'THCS', name:'THCS Lý Thường Kiệt',
     sub:'Trường THCS Lý Thường Kiệt — Khối 9 · Ôn tập cuối kì I' },
   { key:'HSK', badge:'HSK 3.0', name:'Tiếng Trung HSK 3.0 (Giáo trình mới)',
-    sub:'Không gian học Tiếng Trung 9 cấp HSK 1–9 · 11.000 từ · 3.088 Hán tự · Phát âm Audio &amp; Ô Mễ' }
+    sub:'Không gian học Tiếng Trung 9 cấp HSK 1–9 · 11.000 từ · 3.088 Hán tự · Phát âm Audio &amp; Ô Mễ' },
+  { key:'TOEIC', badge:'TOEIC 990', name:'TOEIC 4 Kỹ năng Quốc tế (ETS L&amp;R · S&amp;W)',
+    sub:'600 từ vựng SM-2 · 90 câu Nghe Mỹ/Anh/Úc Part 1–4 · 80 câu Đọc Part 5–7 · Speaking &amp; Writing Q1–19 · Thi thử 10–990' }
 ];
 /* Ngăn cấp 2: KHỐI KIẾN THỨC theo khung chương trình đào tạo (đại cương → cơ sở → chuyên ngành). */
 const GROUPS = [
@@ -2620,6 +2628,8 @@ const GROUPS = [
   { key:'hsk-sc',  name:'HSK Sơ cấp (Nền tảng · Cấp 1–3)' },
   { key:'hsk-tc',  name:'HSK Trung cấp (Cấp 4–6)' },
   { key:'hsk-cc',  name:'HSK Cao cấp & Studio Toàn diện (Cấp 7–9 · Toàn hệ thống)' },
+  { key:'toeic-voc', name:'TOEIC Từ vựng, Ngữ pháp &amp; Chiến thuật' },
+  { key:'toeic-4kn', name:'TOEIC 4 Kỹ năng &amp; Thi thử 10–990' },
   { key:'khac',    name:'Môn khác' }
 ];
 /* Thêm môn = thêm 1 object: gán school (khớp SCHOOLS.key) + group (khớp GROUPS.key).
@@ -2736,7 +2746,31 @@ const SUBJECTS = [
   { code:'HSK-LAB', name:'5 Trò chơi & Thi thử HSK 1–9', fullName:'Đấu trường 5 Minigame Tiếng Trung & Phòng Thi thử phân cấp',
     school:'HSK', group:'hsk-cc', link:'hsk.html#games',
     description:'Săn Thanh điệu Audio, Chiết tự Bộ thủ, Ghép cặp Siêu tốc, Điền câu HSK, Blitz 60s & Phòng thi thử đồng hồ đếm ngược.',
-    status:'available', accent:'#0F766E', emoji:'🎮', iconKey:'lang', questionCount:5, gradient:['#0F766E','#6D28D9'] }
+    status:'available', accent:'#0F766E', emoji:'🎮', iconKey:'lang', questionCount:5, gradient:['#0F766E','#6D28D9'] },
+  { code:'TOEIC', name:'TOEIC 4 Kỹ năng — Tổng quan & Lộ trình 990', fullName:'TOEIC 4-Skill Studio (Listening, Reading, Speaking, Writing)',
+    school:'TOEIC', group:'toeic-voc', link:'toeic.html#overview',
+    description:'Cấu trúc ETS đầy đủ 200 câu L&amp;R (10–990), bảng quy đổi CEFR A1–C1, bộ mô phỏng điểm và chiến thuật tránh bẫy từng Part.',
+    status:'available', accent:'#991B1B', emoji:'🎯', iconKey:'lang', questionCount:189, gradient:['#991B1B','#D97706'] },
+  { code:'TOEIC-600', name:'600 Từ vựng Cốt lõi Doanh nghiệp (SM-2)', fullName:'Kho 600 Từ vựng TOEIC 12 Chủ đề Kinh doanh · Audio Mỹ/Anh/Úc & Anki',
+    school:'TOEIC', group:'toeic-voc', link:'toeic.html#vocab',
+    description:'50 từ/chủ đề × 12 chủ đề chuẩn ETS, IPA, Collocation, câu ví dụ, thẻ Flashcard lật SM-2 và xuất tệp Anki (.tsv).',
+    status:'available', accent:'#D97706', emoji:'📚', iconKey:'lang', questionCount:600, gradient:['#D97706','#B45309'] },
+  { code:'TOEIC-GR', name:'Ma trận Ngữ pháp & 16 Cặp từ Nhầm lẫn', fullName:'12 Chuyên đề Ngữ pháp Part 5–6 & Confusables Kinh điển ETS',
+    school:'TOEIC', group:'toeic-voc', link:'toeic.html#grammar',
+    description:'Công thức nhận diện nhanh 10 giây (Từ loại, Bị động, Đảo ngữ, Liên từ vs Giới từ) cùng 16 cặp từ bẫy dễ sai nhất.',
+    status:'available', accent:'#0651A0', emoji:'📐', iconKey:'lang', questionCount:12, gradient:['#0651A0','#008DDE'] },
+  { code:'TOEIC-L', name:'Luyện Nghe Listening Part 1–4 Đa Giọng', fullName:'90 Câu Listening ETS (Tranh Part 1 SVG · Part 2 · Hội thoại & Bảng Graphic)',
+    school:'TOEIC', group:'toeic-4kn', link:'toeic.html#listen',
+    description:'Chế độ Blind Mode giấu Script chuẩn phòng thi, giọng đọc Mỹ/Anh/Úc luân phiên và bài nghe kết hợp bảng biểu Part 3–4.',
+    status:'available', accent:'#0284C7', emoji:'🎧', iconKey:'lang', questionCount:90, gradient:['#0284C7','#0651A0'] },
+  { code:'TOEIC-R', name:'Luyện Đọc Reading Part 5–7 Đa Văn bản', fullName:'80 Câu Reading ETS (Part 5 Tốc độ · Part 6 · Đoạn đơn/Kép/Ba Part 7)',
+    school:'TOEIC', group:'toeic-4kn', link:'toeic.html#read',
+    description:'Chia đôi màn hình đối chiếu văn bản chuẩn ETS, gồm tin nhắn nhóm, email kép, hóa đơn và bài đọc chéo 3 đoạn văn.',
+    status:'available', accent:'#047857', emoji:'📖', iconKey:'lang', questionCount:80, gradient:['#047857','#53B848'] },
+  { code:'TOEIC-SW', name:'Xưởng Speaking Q1–11 & Writing Q1–8', fullName:'TOEIC Speaking & Writing Studio kèm Bấm giờ, Ghi âm Mic & Bài mẫu 200/200',
+    school:'TOEIC', group:'toeic-4kn', link:'toeic.html#sw',
+    description:'Bấm giờ Prep/Speak thực tế, tự ghi âm nghe lại, bộ đếm từ & kiểm tra từ khóa trực tiếp Q1–8 + 4 Game & Đề thi 10–990.',
+    status:'available', accent:'#6D28D9', emoji:'🗣️', iconKey:'lang', questionCount:79, gradient:['#6D28D9','#991B1B'] }
 ];
 
 let currentView='portal';
@@ -3778,7 +3812,7 @@ route();
 <script src="data/prm393.js"></script>
 <script src="data/smt1005.js"></script>
   <script src="data/smt1006.js"></script>
-<script src="assets/xmas.js" defer></script>
+<script src="assets/tet.js" defer></script>
 
 </body>
 </html>
