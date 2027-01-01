@@ -6,7 +6,7 @@
   'use strict';
 
   const C = global.TOEICCore;
-  const D = global.TOEIC_DATA;
+  const D = global.TOEIC_DATA = global.TOEIC_DATA || {};
   const esc = C.esc;
   const VIEWS = {};
   let activeCleanup = null;
@@ -138,10 +138,11 @@
   /* =====================================================================
      2. VOCABULARY 600 + SM-2 FLASHCARDS & DRILL
      ===================================================================== */
-  let vocTopic = 'all', vocBand = 'all', vocMode = 'list', vocQuery = '', fcIdx = 0, fcFlipped = false;
+  let vocTopic = 't01', vocBand = 'all', vocMode = 'list', vocQuery = '', fcIdx = 0, fcFlipped = false;
 
-  VIEWS.vocab = function (app) {
+  VIEWS.vocab = async function (app) {
     setCleanup(null);
+    await C.ensureVocabTopic(vocTopic);
     const all = C.allVocab();
     const list = all.filter(w => {
       if (vocTopic !== 'all' && w.topic !== vocTopic) return false;
@@ -381,17 +382,19 @@
           card.querySelectorAll('.p1-otxt').forEach((el, oi) => { el.textContent = item.opts[oi]; });
         };
         card.querySelector('.p1-rev').onclick = revealOpts;
-        card.querySelectorAll('.p1-opt').forEach(btn => btn.onclick = () => {
-          const pick = +btn.dataset.oi, ok = pick === item.ans;
+        card.querySelectorAll('.p1-opt').forEach(btn => btn.onclick = async () => {
+          const pick = +btn.dataset.oi;
+          card.querySelectorAll('.p1-opt').forEach(b => { b.disabled = true; });
+          const res = await global.FPTSecure.grade('toeic', { id: item.id, pick });
+          const ok = !!res.ok;
           revealOpts();
           card.querySelectorAll('.p1-opt').forEach((b, oi) => {
-            b.disabled = true;
-            if (oi === item.ans) b.classList.add('ok');
+            if (oi === res.ans) b.classList.add('ok');
             else if (b === btn && !ok) b.classList.add('bad');
           });
           C.markQResult(item.id, ok);
           C.sfx(ok ? 'ok' : 'bad');
-          card.querySelector('.p1-out').innerHTML = `<div class="exp-box"><b>${ok ? '✅ Chính xác!' : '❌ Chưa chính xác'} (Đáp án ${'ABCD'[item.ans]})</b><br>${esc(item.expVi)}<br><small style="color:var(--accent)">⚠️ ${esc(item.trap)}</small></div>`;
+          card.querySelector('.p1-out').innerHTML = `<div class="exp-box"><b>${ok ? '✅ Chính xác!' : '❌ Chưa chính xác'} (Đáp án ${'ABCD'[res.ans]})</b><br>${esc(res.expVi)}<br><small style="color:var(--accent)">⚠️ ${esc(res.trap)}</small></div>`;
         });
       });
     } else if (lisPart === 2) {
@@ -423,17 +426,19 @@
           card.querySelectorAll('.p2-otxt').forEach((el, oi) => { el.textContent = item.opts[oi]; });
         };
         card.querySelector('.p2-rev').onclick = revealP2;
-        card.querySelectorAll('.p2-opt').forEach(btn => btn.onclick = () => {
-          const pick = +btn.dataset.oi, ok = pick === item.ans;
+        card.querySelectorAll('.p2-opt').forEach(btn => btn.onclick = async () => {
+          const pick = +btn.dataset.oi;
+          card.querySelectorAll('.p2-opt').forEach(b => { b.disabled = true; });
+          const res = await global.FPTSecure.grade('toeic', { id: item.id, pick });
+          const ok = !!res.ok;
           revealP2();
           card.querySelectorAll('.p2-opt').forEach((b, oi) => {
-            b.disabled = true;
-            if (oi === item.ans) b.classList.add('ok');
+            if (oi === res.ans) b.classList.add('ok');
             else if (b === btn && !ok) b.classList.add('bad');
           });
           C.markQResult(item.id, ok);
           C.sfx(ok ? 'ok' : 'bad');
-          card.querySelector('.p2-out').innerHTML = `<div class="exp-box"><b>${ok ? '✅ Chuẩn xác!' : '❌ Dính bẫy rồi'} (${'ABC'[item.ans]})</b> — ${esc(item.expVi)}<br><small style="color:var(--accent)">⚠️ ${esc(item.trap)}</small></div>`;
+          card.querySelector('.p2-out').innerHTML = `<div class="exp-box"><b>${ok ? '✅ Chuẩn xác!' : '❌ Dính bẫy rồi'} (${'ABC'[res.ans]})</b> — ${esc(res.expVi)}<br><small style="color:var(--accent)">⚠️ ${esc(res.trap)}</small></div>`;
         });
       });
     } else {
@@ -479,16 +484,18 @@
         };
         card.querySelectorAll('[data-lqi]').forEach((qEl, qi) => {
           const q = set.qs[qi];
-          qEl.querySelectorAll('.ls-opt').forEach(btn => btn.onclick = () => {
-            const pick = +btn.dataset.oi, ok = pick === q.ans;
+          qEl.querySelectorAll('.ls-opt').forEach(btn => btn.onclick = async () => {
+            const pick = +btn.dataset.oi, qKey = q.id || `${set.id}_${qi}`;
+            qEl.querySelectorAll('.ls-opt').forEach(b => { b.disabled = true; });
+            const res = await global.FPTSecure.grade('toeic', { id: qKey, pick });
+            const ok = !!res.ok;
             qEl.querySelectorAll('.ls-opt').forEach((b, oi) => {
-              b.disabled = true;
-              if (oi === q.ans) b.classList.add('ok');
+              if (oi === res.ans) b.classList.add('ok');
               else if (b === btn && !ok) b.classList.add('bad');
             });
-            C.markQResult(`${set.id}_${qi}`, ok);
+            C.markQResult(qKey, ok);
             C.sfx(ok ? 'ok' : 'bad');
-            qEl.querySelector('.ls-out').innerHTML = `<div class="exp-box"><b>${ok?'✅ Đúng!':'❌ Sai'} (${'ABCD'[q.ans]})</b> — ${esc(q.expVi)}</div>`;
+            qEl.querySelector('.ls-out').innerHTML = `<div class="exp-box"><b>${ok?'✅ Đúng!':'❌ Sai'} (${'ABCD'[res.ans]})</b> — ${esc(res.expVi)}</div>`;
           });
         });
       });
@@ -544,17 +551,20 @@
       stage.querySelectorAll('#p5Filt button').forEach(b => b.onclick = () => { p5Filter = b.dataset.u; VIEWS.read(app); });
       stage.querySelectorAll('[data-p5]').forEach((card, i) => {
         const item = filtered[i];
-        card.querySelector('.p5-say').onclick = () => C.speak(item.q.replace('_____', item.opts[item.ans]));
-        card.querySelectorAll('.p5-opt').forEach(btn => btn.onclick = () => {
-          const pick = +btn.dataset.oi, ok = pick === item.ans;
+        card.querySelector('.p5-say').onclick = () => C.speak(item.ans !== undefined ? item.q.replace('_____', item.opts[item.ans]) : item.q.replace('_____', 'blank'));
+        card.querySelectorAll('.p5-opt').forEach(btn => btn.onclick = async () => {
+          const pick = +btn.dataset.oi;
+          card.querySelectorAll('.p5-opt').forEach(b => { b.disabled = true; });
+          const res = await global.FPTSecure.grade('toeic', { id: item.id, pick });
+          item.ans = res.ans;
+          const ok = !!res.ok;
           card.querySelectorAll('.p5-opt').forEach((b, oi) => {
-            b.disabled = true;
-            if (oi === item.ans) b.classList.add('ok');
+            if (oi === res.ans) b.classList.add('ok');
             else if (b === btn && !ok) b.classList.add('bad');
           });
           C.markQResult(item.id, ok);
           C.sfx(ok ? 'ok' : 'bad');
-          card.querySelector('.p5-out').innerHTML = `<div class="exp-box"><b>${ok?'✅ Đúng!':'❌ Sai'} (${'ABCD'[item.ans]}: ${esc(item.opts[item.ans])})</b><br>${esc(item.expVi)}</div>`;
+          card.querySelector('.p5-out').innerHTML = `<div class="exp-box"><b>${ok?'✅ Đúng!':'❌ Sai'} (${'ABCD'[res.ans]}: ${esc(item.opts[res.ans])})</b><br>${esc(res.expVi)}</div>`;
         });
       });
     } else if (readPart === 6) {
@@ -581,16 +591,18 @@
         const p = D.PART6[pIdx];
         card.querySelectorAll('[data-p6q]').forEach((qEl, qi) => {
           const q = p.qs[qi];
-          qEl.querySelectorAll('.p6-opt').forEach(btn => btn.onclick = () => {
-            const pick = +btn.dataset.oi, ok = pick === q.ans;
+          qEl.querySelectorAll('.p6-opt').forEach(btn => btn.onclick = async () => {
+            const pick = +btn.dataset.oi, qKey = q.id || `${p.id}_${qi}`;
+            qEl.querySelectorAll('.p6-opt').forEach(b => { b.disabled = true; });
+            const res = await global.FPTSecure.grade('toeic', { id: qKey, pick });
+            const ok = !!res.ok;
             qEl.querySelectorAll('.p6-opt').forEach((b, oi) => {
-              b.disabled = true;
-              if (oi === q.ans) b.classList.add('ok');
+              if (oi === res.ans) b.classList.add('ok');
               else if (b === btn && !ok) b.classList.add('bad');
             });
-            C.markQResult(`${p.id}_${qi}`, ok);
+            C.markQResult(qKey, ok);
             C.sfx(ok ? 'ok' : 'bad');
-            qEl.querySelector('.p6-out').innerHTML = `<div class="exp-box"><b>${ok?'✅ Chuẩn!':'❌ Nhầm rồi'} (${'ABCD'[q.ans]})</b> — ${esc(q.expVi)}</div>`;
+            qEl.querySelector('.p6-out').innerHTML = `<div class="exp-box"><b>${ok?'✅ Chuẩn!':'❌ Nhầm rồi'} (${'ABCD'[res.ans]})</b> — ${esc(res.expVi)}</div>`;
           });
         });
       });
@@ -618,16 +630,18 @@
         const p = D.PART7[pIdx];
         card.querySelectorAll('[data-p7q]').forEach((qEl, qi) => {
           const q = p.qs[qi];
-          qEl.querySelectorAll('.p7-opt').forEach(btn => btn.onclick = () => {
-            const pick = +btn.dataset.oi, ok = pick === q.ans;
+          qEl.querySelectorAll('.p7-opt').forEach(btn => btn.onclick = async () => {
+            const pick = +btn.dataset.oi, qKey = q.id || `${p.id}_${qi}`;
+            qEl.querySelectorAll('.p7-opt').forEach(b => { b.disabled = true; });
+            const res = await global.FPTSecure.grade('toeic', { id: qKey, pick });
+            const ok = !!res.ok;
             qEl.querySelectorAll('.p7-opt').forEach((b, oi) => {
-              b.disabled = true;
-              if (oi === q.ans) b.classList.add('ok');
+              if (oi === res.ans) b.classList.add('ok');
               else if (b === btn && !ok) b.classList.add('bad');
             });
-            C.markQResult(`${p.id}_${qi}`, ok);
+            C.markQResult(qKey, ok);
             C.sfx(ok ? 'ok' : 'bad');
-            qEl.querySelector('.p7-out').innerHTML = `<div class="exp-box"><b>${ok?'✅ Đúng!':'❌ Chưa chuẩn'} (${'ABCD'[q.ans]})</b> — ${esc(q.expVi)}</div>`;
+            qEl.querySelector('.p7-out').innerHTML = `<div class="exp-box"><b>${ok?'✅ Đúng!':'❌ Chưa chuẩn'} (${'ABCD'[res.ans]})</b> — ${esc(res.expVi)}</div>`;
           });
         });
       });
@@ -748,7 +762,7 @@
           <div id="spRecOut" style="margin-top:10px"></div>
           <div id="spSampleBox" hidden class="exp-box" style="margin-top:12px">
             <b>🌟 Bài mẫu chuẩn ETS (Điểm cao nhất):</b>
-            <div style="margin-top:6px;white-space:pre-line">${esc(task.sample || task.prompt)}</div>
+            <div id="spSampleTxt" style="margin-top:6px;white-space:pre-line"></div>
             <button type="button" class="btn sm blue" id="spPlayModel" style="margin-top:8px">🔊 Nghe giọng mẫu AI</button>
           </div>
         </div>`;
@@ -764,8 +778,14 @@
           C.speak(task.prompt, { accent: task.accent || 'US' });
         }
       };
-      document.getElementById('spShowSample').onclick = () => {
-        const bx = document.getElementById('spSampleBox'); bx.hidden = !bx.hidden;
+      document.getElementById('spShowSample').onclick = async () => {
+        const bx = document.getElementById('spSampleBox');
+        if (!task.sample) {
+          const res = await global.FPTSecure.reveal('toeic_sw', { id: 'S_' + task.qNum });
+          task.sample = res.sample || task.prompt;
+        }
+        document.getElementById('spSampleTxt').textContent = task.sample || task.prompt;
+        bx.hidden = !bx.hidden;
       };
       document.getElementById('spPlayModel').onclick = () => C.speak(task.sample || task.prompt, { accent: task.accent || 'US' });
 
@@ -850,7 +870,7 @@
               </div>
               <div id="wrSampleBox" hidden class="exp-box" style="margin-top:10px">
                 <b>🌟 Đáp án Mẫu chuẩn ETS:</b>
-                <div style="margin-top:6px;white-space:pre-line">${esc(task.sample)}</div>
+                <div id="wrSampleTxt" style="margin-top:6px;white-space:pre-line"></div>
                 <button type="button" class="btn sm blue" id="wrSpeakModel" style="margin-top:8px">🔊 Nghe đọc bài mẫu</button>
               </div>
             </div>
@@ -869,8 +889,14 @@
           badge.className = 'badge ' + (hit ? 'b-jade' : '');
         });
       };
-      document.getElementById('wrRevSample').onclick = () => {
-        const bx = document.getElementById('wrSampleBox'); bx.hidden = !bx.hidden; C.touchActivity(10);
+      document.getElementById('wrRevSample').onclick = async () => {
+        const bx = document.getElementById('wrSampleBox');
+        if (!task.sample) {
+          const res = await global.FPTSecure.reveal('toeic_sw', { id: 'W_' + task.qNum });
+          task.sample = res.sample || '';
+        }
+        document.getElementById('wrSampleTxt').textContent = task.sample;
+        bx.hidden = !bx.hidden; C.touchActivity(10);
       };
       document.getElementById('wrSpeakModel').onclick = () => C.speak(task.sample);
       document.getElementById('wrTimerBtn').onclick = () => {
@@ -1034,12 +1060,14 @@
         <div id="tpOut"></div>
       </div>`;
       document.getElementById('tpPlay').onclick = () => C.speak(q.q);
-      stage.querySelectorAll('.tp-opt').forEach(b => b.onclick = () => {
-        const ok = +b.dataset.oi === q.ans;
-        stage.querySelectorAll('.tp-opt').forEach((btn, oi) => { btn.disabled = true; if (oi === q.ans) btn.classList.add('ok'); else if (btn === b && !ok) btn.classList.add('bad'); });
+      stage.querySelectorAll('.tp-opt').forEach(b => b.onclick = async () => {
+        stage.querySelectorAll('.tp-opt').forEach(btn => { btn.disabled = true; });
+        const res = await global.FPTSecure.grade('toeic', { id: q.id, pick: +b.dataset.oi });
+        const ok = !!res.ok;
+        stage.querySelectorAll('.tp-opt').forEach((btn, oi) => { if (oi === res.ans) btn.classList.add('ok'); else if (btn === b && !ok) btn.classList.add('bad'); });
         C.sfx(ok ? 'ok' : 'bad');
         if (ok) C.touchActivity(10);
-        document.getElementById('tpOut').innerHTML = `<div class="exp-box"><b>${ok?'✅ Tránh bẫy chuẩn xác!':'❌ Trúng bẫy ETS!'}</b> — ${esc(q.expVi)}<br><small>⚠️ ${esc(q.trap)}</small><div style="margin-top:8px"><button type="button" class="btn pri sm" id="tpNext">Ván mới →</button></div></div>`;
+        document.getElementById('tpOut').innerHTML = `<div class="exp-box"><b>${ok?'✅ Tránh bẫy chuẩn xác!':'❌ Trúng bẫy ETS!'}</b> — ${esc(res.expVi)}<br><small>⚠️ ${esc(res.trap)}</small><div style="margin-top:8px"><button type="button" class="btn pri sm" id="tpNext">Ván mới →</button></div></div>`;
         document.getElementById('tpNext').onclick = () => VIEWS.games(app);
       });
     } else {
@@ -1191,40 +1219,30 @@
         document.getElementById('exSubmit').onclick = finishExam;
       }
 
-      function finishExam() {
+      async function finishExam() {
         clearInterval(exTimer); C.stopSpeech();
-        let lTot = 0, lOk = 0, rTot = 0, rOk = 0;
-        const partStats = {};
-        const wrongItems = [];
+        const graded = await global.FPTSecure.gradeToeicExam(pool.map((item, i) => ({ id: item.id, part: item.part, pick: answers[i] })));
+        const { L, R, total, cefr, lOk, lTot, rOk, rTot, partStats, wrongItems } = graded;
         pool.forEach((item, i) => {
-          const ok = answers[i] === item.ans;
-          partStats[item.part] = partStats[item.part] || { ok: 0, tot: 0 };
-          partStats[item.part].tot++;
-          if (ok) partStats[item.part].ok++;
-          else wrongItems.push({ item, picked: answers[i] });
-          if (item.skill === 'L') { lTot++; if (ok) lOk++; }
-          else { rTot++; if (ok) rOk++; }
-          C.markQResult(item.id, ok);
+          const isWrong = wrongItems.some(w => w.id === item.id);
+          C.markQResult(item.id, answers[i] >= 0 && !isWrong);
         });
-        const lRatio = lTot ? lOk / lTot : (rTot ? rOk / rTot : 0);
-        const rRatio = rTot ? rOk / rTot : lRatio;
-        const scaled = D.scaleScore(lRatio, rRatio);
 
         C.ST.examHistory = [{
           date: C.todayStr(), mode: mode.toUpperCase(),
-          L: scaled.L, R: scaled.R, total: scaled.total, cefr: scaled.cefr
+          L, R, total, cefr
         }, ...(C.ST.examHistory || [])].slice(0, 30);
         C.saveST(); C.updateHeaderStats();
-        if (scaled.total >= 650 && global.FPTTet) global.FPTTet.fireworks();
+        if (total >= 650 && global.FPTTet) global.FPTTet.fireworks();
         C.sfx('win');
 
         app.innerHTML = `<div class="card" style="text-align:center">
           <div style="font-size:2.4rem">🎓</div>
           <h2>Kết quả Đánh giá Năng lực ETS Quy đổi</h2>
-          <div style="font-size:2.4rem;font-weight:900;color:var(--accent);margin:6px 0">${scaled.total} / 990 <span class="badge b-jade" style="font-size:.9rem;vertical-align:middle">CEFR ${scaled.cefr}</span></div>
+          <div style="font-size:2.4rem;font-weight:900;color:var(--accent);margin:6px 0">${total} / 990 <span class="badge b-jade" style="font-size:.9rem;vertical-align:middle">CEFR ${esc(cefr)}</span></div>
           <div style="display:flex;justify-content:center;gap:18px;flex-wrap:wrap;font-size:.95rem;margin-bottom:14px">
-            <span>🎧 Listening quy đổi: <b>${scaled.L}/495</b> (${lOk}/${lTot} đúng)</span>
-            <span>📖 Reading quy đổi: <b>${scaled.R}/495</b> (${rOk}/${rTot} đúng)</span>
+            <span>🎧 Listening quy đổi: <b>${L}/495</b> (${lOk}/${lTot} đúng)</span>
+            <span>📖 Reading quy đổi: <b>${R}/495</b> (${rOk}/${rTot} đúng)</span>
           </div>
           <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:14px">
             ${Object.entries(partStats).map(([pt, v]) => `<span class="badge b-gold">Part ${pt}: ${v.ok}/${v.tot} đúng</span>`).join('')}
@@ -1233,9 +1251,9 @@
         </div>
         ${wrongItems.length ? `<div class="card"><div class="card-h"><h3>🔍 Ôn lại ${wrongItems.length} Câu chưa đúng</h3></div>
           ${wrongItems.map(w => `<div style="padding:10px 0;border-bottom:1px solid var(--line)">
-            <b>[Part ${w.item.part}] ${esc(w.item.q)}</b><br>
-            <span style="color:var(--jade)">Đáp án đúng (${'ABCD'[w.item.ans]}): <b>${esc(w.item.opts[w.item.ans])}</b></span><br>
-            <small style="color:var(--ink-2)">${esc(w.item.exp)}</small>
+            <b>[Part ${w.part}] ${esc(w.q)}</b><br>
+            <span style="color:var(--jade)">Đáp án đúng (${'ABCD'[w.ans]}): <b>${esc(w.ansText)}</b></span><br>
+            <small style="color:var(--ink-2)">${esc(w.expVi)}</small>
           </div>`).join('')}
         </div>` : ''}`;
         document.getElementById('exBack').onclick = paintLobby;

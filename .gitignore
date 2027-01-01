@@ -1,10 +1,27 @@
+# Khóa bí mật & Dữ liệu nguồn gốc (KHÔNG BAO GIỜ đẩy lên Git)
+.env
+.env.*
+!.env.example
+private_data/
+data/
 /src/
+!/src/index.html
 /dist/
 node_modules/
 package-lock.json
-parse.js
-parse_tuluan.js
+
+# Ngăn tuyệt đối mọi file thô (.json/.pdf/.txt/.zip) bị commit nhầm
+*.json
+!package.json
+*.pdf
+*.txt
+*.zip
 *.tmp
 *.log
+
+# Script & tài liệu nội bộ không public
+parse.js
+parse_tuluan.js
+HCM/
+cat-flower.png
 Bạn đang làm việc với vai trò Senio.md
-server.js

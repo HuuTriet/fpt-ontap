@@ -109,6 +109,20 @@
   }
 
   /* ---------- VOCAB HELPERS & SM-2 SCHEDULER ---------- */
+  const loadedVocabTopics = new Set();
+  async function ensureVocabTopic(topic) {
+    const D = global.TOEIC_DATA = global.TOEIC_DATA || {};
+    D.VOCAB = D.VOCAB || [];
+    if (loadedVocabTopics.has(topic) || !global.FPTSecure) return D.VOCAB;
+    const res = await global.FPTSecure.loadToeicVocabTopic(topic);
+    if (res && Array.isArray(res.rows)) {
+      const seen = new Set(D.VOCAB.map(x => x[0]));
+      for (const r of res.rows) if (!seen.has(r[0])) D.VOCAB.push(r);
+      if (topic !== 'all') loadedVocabTopics.add(topic);
+    }
+    return D.VOCAB;
+  }
+
   function allVocab() {
     const D = global.TOEIC_DATA || {};
     const base = (D.VOCAB || []).map(v => ({
@@ -445,7 +459,7 @@
         <button type="button" class="btn sm" id="nbClose">✕ Đóng</button>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">
-        <button type="button" class="btn gold sm" id="nbAnki">⬇️ Xuất 600 từ ra Anki (.tsv)</button>
+        <button type="button" class="btn gold sm" id="nbAnki">⬇️ Xuất Sổ tay Anki (.tsv)</button>
         <button type="button" class="btn pri sm" id="nbAddToggle">➕ Thêm từ cá nhân</button>
         ${(ST.mistakes || []).length ? `<button type="button" class="btn blue sm" id="nbResetMistakes">🧹 Xóa danh sách câu sai</button>` : ''}
       </div>
@@ -486,13 +500,15 @@
       saveST(); toast('💾', 'Đã thêm từ cá nhân!'); openNotebookModal();
     };
     document.getElementById('nbAnki').onclick = () => {
-      const rows = allVocab().map(w => `${w.word}\t${w.ipa} [${w.pos}] — ${w.vi} | ${w.collocation} | ${w.exEn}`);
+      const personal = bm.concat(vocab.filter(x => x.custom));
+      if (!personal.length) return toast('ℹ️', 'Hãy đánh dấu ★ các từ bạn muốn ôn để xuất tệp Anki cá nhân.');
+      const rows = personal.map(w => `${w.word}\t${w.ipa} [${w.pos}] — ${w.vi} | ${w.collocation} | ${w.exEn}`);
       const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/tab-separated-values;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'FPT_TOEIC_600_Anki.tsv';
+      a.download = 'FPT_TOEIC_Personal_Anki.tsv';
       a.click();
-      toast('⬇️', 'Đã tải xuống tệp Anki (.tsv) gồm 600 từ TOEIC!');
+      toast('⬇️', `Đã tải xuống tệp Anki cá nhân (${personal.length} từ)!`);
     };
     const rm = document.getElementById('nbResetMistakes');
     if (rm) rm.onclick = () => { ST.mistakes = []; saveST(); toast('🧹', 'Đã dọn danh sách câu sai.'); openNotebookModal(); };
@@ -506,7 +522,7 @@
   }
 
   global.TOEICCore = {
-    KEY, ST, saveST, touchActivity, allVocab, gradeSM2, markQResult,
+    KEY, ST, saveST, touchActivity, ensureVocabTopic, allVocab, gradeSM2, markQResult,
     speak, playConversation, stopSpeech, sfx, esc, toast, applyTheme,
     updateHeaderStats, openAudioCheckModal, openNotebookModal, todayStr
   };

@@ -537,9 +537,9 @@ mark.kw{background:linear-gradient(transparent 55%,#FFE58A 55%);color:inherit;fo
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div class="flash" id="flash" aria-hidden="true"></div>
 
-<script src="data/qtdadt.js?v=20261203"></script>
+<script src="assets/sec-client.js"></script>
 <script>
-(function(){
+FPTSecure.loadHub('qtdadt').then(function(){
 'use strict';
 const D = window.QTDADT;
 const $ = (s, r=document) => r.querySelector(s);
@@ -1232,7 +1232,7 @@ function viewSpeed(v){
 /* ---------------- khởi động ---------------- */
 refreshStats();
 route();
-})();
+}).catch(function(e){ var el=document.getElementById('app'); if(el) el.innerHTML='<div class="empty">🔐 Không tải được kho dữ liệu bảo mật.</div>'; });
 </script>
 <script src="assets/tet.js" defer></script>
 </body>

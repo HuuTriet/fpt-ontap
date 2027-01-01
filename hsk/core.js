@@ -181,10 +181,13 @@ function ensureLevel(lv){
     if (!PENDING[lv]) PENDING[lv] = [];
     PENDING[lv].push(resolve);
     if (PENDING[lv].length === 1) {
-      const s = document.createElement('script');
-      s.src = 'data/hsk/' + LV_FILES[lv];
-      s.onerror = () => reject(new Error('Không tải được data/hsk/' + LV_FILES[lv]));
-      document.head.appendChild(s);
+      if (!global.FPTSecure) return reject(new Error('Chưa sẵn sàng kết nối bảo mật'));
+      global.FPTSecure.loadHskLevel(lv)
+        .then(rows => global.__HSK_REG(lv, rows))
+        .catch(err => {
+          delete PENDING[lv];
+          reject(err || new Error('Không tải được kho từ HSK ' + lv));
+        });
     }
   });
 }

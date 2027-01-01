@@ -102,15 +102,11 @@
   </div>
 </footer>
 
-<script src="data/hsk/meta.js"></script>
-<script src="data/hsk/phonetics.js"></script>
-<script src="data/hsk/chars.js"></script>
-<script src="data/hsk/grammar.js"></script>
-<script src="data/hsk/curriculum_exams.js"></script>
+<script src="assets/sec-client.js"></script>
 <script src="hsk/core.js"></script>
 <script src="hsk/views.js"></script>
 <script>
-(function(){
+FPTSecure.loadHskCore().then(function(){
   'use strict';
   const C = window.HSKCore;
   const V = window.HSKViews;
@@ -248,13 +244,21 @@
 
   // Global quick search across loaded vocab + 3088 chars + 231 proper nouns
   const gsInput = $('#gSearch'), gsDrop = $('#gsDrop');
-  function paintGlobalSearch(){
+  async function paintGlobalSearch(){
     const q = gsInput.value.trim();
     if (!q) { gsDrop.hidden = true; gsDrop.innerHTML = ''; return; }
     const qn = norm(q);
-    const wHits = C.getAllWords().filter(w =>
+    let wHits = C.getAllWords().filter(w =>
       w.hz.includes(q) || w.td.includes(q) || norm(w.py + ' ' + w.pn + ' ' + w.hv + ' ' + w.vi + ' ' + w.en).includes(qn)
     ).slice(0, 8);
+    if (C.getAllWords().length < 11000 && window.FPTSecure && q.length >= 1) {
+      try {
+        const sr = await FPTSecure.searchHsk(q);
+        if (sr && Array.isArray(sr.hits) && sr.hits.length) {
+          wHits = sr.hits.slice(0, 8).map(h => ({ id:h.row[0], hz:h.row[1], py:h.row[3], hv:h.row[6], vi:h.row[7], lv:h.lv }));
+        }
+      } catch (_) {}
+    }
     const cHits = (window.HSK_CHARS || []).filter(c =>
       c[0] === q || norm(c[1] + ' ' + c[2] + ' ' + c[3]).includes(qn)
     ).slice(0, 6);
@@ -282,29 +286,24 @@
         `<div class="gs-item"><div style="flex:1"><span class="hz" style="font-weight:900">${esc(p[0])}</span> <b>${esc(p[1])}</b> <span class="tag hv">${esc(p[2])}</span><div style="font-size:.78rem;color:var(--ink-2)">${esc(p[3])}</div></div><button type="button" class="spk-btn" data-gsay="${esc(p[0])}">🔊</button></div>`
       ).join('');
     }
-    if (!html) html = '<div class="gs-item" style="color:var(--ink-3)">Không thấy kết quả trong dữ liệu đã tải.</div>';
-    if (C.getAllWords().length < 11000) {
-      html += `<div class="gs-item" style="background:var(--surface-2);justify-content:space-between"><span>Đang tìm trong ${C.getAllWords().length.toLocaleString('vi-VN')} từ</span><button type="button" class="btn sm pri" id="gsLoadAll">Nạp đủ 11.000 từ</button></div>`;
-    }
+    if (!html) html = '<div class="gs-item" style="color:var(--ink-3)">Không thấy kết quả phù hợp.</div>';
     gsDrop.innerHTML = html;
     gsDrop.hidden = false;
 
     $$('[data-gsay]', gsDrop).forEach(b => b.onclick = e => { e.stopPropagation(); C.speak(b.dataset.gsay); });
     $$('[data-gch]', gsDrop).forEach(b => b.onclick = () => { if (b.dataset.gch) { gsDrop.hidden = true; C.openCharModal(b.dataset.gch); } });
-    if ($('#gsLoadAll', gsDrop)) $('#gsLoadAll', gsDrop).onclick = async e => {
-      e.target.disabled = true; e.target.textContent = 'Đang nạp...';
-      await Promise.all(['1','2','3','4','5','6','7-9'].map(k => C.ensureLevel(k)));
-      paintGlobalSearch();
-    };
   }
-  gsInput.oninput = paintGlobalSearch;
+  gsInput.oninput = () => { clearTimeout(gsInput._t); gsInput._t = setTimeout(paintGlobalSearch, 180); };
   gsInput.onfocus = paintGlobalSearch;
   document.addEventListener('click', e => { if (!e.target.closest('#gSearchWrap')) gsDrop.hidden = true; });
 
   window.addEventListener('hashchange', parseHash);
   renderHeader();
   parseHash();
-})();
+}).catch(function(err){
+  var el = document.getElementById('app');
+  if (el) el.innerHTML = '<div class="card" style="text-align:center;padding:36px">🔐 Không thể kết nối kho dữ liệu HSK bảo mật: ' + (err && err.message || '') + '</div>';
+});
 </script>
 <script src="assets/tet.js" defer></script>
 </body>

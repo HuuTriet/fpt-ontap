@@ -38,10 +38,10 @@
 </head>
 <body>
 <div id="app"></div>
-<script src="data/cn9.js"></script>
+<script src="assets/sec-client.js"></script>
 <script src="thcs9/hub.js"></script>
 <script>
-(function(){
+FPTSecure.loadHub('cn9').then(function(){
 'use strict';
 const { $, $$, esc, shuffle, fmtMoney } = HubEngine.utils;
 const { getST, boxOf, setBox, addXP, award } = HubEngine.state;
@@ -685,7 +685,7 @@ HubEngine.start({
     };
   }
 });
-})();
+}).catch(function(){ var el=document.getElementById('app'); if(el) el.innerHTML='<div class="empty">🔐 Không tải được kho dữ liệu bảo mật.</div>'; });
 </script>
 </body>
 </html>

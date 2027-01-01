@@ -1418,9 +1418,15 @@ function renderExam(host){
       if ($('#exBack', host)) $('#exBack', host).onclick = renderIntro;
     }
 
-    function submit(){
+    async function submit(){
       if (submitted) return;
       submitted = true; clearInterval(tmr);
+      if (paper.qs.length && paper.qs[0].ans === undefined && global.FPTSecure) {
+        const res = await Promise.all(paper.qs.map((q, qi) =>
+          global.FPTSecure.grade('hsk_exam', { id: ST.lv + '_' + qi, pick: picks[qi] }).catch(() => ({ ans: 0, why: '' }))
+        ));
+        res.forEach((r, qi) => { paper.qs[qi].ans = r.ans; paper.qs[qi].why = r.why; });
+      }
       let ok = 0;
       paper.qs.forEach((q, qi) => {
         const hit = picks[qi] === q.ans;

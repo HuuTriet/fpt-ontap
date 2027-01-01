@@ -41,10 +41,10 @@
 </head>
 <body>
 <div id="app"></div>
-<script src="data/ltk-khtn9.js"></script>
+<script src="assets/sec-client.js"></script>
 <script src="thcs9/hub.js"></script>
 <script>
-(function(){
+FPTSecure.loadHub('ltk-khtn9').then(function(){
 'use strict';
 const { $, $$, esc } = HubEngine.utils;
 const { award, addXP } = HubEngine.state;
@@ -481,7 +481,7 @@ HubEngine.start({
     };
   }
 });
-})();
+}).catch(function(){ var el=document.getElementById('app'); if(el) el.innerHTML='<div class="empty">🔐 Không tải được kho dữ liệu bảo mật.</div>'; });
 </script>
 </body>
 </html>

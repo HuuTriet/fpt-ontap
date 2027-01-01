@@ -1,0 +1,7 @@
+name = "fpt-ontap-protected"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "."
+
+# Secrets (cấu hình trên Cloudflare Dashboard hoặc bằng CLI):
+#   npx wrangler pages secret put FPT_VAULT_SECRET
+#   npx wrangler pages secret put FPT_SESSION_SECRET

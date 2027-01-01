@@ -100,13 +100,11 @@
   </div>
 </footer>
 
-<script src="data/toeic/meta.js"></script>
-<script src="data/toeic/vocab.js"></script>
-<script src="data/toeic/practice.js"></script>
+<script src="assets/sec-client.js"></script>
 <script src="toeic/core.js"></script>
 <script src="toeic/views.js"></script>
 <script>
-(function () {
+Promise.all([FPTSecure.loadToeicMeta()]).then(function () {
   'use strict';
   const C = window.TOEICCore;
   const VIEWS = window.TOEICViews;
@@ -129,32 +127,36 @@
     document.getElementById('ctrlNB').onclick = C.openNotebookModal;
   }
 
-  // Global Quick Lookup
+  // Global Quick Lookup (Server-side across all 600 words — zero full DB dump)
   const gsIn = document.getElementById('gSearch'), gsDrop = document.getElementById('gsDrop');
   gsIn.oninput = () => {
-    const q = gsIn.value.trim().toLowerCase();
+    clearTimeout(gsIn._st);
+    const q = gsIn.value.trim();
     if (!q) { gsDrop.hidden = true; return; }
-    const hits = C.allVocab().filter(w =>
-      w.word.toLowerCase().includes(q) || w.vi.toLowerCase().includes(q) || w.collocation.toLowerCase().includes(q)
-    ).slice(0, 12);
-    gsDrop.hidden = false;
-    gsDrop.innerHTML = hits.length
-      ? hits.map(w => `<button type="button" class="gs-item" data-w="${C.esc(w.word)}"><span><b>${C.esc(w.word)}</b> <small style="color:var(--sapphire)">${C.esc(w.ipa)}</small></span><span style="font-size:.8rem;color:var(--ink-2)">${C.esc(w.vi)}</span></button>`).join('')
-      : `<div style="padding:10px;text-align:center;color:var(--ink-3);font-size:.82rem">Không thấy kết quả cho "${C.esc(q)}"</div>`;
-    gsDrop.querySelectorAll('.gs-item').forEach(b => b.onclick = () => {
-      C.speak(b.dataset.w);
-      gsDrop.hidden = true;
-      location.hash = '#vocab';
-    });
+    gsIn._st = setTimeout(async () => {
+      try {
+        const res = await FPTSecure.searchToeic(q);
+        const hits = (res && res.hits) || [];
+        gsDrop.hidden = false;
+        gsDrop.innerHTML = hits.length
+          ? hits.map(r => `<button type="button" class="gs-item" data-w="${C.esc(r[1])}"><span><b>${C.esc(r[1])}</b> <small style="color:var(--sapphire)">${C.esc(r[2])}</small></span><span style="font-size:.8rem;color:var(--ink-2)">${C.esc(r[5])}</span></button>`).join('')
+          : `<div style="padding:10px;text-align:center;color:var(--ink-3);font-size:.82rem">Không thấy kết quả cho "${C.esc(q)}"</div>`;
+        gsDrop.querySelectorAll('.gs-item').forEach(b => b.onclick = () => {
+          C.speak(b.dataset.w);
+          gsDrop.hidden = true;
+          location.hash = '#vocab';
+        });
+      } catch (_) {}
+    }, 180);
   };
   document.addEventListener('click', e => { if (!e.target.closest('#gSearchWrap')) gsDrop.hidden = true; });
 
-  function route() {
+  async function route() {
     if (window.TOEICViewsCleanup) window.TOEICViewsCleanup();
     const raw = (location.hash || '#overview').replace('#', '').split('/')[0] || 'overview';
     const view = VIEWS[raw] ? raw : 'overview';
     document.querySelectorAll('#navTabs .ntab').forEach(a => a.classList.toggle('on', a.dataset.v === view));
-    try { VIEWS[view](app); }
+    try { await C.ensureVocabTopic('t01'); VIEWS[view](app); }
     catch (err) { app.innerHTML = `<div class="card"><b>Lỗi hiển thị:</b> ${C.esc(err && err.message ? err.message : String(err))}</div>`; }
     C.updateHeaderStats();
   }
@@ -162,7 +164,10 @@
   window.addEventListener('hashchange', route);
   syncTopControls();
   route();
-})();
+}).catch(function (err) {
+  var app = document.getElementById('app');
+  if (app) app.innerHTML = '<div class="card" style="text-align:center;padding:36px">🔐 Không tải được dữ liệu bảo mật TOEIC: ' + (err && err.message || '') + '</div>';
+});
 </script>
 <script src="assets/tet.js" defer></script>
 </body>
