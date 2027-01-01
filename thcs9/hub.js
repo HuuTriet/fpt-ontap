@@ -1654,16 +1654,16 @@ function start(cfg){
   refreshStats();
   route();
 
-  // Seasonal Holiday Layer (Winter/Noel Studio)
-  if(!global.FPTXmas){
-    if(!document.querySelector('script[src*="assets/xmas.js"]')){
+  // Seasonal Holiday Layer (Xuân Đinh Mùi 2027 Studio)
+  if(!global.FPTTet){
+    if(!document.querySelector('script[src*="assets/tet.js"]')){
       const xs = document.createElement('script');
-      xs.src = 'assets/xmas.js';
+      xs.src = 'assets/tet.js';
       xs.defer = true;
       document.head.appendChild(xs);
     }
-  } else if(typeof global.FPTXmas.init === 'function') {
-    global.FPTXmas.init();
+  } else if(typeof global.FPTTet.init === 'function') {
+    global.FPTTet.init();
   }
 }
 

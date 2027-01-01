@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>TOEIC 4 Kỹ năng (L&amp;R + S&amp;W · 10–990) — Audio US/UK/AU · 600 Từ | FPT Ôn Tập</title>
+<meta name="description" content="Không gian luyện thi TOEIC 4 Kỹ năng chuẩn ETS quốc tế tại FPT Ôn Tập: 600 từ vựng 12 chủ đề, Nghe Part 1–4 đa giọng Mỹ/Anh/Úc, Đọc Part 5–7 đa văn bản, Speaking Q1–11, Writing Q1–8, 4 Game phản xạ và Đề thi thử quy đổi 10–990.">
+<meta name="theme-color" content="#991B1B">
+<link rel="icon" href="assets/img/favicon.svg">
+<style>
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:400;font-display:swap;src:url('assets/fonts/be-vietnam-pro-400.woff2') format('woff2')}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:500;font-display:swap;src:url('assets/fonts/be-vietnam-pro-500.woff2') format('woff2')}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:600;font-display:swap;src:url('assets/fonts/be-vietnam-pro-600.woff2') format('woff2')}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:700;font-display:swap;src:url('assets/fonts/be-vietnam-pro-700.woff2') format('woff2')}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:800;font-display:swap;src:url('assets/fonts/be-vietnam-pro-800.woff2') format('woff2')}
+</style>
+<link rel="stylesheet" href="toeic/studio.css">
+</head>
+<body>
+
+<header class="top-bar">
+  <div class="wrap top-in">
+    <a href="toeic.html" class="brand" aria-label="FPT TOEIC 4-Skill Studio">
+      <span class="seal">990</span>
+      <span>TOEIC Studio</span>
+    </a>
+    <a href="index.html" class="back-pill" title="Quay về cổng chính FPT Ôn Tập">← FPT Ôn Tập</a>
+
+    <div class="g-search" id="gSearchWrap">
+      <span class="gs-ic">🔍</span>
+      <input id="gSearch" type="search" placeholder="Tra nhanh 600 từ TOEIC, ngữ pháp, cụm từ..." autocomplete="off" aria-label="Tra nhanh từ vựng TOEIC">
+      <div class="gs-drop" id="gsDrop" hidden></div>
+    </div>
+
+    <div class="top-ctrls">
+      <div class="seg" id="ctrlAccent" title="Chọn giọng ưu tiên (US / UK / AU)">
+        <button type="button" data-ac="US">US</button>
+        <button type="button" data-ac="UK">UK</button>
+        <button type="button" data-ac="AU">AU</button>
+      </div>
+      <div class="seg" id="ctrlSpeed" title="Tốc độ đọc tiếng Anh">
+        <button type="button" data-sp="0.85">0.85×</button>
+        <button type="button" data-sp="1">1.0×</button>
+        <button type="button" data-sp="1.15">1.15×</button>
+      </div>
+      <button type="button" class="icon-btn" id="ctrlAudio" title="Kiểm tra giọng Mỹ/Anh/Úc & Cloud Audio">🔊<span class="xs-hide"> Audio</span></button>
+      <button type="button" class="icon-btn" id="ctrlNB" title="Mở Sổ tay & Xuất Anki (.tsv)">📒<span class="xs-hide"> Sổ tay</span></button>
+      <button type="button" class="icon-btn" id="ctrlTheme" title="Đổi nền Sáng / Tối">🌙<span class="xs-hide"> Tối</span></button>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <h1>Trung tâm Luyện thi TOEIC 4 Kỹ năng — Chuẩn ETS Quốc tế</h1>
+      <p>Hệ thống ôn luyện toàn diện chuẩn định dạng ETS (L&amp;R 10–990 · S&amp;W 0–400): 600 từ vựng 12 chủ đề SM-2, 90 câu Nghe Part 1–4 đa giọng Mỹ/Anh/Úc, 80 câu Đọc Part 5–7 đa văn bản, 19 tác vụ Nói &amp; Viết bấm giờ và Thi thử quy đổi điểm chính xác.</p>
+      <div class="hero-badges">
+        <span class="h-badge">🎧 Listening 1–4 (90Q)</span>
+        <span class="h-badge">📖 Reading 5–7 (80Q)</span>
+        <span class="h-badge">🗣️ Speaking Q1–11</span>
+        <span class="h-badge">✍️ Writing Q1–8</span>
+        <span class="h-badge">📚 600 Essential Words</span>
+      </div>
+    </div>
+    <div class="hero-stats" id="heroStats" aria-live="polite"></div>
+  </div>
+</section>
+
+<nav class="nav-tabs" aria-label="Các phân khu TOEIC Studio">
+  <div class="wrap nav-tabs-in" id="navTabs">
+    <a class="ntab" data-v="overview" href="#overview">🗺️ Tổng quan</a>
+    <a class="ntab" data-v="vocab" href="#vocab">📚 600 Từ vựng SM-2</a>
+    <a class="ntab" data-v="listen" href="#listen">🎧 Listening (P1–4)</a>
+    <a class="ntab" data-v="read" href="#read">📖 Reading (P5–7)</a>
+    <a class="ntab" data-v="grammar" href="#grammar">📐 Ngữ pháp &amp; Chiến thuật</a>
+    <a class="ntab" data-v="sw" href="#sw">🗣️ Nói &amp; Viết</a>
+    <a class="ntab" data-v="games" href="#games">🎮 4 Game phản xạ</a>
+    <a class="ntab" data-v="exam" href="#exam">📝 Thi thử 10–990</a>
+  </div>
+</nav>
+
+<main id="app" class="wrap" aria-live="polite">
+  <div class="card" style="text-align:center;padding:40px 20px">Đang khởi tạo dữ liệu TOEIC 4 Kỹ năng…</div>
+</main>
+
+<div id="modalRoot" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<footer class="foot">
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center">
+      <div>
+        <b>FPT Ôn Tập — TOEIC 4-Skill Studio · Xuân Đinh Mùi 2027</b>
+        <div style="margin-top:4px;opacity:.85">Bám sát cấu trúc ETS TOEIC Listening &amp; Reading + Speaking &amp; Writing. Tự động đồng bộ tiến độ SM-2 và bảng điểm quy đổi 10–990 trên trình duyệt.</div>
+      </div>
+      <a href="index.html" class="btn sm" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.22)">← Về Cổng Ôn Tập FPT</a>
+    </div>
+  </div>
+</footer>
+
+<script src="data/toeic/meta.js"></script>
+<script src="data/toeic/vocab.js"></script>
+<script src="data/toeic/practice.js"></script>
+<script src="toeic/core.js"></script>
+<script src="toeic/views.js"></script>
+<script>
+(function () {
+  'use strict';
+  const C = window.TOEICCore;
+  const VIEWS = window.TOEICViews;
+  const app = document.getElementById('app');
+
+  function syncTopControls() {
+    C.applyTheme();
+    document.querySelectorAll('#ctrlAccent button').forEach(b => {
+      b.classList.toggle('on', C.ST.accent === b.dataset.ac);
+      b.onclick = () => { C.ST.accent = b.dataset.ac; C.saveST(); syncTopControls(); C.toast('🌐', 'Giọng ưu tiên: ' + b.dataset.ac); };
+    });
+    document.querySelectorAll('#ctrlSpeed button').forEach(b => {
+      b.classList.toggle('on', Math.abs(C.ST.speed - parseFloat(b.dataset.sp)) < 0.02);
+      b.onclick = () => { C.ST.speed = parseFloat(b.dataset.sp); C.saveST(); syncTopControls(); C.toast('🔊', 'Tốc độ: ' + b.dataset.sp + '×'); };
+    });
+    document.getElementById('ctrlTheme').onclick = () => {
+      C.ST.theme = C.ST.theme === 'dark' ? 'light' : 'dark'; C.saveST(); C.applyTheme();
+    };
+    document.getElementById('ctrlAudio').onclick = C.openAudioCheckModal;
+    document.getElementById('ctrlNB').onclick = C.openNotebookModal;
+  }
+
+  // Global Quick Lookup
+  const gsIn = document.getElementById('gSearch'), gsDrop = document.getElementById('gsDrop');
+  gsIn.oninput = () => {
+    const q = gsIn.value.trim().toLowerCase();
+    if (!q) { gsDrop.hidden = true; return; }
+    const hits = C.allVocab().filter(w =>
+      w.word.toLowerCase().includes(q) || w.vi.toLowerCase().includes(q) || w.collocation.toLowerCase().includes(q)
+    ).slice(0, 12);
+    gsDrop.hidden = false;
+    gsDrop.innerHTML = hits.length
+      ? hits.map(w => `<button type="button" class="gs-item" data-w="${C.esc(w.word)}"><span><b>${C.esc(w.word)}</b> <small style="color:var(--sapphire)">${C.esc(w.ipa)}</small></span><span style="font-size:.8rem;color:var(--ink-2)">${C.esc(w.vi)}</span></button>`).join('')
+      : `<div style="padding:10px;text-align:center;color:var(--ink-3);font-size:.82rem">Không thấy kết quả cho "${C.esc(q)}"</div>`;
+    gsDrop.querySelectorAll('.gs-item').forEach(b => b.onclick = () => {
+      C.speak(b.dataset.w);
+      gsDrop.hidden = true;
+      location.hash = '#vocab';
+    });
+  };
+  document.addEventListener('click', e => { if (!e.target.closest('#gSearchWrap')) gsDrop.hidden = true; });
+
+  function route() {
+    if (window.TOEICViewsCleanup) window.TOEICViewsCleanup();
+    const raw = (location.hash || '#overview').replace('#', '').split('/')[0] || 'overview';
+    const view = VIEWS[raw] ? raw : 'overview';
+    document.querySelectorAll('#navTabs .ntab').forEach(a => a.classList.toggle('on', a.dataset.v === view));
+    try { VIEWS[view](app); }
+    catch (err) { app.innerHTML = `<div class="card"><b>Lỗi hiển thị:</b> ${C.esc(err && err.message ? err.message : String(err))}</div>`; }
+    C.updateHeaderStats();
+  }
+
+  window.addEventListener('hashchange', route);
+  syncTopControls();
+  route();
+})();
+</script>
+<script src="assets/tet.js" defer></script>
+</body>
+</html>
